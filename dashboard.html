@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Berhasil CPNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main>
+  <div class="wrap">
+    <h1 id="halo">Dashboard</h1>
+
+    <div class="card hidden" id="cardProfil">
+      <h2>Lengkapi profil</h2>
+      <p class="muted small">Nama dan provinsi akan tampil di ranking nasional.</p>
+      <form id="fProfil">
+        <div class="grid grid-2">
+          <div><label for="pNama">Nama lengkap *</label><input id="pNama" required maxlength="60"></div>
+          <div><label for="pWa">No. WhatsApp</label><input id="pWa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></div>
+          <div><label for="pProv">Provinsi *</label><select id="pProv" required><option value="">— pilih —</option></select></div>
+          <div><label for="pInst">Instansi yang dituju</label><input id="pInst" maxlength="80" placeholder="mis. Kemenkumham"></div>
+        </div>
+        <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Simpan profil</button><button class="btn btn-ghost hidden" type="button" id="btnBatalProfil">Batal</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <form class="row" id="fVoucher">
+        <div class="grow"><label for="vKode" style="margin-top:0">Punya kode voucher?</label><input id="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase"></div>
+        <button class="btn btn-amber" type="submit" style="align-self:flex-end">Pakai</button>
+      </form>
+    </div>
+
+    <div class="row" style="justify-content:space-between;margin:8px 0 12px">
+      <h2 style="margin:0">Try out</h2>
+      <button class="btn btn-ghost btn-sm" id="btnEditProfil">Ubah profil</button>
+    </div>
+    <div id="daftar"><div class="loading">Memuat…</div></div>
+  </div>
+</main>
+
+<script>
+(async () => {
+  const s = await App.wajibLogin();
+  let p = await App.profil();
+  App.topbar(document.getElementById("top"), { login: true, admin: p && p.is_admin });
+  const sel = document.getElementById("pProv");
+  App.PROVINSI.forEach((x) => sel.insertAdjacentHTML("beforeend", `<option>${x}</option>`));
+
+  function isiProfil() {
+    document.getElementById("pNama").value = (p && p.nama) || "";
+    document.getElementById("pWa").value = (p && p.no_wa) || "";
+    document.getElementById("pProv").value = (p && p.provinsi) || "";
+    document.getElementById("pInst").value = (p && p.instansi) || "";
+    document.getElementById("halo").textContent = "Halo, " + (((p && p.nama) || "Pejuang NIP").split(" ")[0]) + " 👋";
+  }
+  const lengkap = () => p && p.nama && p.provinsi;
+  isiProfil();
+  if (!lengkap()) document.getElementById("cardProfil").classList.remove("hidden");
+
+  document.getElementById("btnEditProfil").onclick = () => {
+    document.getElementById("cardProfil").classList.remove("hidden");
+    document.getElementById("btnBatalProfil").classList.toggle("hidden", !lengkap());
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  document.getElementById("btnBatalProfil").onclick = () => document.getElementById("cardProfil").classList.add("hidden");
+
+  document.getElementById("fProfil").onsubmit = async (e) => {
+    e.preventDefault();
+    const upd = {
+      nama: document.getElementById("pNama").value.trim(),
+      no_wa: document.getElementById("pWa").value.trim() || null,
+      provinsi: document.getElementById("pProv").value,
+      instansi: document.getElementById("pInst").value.trim() || null,
+    };
+    const { error } = await App.sb.from("profiles").update(upd).eq("id", s.user.id);
+    if (error) return App.toast(App.pesanError(error));
+    p = Object.assign(p || {}, upd);
+    isiProfil();
+    document.getElementById("cardProfil").classList.add("hidden");
+    App.toast("Profil tersimpan");
+  };
+
+  document.getElementById("fVoucher").onsubmit = async (e) => {
+    e.preventDefault();
+    const kode = document.getElementById("vKode").value.trim();
+    if (!kode) return;
+    try {
+      const r = await App.rpc("tukar_voucher", { p_kode: kode });
+      App.toast(r.sudah ? "Kamu sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
+      document.getElementById("vKode").value = "";
+      muat();
+    } catch (err) { App.toast(App.pesanError(err)); }
+  };
+
+  function kartu(t) {
+    const now = Date.now(), mulai = new Date(t.mulai).getTime(), tutup = new Date(t.selesai).getTime();
+    let status, aksi = "";
+    if (t.attempt_id && t.attempt_selesai) {
+      status = '<span class="badge b-ok">Selesai</span>';
+      aksi = `<a class="btn btn-primary" href="hasil.html?a=${t.attempt_id}">Lihat hasil</a>`;
+    } else if (t.attempt_id) {
+      status = '<span class="badge b-warn">Sedang dikerjakan</span>';
+      aksi = `<a class="btn btn-amber" href="ujian.html?a=${t.attempt_id}">Lanjutkan</a>`;
+    } else if (now < mulai) {
+      status = '<span class="badge b-info">Segera</span>';
+      aksi = `<button class="btn btn-ghost" disabled>Dibuka ${App.fmtTgl(t.mulai)}</button>`;
+    } else if (now > tutup) {
+      status = '<span class="badge b-bad">Ditutup</span>';
+    } else if (!t.punya_akses) {
+      status = '<span class="badge b-warn">Perlu voucher</span>';
+      aksi = `<button class="btn btn-ghost" onclick="document.getElementById('vKode').focus()">Masukkan voucher</button>`;
+    } else {
+      status = '<span class="badge b-ok">Dibuka</span>';
+      aksi = `<button class="btn btn-amber" data-mulai="${t.id}" data-durasi="${t.durasi_menit}">Mulai kerjakan</button>`;
+    }
+    const skor = t.attempt_selesai
+      ? `<div class="scorebox"><div><b>${t.skor_twk}</b><span>TWK</span></div><div><b>${t.skor_tiu}</b><span>TIU</span></div><div><b>${t.skor_tkp}</b><span>TKP</span></div><div><b>${t.total}</b><span>TOTAL</span></div></div>
+         <div>${t.lulus ? '<span class="badge b-ok">Lulus passing grade</span>' : '<span class="badge b-bad">Belum lulus passing grade</span>'}</div>`
+      : "";
+    const rank = t.pengumuman ? `<a class="btn btn-ghost" href="ranking.html?t=${t.id}">Ranking</a>` : "";
+    return `<div class="card to-item">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">${App.esc(t.judul)}</h3>${status}</div>
+      ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
+      <div class="to-meta"><span>📅 ${App.fmtTgl(t.mulai)} – ${App.fmtTgl(t.selesai)}</span><span>⏱ ${t.durasi_menit} menit</span><span>📝 ${t.jumlah_soal} soal</span>${t.pengumuman ? `<span>🏆 Ranking: ${App.fmtTgl(t.pengumuman)}</span>` : ""}</div>
+      ${skor}
+      <div class="row">${aksi}${rank}</div></div>`;
+  }
+
+  async function muat() {
+    const box = document.getElementById("daftar");
+    try {
+      const list = await App.rpc("daftar_tryout");
+      box.innerHTML = list.length ? list.map(kartu).join("") : '<div class="card muted">Belum ada try out. Pantau info di grup ya.</div>';
+      box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => mulai(b.dataset.mulai, b.dataset.durasi, b)));
+    } catch (err) { box.innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(err))}</div>`; }
+  }
+
+  async function mulai(id, durasi, btn) {
+    if (!lengkap()) { App.toast("Lengkapi profil dulu"); document.getElementById("btnEditProfil").click(); return; }
+    if (!confirm(`Mulai try out sekarang? Waktu ${durasi} menit langsung berjalan dan tidak bisa dijeda.`)) return;
+    btn.disabled = true;
+    try {
+      const a = await App.rpc("mulai_tryout", { p_tryout: id });
+      location.href = "ujian.html?a=" + a;
+    } catch (err) { App.toast(App.pesanError(err)); btn.disabled = false; }
+  }
+
+  muat();
+})();
+</script>
+</body>
+</html>

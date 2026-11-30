@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ranking Nasional — Berhasil CPNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main><div class="wrap">
+  <a href="dashboard.html" class="small">‹ Dashboard</a>
+  <h1 style="margin-top:8px" id="judul">Ranking</h1>
+  <div id="isi"><div class="loading">Memuat ranking…</div></div>
+</div></main>
+<script>
+(async () => {
+  await App.wajibLogin();
+  const p = await App.profil();
+  App.topbar(document.getElementById("top"), { login: true, admin: p && p.is_admin });
+  const tid = App.param("t"), box = document.getElementById("isi");
+
+  async function muat(prov) {
+    box.innerHTML = '<div class="loading">Memuat ranking…</div>';
+    let r;
+    try { r = await App.rpc("ranking", { p_tryout: tid, p_provinsi: prov || null, p_limit: 500 }); }
+    catch (e) { box.innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(e))}</div>`; return; }
+    document.getElementById("judul").textContent = "Ranking — " + r.judul;
+    if (!r.dibuka) {
+      box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum diumumkan</h2><p class="muted">${r.pengumuman ? "Diumumkan " + App.fmtTgl(r.pengumuman) : "Tanggal pengumuman menyusul."}</p></div>`;
+      return;
+    }
+    const sy = r.saya;
+    const opt = App.PROVINSI.map((x) => `<option ${x === prov ? "selected" : ""}>${x}</option>`).join("");
+    box.innerHTML = `
+      ${sy ? `<div class="card" style="background:var(--navy);color:#fff;border:0">
+        <div class="row" style="justify-content:space-between"><div><div style="opacity:.75" class="small">Peringkatmu ${prov ? "di " + App.esc(prov) : "nasional"}</div>
+        <div style="font-size:40px;font-weight:800;line-height:1.1">#${sy.rnk} <span style="font-size:16px;opacity:.75">dari ${r.jumlah}</span></div>
+        ${prov ? `<div class="small" style="opacity:.75">Nasional: #${sy.rnk_nasional}</div>` : ""}</div>
+        <div style="text-align:right"><div style="font-size:28px;font-weight:800">${sy.total}</div><div class="small" style="opacity:.75">TWK ${sy.skor_twk} · TIU ${sy.skor_tiu} · TKP ${sy.skor_tkp}</div></div></div></div>` : ""}
+      <div class="row" style="margin-bottom:12px;justify-content:space-between">
+        <select id="fProv" style="width:auto;max-width:100%"><option value="">Seluruh Indonesia</option>${opt}</select>
+        <span class="small muted">${r.jumlah} peserta · ${r.jumlah_lulus} lulus passing grade</span>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th class="num">#</th><th>Nama</th><th>Provinsi</th><th class="num">TWK</th><th class="num">TIU</th><th class="num">TKP</th><th class="num">Total</th><th>Ket.</th></tr></thead>
+        <tbody>${r.daftar.map((d) => `<tr class="${d.saya ? "me" : ""}"><td class="num">${d.rnk}</td><td>${App.esc(d.nama || "-")}</td><td class="small">${App.esc(d.provinsi || "-")}</td>
+          <td class="num">${d.skor_twk}</td><td class="num">${d.skor_tiu}</td><td class="num">${d.skor_tkp}</td><td class="num"><b>${d.total}</b></td>
+          <td>${d.lulus ? '<span class="badge b-ok">L</span>' : '<span class="badge b-bad">TL</span>'}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="small muted">Urutan: total skor, lalu TKP, TIU, TWK, lalu waktu pengerjaan tercepat. L = lulus passing grade, TL = tidak lulus. Ditampilkan maksimal 500 teratas.</p>`;
+    document.getElementById("fProv").onchange = (e) => muat(e.target.value);
+  }
+  muat("");
+})();
+</script>
+</body>
+</html>

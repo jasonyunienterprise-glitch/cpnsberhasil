@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hasil — Berhasil CPNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main><div class="wrap" id="isi"><div class="loading">Memuat hasil…</div></div></main>
+<script>
+(async () => {
+  await App.wajibLogin();
+  const p = await App.profil();
+  App.topbar(document.getElementById("top"), { login: true, admin: p && p.is_admin });
+  const box = document.getElementById("isi");
+  let h;
+  try { h = await App.rpc("hasil", { p_attempt: App.param("a") }); }
+  catch (e) { box.innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(e))}</div><a class="btn btn-ghost" href="dashboard.html">Kembali</a>`; return; }
+
+  const s = h.skor, MAX = { TWK: 150, TIU: 175, TKP: 225 };
+  const menit = Math.round((new Date(h.selesai) - new Date(h.mulai)) / 60000);
+  const bar = (k) => {
+    const v = s[k], ok = v >= h.pg[k];
+    return `<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${k}</b><span><b>${v}</b> <span class="muted small">/ ${MAX[k]} · PG ${h.pg[k]}</span> ${ok ? '<span class="badge b-ok">Lulus</span>' : '<span class="badge b-bad">Belum</span>'}</span></div>
+      <div class="bar"><i class="${ok ? "ok" : "bad"}" style="width:${Math.min(100, (v / MAX[k]) * 100)}%"></i></div></div>`;
+  };
+
+  let html = `<a href="dashboard.html" class="small">‹ Dashboard</a>
+  <h1 style="margin-top:8px">${App.esc(h.judul)}</h1>
+  <div class="grid grid-2">
+    <div class="card" style="text-align:center">
+      <div class="muted small">Total skor</div>
+      <div class="bigscore">${s.total}</div>
+      <div class="muted small" style="margin:6px 0 12px">dari 550 · dikerjakan ${menit} menit</div>
+      ${s.lulus ? '<span class="badge b-ok" style="font-size:14px;padding:6px 14px">🎉 Lulus passing grade</span>' : '<span class="badge b-bad" style="font-size:14px;padding:6px 14px">Belum lulus passing grade</span>'}
+      <div class="row" style="justify-content:center;margin-top:18px">
+        ${h.pengumuman ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}
+      </div>
+      ${h.pengumuman && new Date(h.pengumuman) > new Date() ? `<p class="small muted">Ranking diumumkan ${App.fmtTgl(h.pengumuman)}</p>` : ""}
+    </div>
+    <div class="card">${bar("TWK")}${bar("TIU")}${bar("TKP")}</div>
+  </div>
+  <h2 style="margin-top:12px">Pembahasan</h2>`;
+
+  if (!h.pembahasan_dibuka) {
+    html += `<div class="alert alert-info">Pembahasan dibuka setelah periode try out ditutup (${App.fmtTgl(h.selesai_tryout)}), supaya adil untuk peserta lain.</div>`;
+  } else {
+    let benar = 0, salah = 0, kosong = 0;
+    const kartu = h.soal.map((q) => {
+      let cls, ket;
+      if (q.subtes === "TKP") {
+        const poin = q.jawab && q.bobot ? q.bobot[q.jawab] || 0 : 0;
+        cls = !q.jawab ? "kosong" : poin >= 4 ? "benar" : "salah";
+        ket = q.jawab ? `Poin: <b>${poin}</b>/5` : "Tidak dijawab";
+      } else {
+        cls = !q.jawab ? "kosong" : q.jawab === q.kunci ? "benar" : "salah";
+        ket = cls === "benar" ? "Benar (+5)" : cls === "salah" ? "Salah" : "Tidak dijawab";
+        cls === "benar" ? benar++ : cls === "salah" ? salah++ : kosong++;
+      }
+      const opsi = ["A", "B", "C", "D", "E"].filter((k) => q.opsi[k]).map((k) => {
+        let c = "";
+        if (q.subtes === "TKP") c = q.bobot && q.bobot[k] === 5 ? "kunci" : "";
+        else c = k === q.kunci ? "kunci" : "";
+        if (k === q.jawab && c !== "kunci") c = "salah";
+        const tag = q.subtes === "TKP" && q.bobot ? ` <span class="muted small">(${q.bobot[k] || 0})</span>` : "";
+        return `<div class="ropt ${c}"><b>${k}.</b> ${App.esc(q.opsi[k])}${tag}${k === q.jawab ? ' <span class="badge b-info">jawabanmu</span>' : ""}</div>`;
+      }).join("");
+      return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${q.subtes}">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${q.nomor} <span class="badge b-info">${q.subtes}</span></b><span class="small">${ket}</span></div>
+        ${q.gambar ? `<img src="${App.esc(q.gambar)}" alt="" style="margin-bottom:10px;border-radius:8px">` : ""}
+        <div style="white-space:pre-wrap;margin-bottom:8px">${App.esc(q.soal)}</div>${opsi}
+        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan:</b>\n${App.esc(q.pembahasan)}</div>` : ""}</div>`;
+    }).join("");
+    html += `<div class="row" style="margin-bottom:12px">
+      <select id="fSub" style="width:auto"><option value="">Semua subtes</option><option>TWK</option><option>TIU</option><option>TKP</option></select>
+      <select id="fCls" style="width:auto"><option value="">Semua soal</option><option value="salah">Salah / poin rendah</option><option value="kosong">Tidak dijawab</option><option value="benar">Benar</option></select>
+      <span class="small muted">TWK+TIU: ${benar} benar · ${salah} salah · ${kosong} kosong</span></div><div id="revs">${kartu}</div>`;
+  }
+  box.innerHTML = html;
+  const f = () => {
+    const sub = document.getElementById("fSub").value, cls = document.getElementById("fCls").value;
+    document.querySelectorAll("#revs .rev").forEach((el) => el.classList.toggle("hidden", (sub && el.dataset.sub !== sub) || (cls && el.dataset.cls !== cls)));
+  };
+  if (document.getElementById("fSub")) { document.getElementById("fSub").onchange = f; document.getElementById("fCls").onchange = f; }
+})();
+</script>
+</body>
+</html>

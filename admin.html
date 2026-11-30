@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Berhasil CPNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main><div class="wrap">
+  <h1>Admin</h1>
+  <div id="noAdmin" class="alert alert-bad hidden">Akun ini bukan admin. Lihat panduan: jadikan akunmu admin lewat SQL Editor Supabase.</div>
+  <div id="panel" class="hidden">
+    <div class="tabs" id="tabs">
+      <button data-tab="tTo" class="on">Try Out</button>
+      <button data-tab="tSoal">Soal</button>
+      <button data-tab="tVoucher">Voucher</button>
+      <button data-tab="tPeserta">Peserta & Hasil</button>
+    </div>
+
+    <!-- ============ TRY OUT ============ -->
+    <section id="tTo">
+      <div class="card">
+        <h2 id="toFormJudul">Buat try out baru</h2>
+        <form id="fTo">
+          <input type="hidden" id="toId">
+          <label>Judul *</label><input id="toJudul" required placeholder="Try Out SKD Gratis Batch 1">
+          <label>Deskripsi</label><input id="toDesk" placeholder="Opsional">
+          <div class="grid grid-3">
+            <div><label>Dibuka (WIB) *</label><input type="datetime-local" id="toMulai" required></div>
+            <div><label>Ditutup (WIB) *</label><input type="datetime-local" id="toSelesai" required></div>
+            <div><label>Pengumuman ranking (WIB)</label><input type="datetime-local" id="toUmum"></div>
+          </div>
+          <div class="grid grid-3">
+            <div><label>Durasi (menit)</label><input type="number" id="toDurasi" value="100" min="1" max="600"></div>
+            <div><label>Akses</label><select id="toVoucher"><option value="false">Gratis untuk semua yang login</option><option value="true">Wajib kode voucher</option></select></div>
+            <div><label>Tampilkan ke peserta?</label><select id="toAktif"><option value="true">Ya</option><option value="false">Tidak (disembunyikan)</option></select></div>
+          </div>
+          <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Simpan</button><button class="btn btn-ghost" type="button" id="toReset">Kosongkan form</button></div>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar try out</h2><div id="toList" class="tbl-wrap"></div></div>
+    </section>
+
+    <!-- ============ SOAL ============ -->
+    <section id="tSoal" class="hidden">
+      <div class="card">
+        <label style="margin-top:0">Pilih try out</label><select class="pilihTo" id="soalTo"></select>
+        <p class="small muted" id="soalInfo"></p>
+      </div>
+      <div class="card">
+        <h2>Import soal</h2>
+        <p class="small muted">Urutan kolom: <b>subtes | soal | A | B | C | D | E | kunci | pembahasan | gambar</b> (gambar opsional, berupa link).<br>
+        TWK/TIU: kunci = huruf jawaban benar, mis. <code>C</code>. TKP: kunci = bobot tiap opsi, mis. <code>A4,B5,C1,D3,E2</code>.<br>
+        Cara termudah: di Google Sheets blok semua sel (termasuk judul kolom) → Ctrl+C → tempel di kotak bawah. Import akan <b>mengganti</b> semua soal lama di try out ini.</p>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn btn-ghost btn-sm" id="btnTemplate">Unduh template CSV</button>
+          <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file CSV<input type="file" id="fileCsv" accept=".csv,.tsv,.txt" class="hidden"></label>
+        </div>
+        <textarea id="soalTeks" placeholder="Tempel data soal di sini…"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="btnCek">Periksa</button><button class="btn btn-primary" id="btnImport" disabled>Import soal</button></div>
+        <div id="cekHasil" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ============ VOUCHER ============ -->
+    <section id="tVoucher" class="hidden">
+      <div class="card">
+        <label style="margin-top:0">Pilih try out</label><select class="pilihTo" id="vTo"></select>
+      </div>
+      <div class="card">
+        <h2>Buat voucher</h2>
+        <p class="small muted">Contoh pemakaian: satu kode untuk semua anggota grup (kuota besar), atau banyak kode acak sekali pakai untuk dijual/hadiah.</p>
+        <form id="fV">
+          <div class="grid grid-2">
+            <div><label>Kode khusus (opsional)</label><input id="vKodeBaru" placeholder="mis. BERHASIL2026" style="text-transform:uppercase"></div>
+            <div><label>…atau buat kode acak sebanyak</label><input type="number" id="vJumlah" value="1" min="1" max="1000"></div>
+            <div><label>Kuota pemakaian per kode</label><input type="number" id="vKuota" value="1" min="1" placeholder="kosong = tanpa batas"></div>
+            <div><label>Berlaku sampai (WIB, opsional)</label><input type="datetime-local" id="vSampai"></div>
+          </div>
+          <label>Catatan</label><input id="vCatatan" placeholder="mis. Grup Telegram / hadiah giveaway">
+          <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Buat voucher</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Daftar voucher</h2><button class="btn btn-ghost btn-sm" id="btnVcsv">Unduh CSV</button></div>
+        <div id="vList" class="tbl-wrap" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ============ PESERTA ============ -->
+    <section id="tPeserta" class="hidden">
+      <div class="card">
+        <label style="margin-top:0">Pilih try out</label><select class="pilihTo" id="pTo"></select>
+      </div>
+      <div class="grid grid-3" id="pStat" style="margin-bottom:16px"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta</h2>
+          <div class="row"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh CSV</button></div></div>
+        <div id="pList" class="tbl-wrap" style="margin-top:12px"></div>
+      </div>
+    </section>
+  </div>
+</div></main>
+
+<script>
+(async () => {
+  await App.wajibLogin();
+  const prof = await App.profil();
+  App.topbar(document.getElementById("top"), { login: true, admin: prof && prof.is_admin });
+  if (!prof || !prof.is_admin) { document.getElementById("noAdmin").classList.remove("hidden"); return; }
+  document.getElementById("panel").classList.remove("hidden");
+  const $ = (id) => document.getElementById(id), sb = App.sb, esc = App.esc;
+
+  // ---- utilitas ----
+  const keISO = (v) => (v ? new Date(v + ":00+07:00").toISOString() : null);
+  const keLokal = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : "");
+  function unduh(nama, baris) {
+    const csv = baris.map((r) => r.map((c) => { c = c == null ? "" : String(c); return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = nama; a.click();
+  }
+
+  // ---- tab ----
+  $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    ["tTo", "tSoal", "tVoucher", "tPeserta"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    if (b.dataset.tab === "tSoal") infoSoal();
+    if (b.dataset.tab === "tVoucher") muatVoucher();
+    if (b.dataset.tab === "tPeserta") muatPeserta();
+  }));
+
+  // ================= TRY OUT =================
+  let tryouts = [];
+  async function muatTo() {
+    const { data, error } = await sb.from("tryouts").select("*").order("mulai", { ascending: false });
+    if (error) return App.toast(App.pesanError(error));
+    tryouts = data;
+    $("toList").innerHTML = data.length ? `<table><thead><tr><th>Judul</th><th>Periode</th><th>Akses</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
+      <td><b>${esc(t.judul)}</b>${t.aktif ? "" : ' <span class="badge b-bad">disembunyikan</span>'}</td>
+      <td class="small">${App.fmtTgl(t.mulai)}<br>s.d. ${App.fmtTgl(t.selesai)}${t.pengumuman ? "<br>Ranking: " + App.fmtTgl(t.pengumuman) : ""}</td>
+      <td>${t.perlu_voucher ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada try out.</div>';
+    $("toList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => isiFormTo(tryouts.find((t) => t.id === b.dataset.edit))));
+    document.querySelectorAll(".pilihTo").forEach((s) => {
+      const v = s.value;
+      s.innerHTML = data.map((t) => `<option value="${t.id}">${esc(t.judul)}</option>`).join("") || "<option value=''>— buat try out dulu —</option>";
+      if (v && data.some((t) => t.id === v)) s.value = v;
+    });
+  }
+  function isiFormTo(t) {
+    $("toFormJudul").textContent = t ? "Ubah try out" : "Buat try out baru";
+    $("toId").value = t ? t.id : "";
+    $("toJudul").value = t ? t.judul : "";
+    $("toDesk").value = (t && t.deskripsi) || "";
+    $("toMulai").value = t ? keLokal(t.mulai) : "";
+    $("toSelesai").value = t ? keLokal(t.selesai) : "";
+    $("toUmum").value = t ? keLokal(t.pengumuman) : "";
+    $("toDurasi").value = t ? t.durasi_menit : 100;
+    $("toVoucher").value = t ? String(t.perlu_voucher) : "false";
+    $("toAktif").value = t ? String(t.aktif) : "true";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("toReset").onclick = () => isiFormTo(null);
+  $("fTo").onsubmit = async (e) => {
+    e.preventDefault();
+    const row = {
+      judul: $("toJudul").value.trim(), deskripsi: $("toDesk").value.trim() || null,
+      mulai: keISO($("toMulai").value), selesai: keISO($("toSelesai").value), pengumuman: keISO($("toUmum").value),
+      durasi_menit: +$("toDurasi").value || 100, perlu_voucher: $("toVoucher").value === "true", aktif: $("toAktif").value === "true",
+    };
+    if (new Date(row.selesai) <= new Date(row.mulai)) return App.toast("Waktu ditutup harus setelah waktu dibuka");
+    const id = $("toId").value;
+    const { error } = id ? await sb.from("tryouts").update(row).eq("id", id) : await sb.from("tryouts").insert(row);
+    if (error) return App.toast(App.pesanError(error));
+    App.toast("Try out tersimpan"); isiFormTo(null); muatTo();
+  };
+
+  // ================= SOAL =================
+  async function infoSoal() {
+    const id = $("soalTo").value; if (!id) return;
+    const { data, error } = await sb.from("questions").select("subtes").eq("tryout_id", id);
+    if (error) return;
+    const n = { TWK: 0, TIU: 0, TKP: 0 }; data.forEach((q) => n[q.subtes]++);
+    $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b> (TWK ${n.TWK} · TIU ${n.TIU} · TKP ${n.TKP}). Standar SKD: 30 · 35 · 45 = 110 soal.`;
+  }
+  $("soalTo").onchange = infoSoal;
+
+  function parseTabel(teks) {
+    teks = teks.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+    const baris1 = teks.split("\n")[0];
+    const d = baris1.includes("\t") ? "\t" : (baris1.split(";").length > baris1.split(",").length ? ";" : ",");
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < teks.length; i++) {
+      const c = teks[i];
+      if (q) {
+        if (c === '"') { if (teks[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"' && cell === "") q = true;
+      else if (c === d) { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows.filter((r) => r.some((c) => c.trim() !== ""));
+  }
+
+  let siapImport = null;
+  function periksa() {
+    siapImport = null; $("btnImport").disabled = true;
+    const rows = parseTabel($("soalTeks").value);
+    if (rows.length && /subtes/i.test(rows[0][0] || "")) rows.shift();
+    const err = [], warn = [], hasil = [];
+    rows.forEach((r, i) => {
+      const no = i + 1, c = r.map((x) => (x || "").trim());
+      const [sub0, soal, A, B, C, D, E, kunci0, pemb, gbr] = c;
+      const sub = (sub0 || "").toUpperCase();
+      if (!["TWK", "TIU", "TKP"].includes(sub)) return err.push(`Baris ${no}: subtes "${sub0}" harus TWK, TIU, atau TKP`);
+      if (!soal) return err.push(`Baris ${no}: teks soal kosong`);
+      const opsi = { A, B, C, D, E };
+      Object.keys(opsi).forEach((k) => { if (!opsi[k]) delete opsi[k]; });
+      if (Object.keys(opsi).length < 2) return err.push(`Baris ${no}: opsi jawaban kurang`);
+      if (Object.keys(opsi).length < 5) warn.push(`Baris ${no}: hanya ${Object.keys(opsi).length} opsi`);
+      const item = { subtes: sub, soal, opsi, pembahasan: pemb || "", gambar: gbr || "" };
+      const kunci = (kunci0 || "").toUpperCase().replace(/\s/g, "");
+      if (sub === "TKP") {
+        const bobot = {};
+        (kunci.match(/[A-E][:=]?[1-5]/g) || []).forEach((m) => (bobot[m[0]] = +m[m.length - 1]));
+        const kurang = Object.keys(opsi).filter((k) => !bobot[k]);
+        if (kurang.length) return err.push(`Baris ${no} (TKP): bobot untuk opsi ${kurang.join(",")} belum ada. Contoh: A4,B5,C1,D3,E2`);
+        item.bobot = bobot;
+      } else {
+        if (!/^[A-E]$/.test(kunci) || !opsi[kunci]) return err.push(`Baris ${no}: kunci "${kunci0 || ""}" harus satu huruf A–E yang ada opsinya`);
+        item.kunci = kunci;
+      }
+      if (!pemb) warn.push(`Baris ${no}: belum ada pembahasan`);
+      hasil.push(item);
+    });
+    const urut = ["TWK", "TIU", "TKP"];
+    hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
+    const n = { TWK: 0, TIU: 0, TKP: 0 }; hasil.forEach((q) => n[q.subtes]++);
+    let html = `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: TWK ${n.TWK} · TIU ${n.TIU} · TKP ${n.TKP}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
+    if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
+    if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
+    if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Subtes</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${q.subtes}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
+    $("cekHasil").innerHTML = html;
+    if (!err.length && hasil.length) { siapImport = hasil; $("btnImport").disabled = false; }
+  }
+  $("btnCek").onclick = periksa;
+  $("soalTeks").oninput = () => { siapImport = null; $("btnImport").disabled = true; };
+  $("fileCsv").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $("soalTeks").value = await f.text(); periksa(); };
+  $("btnImport").onclick = async () => {
+    const id = $("soalTo").value;
+    if (!id || !siapImport) return;
+    const judul = tryouts.find((t) => t.id === id).judul;
+    if (!confirm(`Ganti semua soal di "${judul}" dengan ${siapImport.length} soal ini?`)) return;
+    $("btnImport").disabled = true;
+    try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); infoSoal(); }
+    catch (e) { App.toast(App.pesanError(e), 6000); $("btnImport").disabled = false; }
+  };
+  $("btnTemplate").onclick = () => unduh("template-soal-skd.csv", [
+    ["subtes", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"],
+    ["TWK", "Pancasila sebagai dasar negara tercantum dalam ...", "Pembukaan UUD 1945 alinea IV", "Batang tubuh UUD 1945", "Tap MPR", "UU No. 12 Tahun 2011", "Penjelasan UUD 1945", "A", "Rumusan Pancasila terdapat dalam Pembukaan UUD 1945 alinea keempat.", ""],
+    ["TIU", "2, 4, 8, 16, ...", "18", "24", "30", "32", "34", "D", "Setiap suku dikali 2, sehingga 16 x 2 = 32.", ""],
+    ["TKP", "Atasan memberi tugas mendadak menjelang jam pulang. Sikap Anda ...", "Menolak karena sudah jam pulang", "Mengerjakan sampai selesai dengan sungguh-sungguh", "Mengerjakan besok pagi", "Meminta rekan mengerjakan", "Mengerjakan sebagian", "A1,B5,C3,D2,E4", "Pelayanan dan tanggung jawab: menyelesaikan tugas adalah sikap terbaik.", ""],
+  ]);
+
+  // ================= VOUCHER =================
+  let vouchers = [];
+  async function muatVoucher() {
+    const id = $("vTo").value; if (!id) return;
+    const { data, error } = await sb.from("vouchers").select("*").eq("tryout_id", id).order("created_at", { ascending: false });
+    if (error) return App.toast(App.pesanError(error));
+    vouchers = data;
+    const t = tryouts.find((x) => x.id === id);
+    $("vList").innerHTML = (t && !t.perlu_voucher ? '<div class="alert alert-warn" style="margin:10px">Try out ini disetel <b>gratis untuk semua</b>, jadi voucher tidak diperlukan. Ubah aksesnya di tab Try Out jika ingin wajib voucher.</div>' : "") +
+      (data.length ? `<table><thead><tr><th>Kode</th><th class="num">Terpakai</th><th>Berlaku s.d.</th><th>Catatan</th><th></th></tr></thead><tbody>${data.map((v) => `<tr>
+      <td><b>${esc(v.kode)}</b></td><td class="num">${v.terpakai} / ${v.kuota == null ? "∞" : v.kuota}</td><td class="small">${v.berlaku_sampai ? App.fmtTgl(v.berlaku_sampai) : "-"}</td>
+      <td class="small">${esc(v.catatan || "")}</td><td><button class="btn btn-ghost btn-sm" data-hapus="${esc(v.kode)}">Hapus</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada voucher.</div>');
+    $("vList").querySelectorAll("[data-hapus]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Hapus voucher " + b.dataset.hapus + "? Peserta yang sudah memakainya tetap punya akses.")) return;
+      const { error } = await sb.from("vouchers").delete().eq("kode", b.dataset.hapus);
+      if (error) return App.toast(App.pesanError(error));
+      muatVoucher();
+    }));
+  }
+  $("vTo").onchange = muatVoucher;
+  const acak = () => { const h = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = "BC-"; const r = crypto.getRandomValues(new Uint32Array(6)); r.forEach((x) => (s += h[x % h.length])); return s; };
+  $("fV").onsubmit = async (e) => {
+    e.preventDefault();
+    const id = $("vTo").value; if (!id) return;
+    const custom = $("vKodeBaru").value.trim().toUpperCase().replace(/\s/g, "");
+    const n = custom ? 1 : Math.max(1, Math.min(1000, +$("vJumlah").value || 1));
+    const base = { tryout_id: id, kuota: $("vKuota").value ? +$("vKuota").value : null, berlaku_sampai: keISO($("vSampai").value), catatan: $("vCatatan").value.trim() || null };
+    const rows = custom ? [{ ...base, kode: custom }] : Array.from({ length: n }, () => ({ ...base, kode: acak() }));
+    const { error } = await sb.from("vouchers").insert(rows);
+    if (error) return App.toast(/duplicate/i.test(error.message) ? "Kode sudah dipakai, coba kode lain" : App.pesanError(error));
+    App.toast(rows.length + " voucher dibuat"); $("vKodeBaru").value = ""; muatVoucher();
+  };
+  $("btnVcsv").onclick = () => unduh("voucher.csv", [["kode", "terpakai", "kuota", "berlaku_sampai", "catatan"], ...vouchers.map((v) => [v.kode, v.terpakai, v.kuota, v.berlaku_sampai, v.catatan])]);
+
+  // ================= PESERTA =================
+  let peserta = [];
+  async function muatPeserta() {
+    const id = $("pTo").value; if (!id) return;
+    $("pList").innerHTML = '<div class="loading">Memuat…</div>';
+    try {
+      const r = await App.rpc("admin_peserta", { p_tryout: id });
+      peserta = r.daftar;
+      $("pStat").innerHTML = [["Akun terdaftar", r.pengguna], ["Mulai mengerjakan", r.mulai], ["Selesai", r.selesai], ["Lulus PG", r.lulus]]
+        .map(([k, v]) => `<div class="stat"><span class="small muted">${k}</span><b>${v}</b></div>`).join("");
+      $("pList").innerHTML = peserta.length ? `<table><thead><tr><th>#</th><th>Nama</th><th>Email / WA</th><th>Provinsi</th><th class="num">TWK</th><th class="num">TIU</th><th class="num">TKP</th><th class="num">Total</th></tr></thead><tbody>${peserta.map((p, i) => `<tr>
+        <td>${i + 1}</td><td>${esc(p.nama || "-")}${p.selesai ? "" : ' <span class="badge b-warn">mengerjakan</span>'}</td><td class="small">${esc(p.email || "")}<br>${esc(p.no_wa || "")}</td><td class="small">${esc(p.provinsi || "")}</td>
+        <td class="num">${p.skor_twk ?? "-"}</td><td class="num">${p.skor_tiu ?? "-"}</td><td class="num">${p.skor_tkp ?? "-"}</td><td class="num"><b>${p.total ?? "-"}</b></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada peserta.</div>';
+    } catch (e) { $("pList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
+  }
+  $("pTo").onchange = muatPeserta; $("btnPmuat").onclick = muatPeserta;
+  $("btnPcsv").onclick = () => unduh("hasil-peserta.csv", [["peringkat", "nama", "email", "no_wa", "provinsi", "instansi", "twk", "tiu", "tkp", "total", "lulus_pg"],
+    ...peserta.map((p, i) => [i + 1, p.nama, p.email, p.no_wa, p.provinsi, p.instansi, p.skor_twk, p.skor_tiu, p.skor_tkp, p.total, p.lulus ? "ya" : "tidak"])]);
+
+  await muatTo();
+})();
+</script>
+</body>
+</html>
