@@ -6,7 +6,7 @@
 //  (Kunci "anon" memang aman ditaruh di sini. JANGAN pakai "service_role".)
 // =====================================================================
 window.KONFIG = {
-  SUPABASE_URL: "https://pkhenmxiqknwdwklcjxq.supabase.co/rest/v1/",
+  SUPABASE_URL: "https://pkhenmxiqknwdwklcjxq.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_-VsyhfEPziZZziCH3V48Ng_Dl72fl7j",
 
   NAMA_SITUS: "Berhasil CPNS",
