@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buat Password Baru — CPNS Berhasil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main><div class="wrap"><div class="auth-wrap"><div class="card">
+  <h2>Buat password baru</h2>
+  <form id="f">
+    <label for="p1">Password baru</label><input id="p1" type="password" minlength="6" required autocomplete="new-password">
+    <label for="p2">Ulangi password</label><input id="p2" type="password" minlength="6" required autocomplete="new-password">
+    <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">Simpan password</button>
+  </form>
+  <div id="pesan" style="margin-top:12px"></div>
+</div></div></div></main>
+<script>
+(async () => {
+  App.topbar(document.getElementById("top"), { sesi: null });
+  const pesan = (c, t) => (document.getElementById("pesan").innerHTML = `<div class="alert ${c}">${t}</div>`);
+  // tunggu sesi dari tautan email terbaca
+  await new Promise((r) => setTimeout(r, 600));
+  if (!(await App.sesi())) pesan("alert-warn", 'Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru lewat <a href="masuk.html">Lupa password</a>.');
+  document.getElementById("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const a = document.getElementById("p1").value, b = document.getElementById("p2").value;
+    if (a !== b) return pesan("alert-bad", "Password tidak sama.");
+    const { error } = await App.sb.auth.updateUser({ password: a });
+    if (error) return pesan("alert-bad", App.esc(App.pesanError(error)));
+    pesan("alert-info", "Password tersimpan. Mengalihkan ke dashboard…");
+    setTimeout(() => location.replace("dashboard.html"), 1200);
+  };
+})();
+</script>
+</body>
+</html>

@@ -125,3 +125,56 @@ tr.me td{background:#fff8e6;font-weight:700}
 .stat{background:#f6f8fb;border-radius:12px;padding:14px}
 .stat b{display:block;font-size:26px}
 .err-list{max-height:220px;overflow:auto;font-size:13px;color:var(--bad)}
+
+/* ===================== v2 ===================== */
+.topnav .btn{color:var(--navy);padding:6px 12px;background:var(--amber)}
+.topnav .btn:hover{background:#ffb53d;color:var(--navy)}
+@media(max-width:600px){.hide-sm{display:none!important}.brand span:last-child{font-size:15px}.topnav a,.topnav button{padding:6px 7px;font-size:13px}}
+.site-foot{background:var(--navy);color:#b9c7da;padding:36px 0 30px;margin-top:40px}
+.site-foot a{color:#dbe5f3;text-decoration:none;line-height:2}
+.foot-grid{display:grid;gap:20px}
+@media(min-width:760px){.foot-grid{grid-template-columns:2fr 1fr 1fr}}
+.section{padding:36px 0 8px}
+.section-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.section-title h2{margin:0;font-size:22px}
+.prog{position:relative;overflow:hidden;border:0;color:#fff;min-height:170px;display:flex;flex-direction:column;justify-content:space-between}
+.prog.skd{background:linear-gradient(140deg,#173b66,#0f2a4a)}
+.prog.skb{background:linear-gradient(140deg,#7a4b00,#c77a00)}
+.prog p{color:rgba(255,255,255,.82);margin:6px 0 14px}
+.prog .tag{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.8}
+.prog .btn{align-self:flex-start;background:#fff;color:var(--navy)}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:"+";font-weight:800;color:var(--muted)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:8px 0 0;color:var(--muted)}
+.seg{display:inline-flex;background:#e9eef5;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:8px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.b-skd{background:#e8eef8;color:var(--navy-2)} .b-skb{background:#fff4dc;color:#7a4b00}
+.auth-wrap{max-width:420px;margin:30px auto}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:18px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;margin-bottom:16px}
+.podium .p{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center}
+.podium .p .m{font-size:26px}
+.podium .p b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium .p1{padding-top:26px;border-color:var(--amber);box-shadow:0 6px 20px rgba(245,165,36,.2)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+.disclaimer{font-size:12px;color:var(--muted);background:#f0f3f8;border-radius:10px;padding:10px 12px}
+.nav-toggle{display:none}
+@media(max-width:899px){
+  .nav-toggle{display:inline-flex}
+  .navpanel.collapsed #nav,.navpanel.collapsed .legend,.navpanel.collapsed #btnSelesai{display:none}
+}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi div{background:#f6f8fb;border-radius:10px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px}
+.kpi span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.admin-layout{display:grid;gap:16px}
+@media(min-width:900px){.admin-layout{grid-template-columns:200px 1fr;align-items:start}.admin-layout .tabs{flex-direction:column;position:sticky;top:74px}.admin-layout .tabs button{text-align:left;border-radius:10px}}
+.check{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin:12px 0 0}
+.check input{width:18px;height:18px}
+.brand span:last-child{white-space:nowrap}
+.topnav{flex-wrap:nowrap}
+@media(max-width:600px){.topnav{gap:2px}.topnav .btn{padding:6px 10px}.brand{gap:7px}.brand .logo{width:26px;height:26px}}

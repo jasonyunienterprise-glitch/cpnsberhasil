@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ranking Nasional — Berhasil CPNS</title>
+<title>Ranking — CPNS Berhasil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -14,49 +14,78 @@
 <body>
 <header class="topbar" id="top"></header>
 <main><div class="wrap">
-  <a href="dashboard.html" class="small">‹ Dashboard</a>
-  <h1 style="margin-top:8px" id="judul">Ranking</h1>
-  <div id="isi"><div class="loading">Memuat ranking…</div></div>
+  <h1 id="judul">Ranking Nasional</h1>
+  <p class="disclaimer" id="disc"></p>
+  <div id="isi"><div class="loading">Memuat…</div></div>
 </div></main>
+<footer class="site-foot" id="foot"></footer>
 <script>
 (async () => {
-  await App.wajibLogin();
-  const p = await App.profil();
-  App.topbar(document.getElementById("top"), { login: true, admin: p && p.is_admin });
-  const tid = App.param("t"), box = document.getElementById("isi");
+  const s = await App.sesi();
+  const p = s ? await App.profil() : null;
+  App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin });
+  App.footer(document.getElementById("foot"));
+  document.getElementById("disc").textContent = App.DISCLAIMER_RANKING;
+  const box = document.getElementById("isi"), esc = App.esc, tid = App.param("t");
 
-  async function muat(prov) {
+  // ---------- tanpa paket: pilih paket ----------
+  if (!tid) {
+    let list = [];
+    try { list = s ? await App.rpc("daftar_tryout") : await App.rpc("tryout_publik"); } catch (_) {}
+    list = list.filter((t) => t.pengumuman);
+    box.innerHTML = list.length ? `<div class="grid grid-2">${list.map((t) => `<a class="card to-item" style="text-decoration:none;color:inherit" href="ranking.html?t=${t.id}">
+      <span class="badge ${t.jenis === "SKB" ? "b-skb" : "b-skd"}" style="align-self:flex-start">${esc(t.jenis)}</span>
+      <h3 style="margin:0">${esc(t.judul)}</h3>
+      <div class="small muted">${new Date(t.pengumuman) <= new Date() ? "Ranking sudah dibuka" : "Dibuka " + App.fmtTgl(t.pengumuman)}</div></a>`).join("")}</div>`
+      : '<div class="card muted">Belum ada ranking yang dijadwalkan.</div>';
+    return;
+  }
+
+  let prov = "", cari = "", hal = 0;
+  const PER = 50;
+  async function muat() {
     box.innerHTML = '<div class="loading">Memuat ranking…</div>';
     let r;
-    try { r = await App.rpc("ranking", { p_tryout: tid, p_provinsi: prov || null, p_limit: 500 }); }
-    catch (e) { box.innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(e))}</div>`; return; }
+    try { r = await App.rpc("ranking", { p_tryout: tid, p_provinsi: prov || null, p_cari: cari || null, p_offset: hal * PER, p_limit: PER }); }
+    catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
     document.getElementById("judul").textContent = "Ranking — " + r.judul;
     if (!r.dibuka) {
-      box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum diumumkan</h2><p class="muted">${r.pengumuman ? "Diumumkan " + App.fmtTgl(r.pengumuman) : "Tanggal pengumuman menyusul."}</p></div>`;
+      box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum dibuka</h2><p class="muted">${r.pengumuman ? "Dibuka " + App.fmtTgl(r.pengumuman) : "Jadwal menyusul."}</p></div>`;
       return;
     }
+    const kat = App.urutSubtes(Object.keys((r.daftar[0] && r.daftar[0].rinci) || (r.saya && r.saya.rinci) || {}));
     const sy = r.saya;
+    const top3 = hal === 0 && !cari ? r.daftar.slice(0, 3) : [];
+    const medal = ["🥇", "🥈", "🥉"];
     const opt = App.PROVINSI.map((x) => `<option ${x === prov ? "selected" : ""}>${x}</option>`).join("");
+    const halMaks = Math.max(1, Math.ceil(r.jumlah_hasil / PER));
+
     box.innerHTML = `
       ${sy ? `<div class="card" style="background:var(--navy);color:#fff;border:0">
-        <div class="row" style="justify-content:space-between"><div><div style="opacity:.75" class="small">Peringkatmu ${prov ? "di " + App.esc(prov) : "nasional"}</div>
+        <div class="row" style="justify-content:space-between"><div><div style="opacity:.75" class="small">Posisi saya ${prov ? "di " + esc(prov) : ""}</div>
         <div style="font-size:40px;font-weight:800;line-height:1.1">#${sy.rnk} <span style="font-size:16px;opacity:.75">dari ${r.jumlah}</span></div>
-        ${prov ? `<div class="small" style="opacity:.75">Nasional: #${sy.rnk_nasional}</div>` : ""}</div>
-        <div style="text-align:right"><div style="font-size:28px;font-weight:800">${sy.total}</div><div class="small" style="opacity:.75">TWK ${sy.skor_twk} · TIU ${sy.skor_tiu} · TKP ${sy.skor_tkp}</div></div></div></div>` : ""}
-      <div class="row" style="margin-bottom:12px;justify-content:space-between">
-        <select id="fProv" style="width:auto;max-width:100%"><option value="">Seluruh Indonesia</option>${opt}</select>
-        <span class="small muted">${r.jumlah} peserta · ${r.jumlah_lulus} lulus passing grade</span>
+        <div class="small" style="opacity:.8">Persentil ${sy.persentil}: skor Anda di atas ${sy.persentil}% peserta</div></div>
+        <div style="text-align:right"><div style="font-size:28px;font-weight:800">${sy.total}</div><div class="small" style="opacity:.75">${kat.map((k) => esc(k) + " " + ((sy.rinci || {})[k] ?? 0)).join(" · ")}</div></div></div></div>`
+        : s ? "" : `<div class="alert alert-info"><a href="masuk.html?lanjut=${encodeURIComponent(location.pathname + location.search)}">Masuk</a> untuk melihat posisi Anda.</div>`}
+      ${top3.length ? `<div class="podium">${[1, 0, 2].filter((i) => top3[i]).map((i) => `<div class="p ${i === 0 ? "p1" : ""}"><div class="m">${medal[i]}</div><b>${esc(top3[i].nama)}</b><div class="small muted">${top3[i].total}</div></div>`).join("")}</div>` : ""}
+      <div class="row" style="margin-bottom:12px">
+        <input id="fCari" class="grow" placeholder="Cari nama…" value="${esc(cari)}" aria-label="Cari nama">
+        <select id="fProv" style="width:auto;max-width:100%" aria-label="Filter provinsi"><option value="">Seluruh provinsi</option>${opt}</select>
       </div>
+      <div class="small muted" style="margin-bottom:8px">${r.jumlah} peserta${r.jumlah_lulus ? " · " + r.jumlah_lulus + " memenuhi nilai minimal" : ""}${cari ? " · " + r.jumlah_hasil + " hasil pencarian" : ""}</div>
       <div class="tbl-wrap"><table>
-        <thead><tr><th class="num">#</th><th>Nama</th><th>Provinsi</th><th class="num">TWK</th><th class="num">TIU</th><th class="num">TKP</th><th class="num">Total</th><th>Ket.</th></tr></thead>
-        <tbody>${r.daftar.map((d) => `<tr class="${d.saya ? "me" : ""}"><td class="num">${d.rnk}</td><td>${App.esc(d.nama || "-")}</td><td class="small">${App.esc(d.provinsi || "-")}</td>
-          <td class="num">${d.skor_twk}</td><td class="num">${d.skor_tiu}</td><td class="num">${d.skor_tkp}</td><td class="num"><b>${d.total}</b></td>
-          <td>${d.lulus ? '<span class="badge b-ok">L</span>' : '<span class="badge b-bad">TL</span>'}</td></tr>`).join("")}</tbody>
+        <thead><tr><th class="num">#</th><th>Nama</th><th class="hide-sm">Provinsi</th>${kat.map((k) => `<th class="num hide-sm">${esc(k)}</th>`).join("")}<th class="num">Total</th><th class="num hide-sm">Persentil</th><th class="num hide-sm">Durasi</th></tr></thead>
+        <tbody>${r.daftar.map((d) => `<tr class="${d.saya ? "me" : ""}"><td class="num">${d.rnk}</td><td>${esc(d.nama)}${d.lulus ? ' <span class="badge b-ok" title="Memenuhi nilai minimal">✓</span>' : ""}</td><td class="small hide-sm">${esc(d.provinsi || "-")}</td>
+          ${kat.map((k) => `<td class="num hide-sm">${(d.rinci || {})[k] ?? 0}</td>`).join("")}<td class="num"><b>${d.total}</b></td><td class="num hide-sm">${d.persentil}</td><td class="num small hide-sm">${App.fmtDurasi(d.durasi)}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">Tidak ada hasil.</td></tr>`}</tbody>
       </table></div>
-      <p class="small muted">Urutan: total skor, lalu TKP, TIU, TWK, lalu waktu pengerjaan tercepat. L = lulus passing grade, TL = tidak lulus. Ditampilkan maksimal 500 teratas.</p>`;
-    document.getElementById("fProv").onchange = (e) => muat(e.target.value);
+      <div class="pager"><button class="btn btn-ghost btn-sm" id="pPrev" ${hal === 0 ? "disabled" : ""}>‹ Sebelumnya</button><span class="small">Halaman ${hal + 1} / ${halMaks}</span><button class="btn btn-ghost btn-sm" id="pNext" ${hal + 1 >= halMaks ? "disabled" : ""}>Berikutnya ›</button></div>
+      <p class="small muted">Urutan: skor total tertinggi, lalu waktu pengerjaan tercepat. Skor dan waktu sama = peringkat sama. Persentil = persentase peserta dengan skor di bawahnya.</p>`;
+    document.getElementById("fProv").onchange = (e) => { prov = e.target.value; hal = 0; muat(); };
+    let tmr; document.getElementById("fCari").oninput = (e) => { clearTimeout(tmr); tmr = setTimeout(() => { cari = e.target.value.trim(); hal = 0; muat().then(() => { const i = document.getElementById("fCari"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 450); };
+    document.getElementById("pPrev").onclick = () => { hal--; muat(); };
+    document.getElementById("pNext").onclick = () => { hal++; muat(); };
   }
-  muat("");
+  muat();
 })();
 </script>
 </body>

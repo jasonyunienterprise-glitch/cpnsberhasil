@@ -10,8 +10,9 @@
     });
     throw new Error("config.js belum diisi");
   }
+  const URL_SB = K.SUPABASE_URL.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
 
-  const sb = window.supabase.createClient(K.SUPABASE_URL, K.SUPABASE_ANON_KEY, {
+  const sb = window.supabase.createClient(URL_SB, K.SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
 
@@ -31,13 +32,19 @@
     VOUCHER_KEDALUWARSA: "Kode voucher sudah kedaluwarsa.",
     VOUCHER_HABIS: "Kuota voucher sudah habis.",
     KHUSUS_ADMIN: "Khusus admin.",
-    SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan.",
+    SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan. Hapus dulu hasil peserta di tab Peserta & Hasil.",
+    ALASAN_WAJIB: "Alasan wajib diisi.",
+    TIDAK_BISA_DIRI_SENDIRI: "Tidak bisa mencabut status admin akun sendiri.",
+    "Invalid login credentials": "Email atau password salah.",
+    "Email not confirmed": "Email belum dikonfirmasi. Cek kotak masuk email Anda.",
+    "User already registered": "Email ini sudah terdaftar. Silakan masuk.",
+    "Password should be at least": "Password minimal 6 karakter.",
+    "rate limit": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
   };
 
   function kodeError(e) {
     const m = (e && (e.message || e.error_description || String(e))) || "";
-    const k = Object.keys(PESAN).find((x) => m.includes(x));
-    return k || null;
+    return Object.keys(PESAN).find((x) => m.toLowerCase().includes(x.toLowerCase())) || null;
   }
   function pesanError(e) {
     const k = kodeError(e);
@@ -60,7 +67,7 @@
 
   async function wajibLogin() {
     const s = await sesi();
-    if (!s) { location.href = "index.html"; throw new Error("redirect"); }
+    if (!s) { location.href = "masuk.html?lanjut=" + encodeURIComponent(location.pathname + location.search); throw new Error("redirect"); }
     return s;
   }
 
@@ -71,10 +78,15 @@
     return data;
   }
 
+  function tujuanSetelahLogin() {
+    const l = new URLSearchParams(location.search).get("lanjut");
+    return l && l.startsWith("/") && !l.startsWith("//") ? l : "/dashboard.html";
+  }
+
   async function masukGoogle() {
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: location.origin + "/dashboard.html" },
+      options: { redirectTo: location.origin + tujuanSetelahLogin() },
     });
     if (error) toast(pesanError(error));
   }
@@ -86,7 +98,7 @@
 
   function toast(msg, ms) {
     let t = document.getElementById("toast");
-    if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._h);
@@ -95,25 +107,56 @@
 
   const fmtTgl = (d) =>
     new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+  const fmtDurasi = (detik) => { const m = Math.floor(detik / 60), s = detik % 60; return m + "m " + String(s).padStart(2, "0") + "d"; };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-
   function param(n) { return new URLSearchParams(location.search).get(n); }
 
-  function topbar(el, opts) {
+  // urutan subtes untuk tampilan: TWK, TIU, TKP dulu, sisanya sesuai abjad
+  function urutSubtes(keys) {
+    const u = ["TWK", "TIU", "TKP"];
+    return keys.slice().sort((a, b) => {
+      const ia = u.indexOf(a), ib = u.indexOf(b);
+      if (ia > -1 || ib > -1) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      return a.localeCompare(b);
+    });
+  }
+
+  async function topbar(el, opts) {
     opts = opts || {};
+    const s = opts.sesi !== undefined ? opts.sesi : await sesi();
     el.innerHTML =
-      '<div class="wrap"><a class="brand" href="index.html"><span class="logo">B</span>' + esc(K.NAMA_SITUS) + "</a>" +
+      '<div class="wrap"><a class="brand" href="index.html"><span class="logo">B</span><span>' + esc(K.NAMA_SITUS) + "</span></a>" +
       '<nav class="topnav">' +
-      (opts.login ? '<a href="dashboard.html">Dashboard</a>' + (opts.admin ? '<a href="admin.html">Admin</a>' : "") + '<button id="btnKeluar">Keluar</button>' : "") +
+      '<a href="index.html#program" class="hide-sm">Program</a>' +
+      '<a href="index.html#tryout">Tryout</a>' +
+      '<a href="ranking.html">Ranking</a>' +
+      (s
+        ? '<a href="dashboard.html" class="btn btn-amber btn-sm">Dashboard</a>' + (opts.admin ? '<a href="admin.html">Admin</a>' : "") + '<button id="btnKeluar" class="hide-sm">Keluar</button>'
+        : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
       "</nav></div>";
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
   }
 
+  function footer(el) {
+    el.innerHTML = `<div class="wrap">
+      <div class="foot-grid">
+        <div><div class="brand" style="color:#fff"><span class="logo">B</span>${esc(K.NAMA_SITUS)}</div>
+          <p class="small" style="margin-top:10px">Platform latihan mandiri untuk persiapan CPNS. Bukan lembaga resmi dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.</p></div>
+        <div class="small"><b style="color:#fff">Tautan</b><br><a href="index.html#tryout">Tryout</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a></div>
+        <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br><a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Kontak (Instagram)</a></div>
+      </div>
+      <p class="small" style="margin-top:20px;opacity:.7">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>
+    </div>`;
+  }
+
   const PROVINSI = ["Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau","Jambi","Sumatera Selatan","Kepulauan Bangka Belitung","Bengkulu","Lampung","DKI Jakarta","Jawa Barat","Banten","Jawa Tengah","DI Yogyakarta","Jawa Timur","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur","Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan","Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo","Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara","Maluku","Maluku Utara","Papua","Papua Barat","Papua Barat Daya","Papua Selatan","Papua Tengah","Papua Pegunungan"];
 
-  window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, esc, param, topbar, pesanError, kodeError, PROVINSI, K };
+  const DISCLAIMER_RANKING = "Ranking ini hanya membandingkan pengguna CPNS Berhasil yang mengerjakan paket yang sama. Bukan peringkat resmi pemerintah, bukan seluruh peserta CPNS Indonesia, dan bukan prediksi kelulusan.";
+
+  window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
+                 pesanError, kodeError, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();
