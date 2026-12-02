@@ -6,7 +6,9 @@
 <title>CPNS Berhasil — Latihan & Tryout SKD dan SKB Hukum</title>
 <meta name="description" content="Belajar CPNS lebih terarah: tryout SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -16,8 +18,8 @@
 <header class="topbar" id="top"></header>
 
 <section class="hero">
-  <div class="wrap">
-    <span class="badge" style="background:rgba(245,165,36,.18);color:var(--amber)">CPNS 2026/2027 · SKD & SKB Hukum</span>
+  <div class="wrap hero-grid"><div>
+    <span class="badge" style="background:rgba(251,191,36,.18);color:var(--yellow)">CPNS 2026/2027 · SKD & SKB Hukum</span>
     <h1 style="margin-top:14px">Belajar CPNS lebih terarah, <span class="accent">mulai dari latihan singkat.</span></h1>
     <p>Tryout dengan sistem CAT, penilaian otomatis, pembahasan yang mudah dipahami, dan ranking di antara peserta paket yang sama.</p>
     <div class="row" style="margin-top:22px">
@@ -25,13 +27,15 @@
       <a class="btn btn-ghost" href="#tryout" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Lihat tryout</a>
     </div>
   </div>
+  <div class="hero-logo"><img src="logo.png" alt="Logo CPNS Berhasil" width="320" height="210"></div>
+  </div>
 </section>
 
 <main style="padding-top:0">
   <div class="wrap">
     <section class="section" id="program">
       <div class="section-title"><h2>Program</h2></div>
-      <div class="grid grid-2">
+      <div class="grid grid-3">
         <div class="card prog skd">
           <div><div class="tag">SELEKSI KOMPETENSI DASAR</div><h2 style="color:#fff;margin:6px 0 0">SKD</h2>
             <p>TWK, TIU, dan TKP. 110 soal, 100 menit, penilaian dan passing grade diatur per paket.</p></div>
@@ -42,21 +46,26 @@
             <p>Soal bidang hukum dengan rujukan regulasi, termasuk soal berbobot per opsi.</p></div>
           <a class="btn btn-sm" href="#tryout" data-filter="SKB">Lihat tryout SKB</a>
         </div>
+        <div class="card prog mini">
+          <div><div class="tag">LATIHAN SINGKAT</div><h2 style="color:#fff;margin:6px 0 0">Mini Test</h2>
+            <p>5–15 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
+          <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat mini test</a>
+        </div>
       </div>
     </section>
 
     <section class="section" id="tryout">
       <div class="section-title"><h2>Tryout aktif</h2>
-        <div class="seg" id="seg"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button></div></div>
+        <div class="seg" id="seg"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Test</button></div></div>
       <div class="grid grid-2" id="listTo"><div class="loading">Memuat…</div></div>
     </section>
 
     <section class="section">
       <div class="section-title"><h2>Kenapa CPNS Berhasil</h2></div>
       <div class="grid grid-3">
-        <div class="card feat"><div class="ic">1</div><div><h3>Seperti ujian asli</h3><p class="muted small" style="margin:0">Timer dari server, navigasi nomor, tandai soal, jawaban tersimpan otomatis.</p></div></div>
-        <div class="card feat"><div class="ic">2</div><div><h3>Pembahasan jelas</h3><p class="muted small" style="margin:0">Jawaban benar, alasan, dan rujukan regulasi untuk soal hukum.</p></div></div>
-        <div class="card feat"><div class="ic">3</div><div><h3>Tahu posisimu</h3><p class="muted small" style="margin:0">Skor per kategori, persentil, dan ranking di antara peserta paket yang sama.</p></div></div>
+        <div class="card feat"><div class="ic" data-ic="clock"></div><div><h3>Seperti ujian asli</h3><p class="muted small" style="margin:0">Timer dari server, navigasi nomor, tandai soal, jawaban tersimpan otomatis.</p></div></div>
+        <div class="card feat"><div class="ic" data-ic="book"></div><div><h3>Pembahasan jelas</h3><p class="muted small" style="margin:0">Jawaban benar, alasan, dan rujukan regulasi untuk soal hukum.</p></div></div>
+        <div class="card feat"><div class="ic" data-ic="trophy"></div><div><h3>Tahu posisimu</h3><p class="muted small" style="margin:0">Skor per kategori, persentil, dan ranking di antara peserta paket yang sama.</p></div></div>
       </div>
     </section>
 
@@ -102,10 +111,10 @@
       const buka = new Date(t.mulai) <= now, tutup = new Date(t.selesai) < now;
       const st = tutup ? '<span class="badge b-bad">Ditutup</span>' : buka ? '<span class="badge b-ok">Dibuka</span>' : '<span class="badge b-info">Segera</span>';
       return `<div class="card to-item">
-        <div class="row" style="justify-content:space-between"><span class="badge ${t.jenis === "SKB" ? "b-skb" : "b-skd"}">${App.esc(t.jenis)}</span>${st}</div>
+        <div class="row" style="justify-content:space-between">${App.badgeJenis(t.jenis)}${st}</div>
         <h3 style="margin:0">${App.esc(t.judul)}</h3>
         ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
-        <div class="to-meta"><span>📅 ${App.fmtTgl(t.mulai)}</span><span>⏱ ${t.durasi_menit} menit</span><span>📝 ${t.jumlah_soal} soal</span><span>${t.perlu_voucher ? "🎟 Voucher" : "🆓 Gratis"}</span></div>
+        <div class="to-meta"><span>${App.ico("cal")}${App.fmtTgl(t.mulai)}</span><span>${App.ico("clock")}${t.durasi_menit} menit</span><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${t.perlu_voucher ? App.ico("ticket") + "Voucher" : App.ico("star") + "Gratis"}</span></div>
         <div><a class="btn ${tutup ? "btn-ghost" : "btn-primary"} btn-sm" href="${s ? "dashboard.html" : "masuk.html?daftar=1"}">${tutup ? "Lihat hasil" : s ? "Kerjakan" : "Daftar & kerjakan"}</a></div></div>`;
     }).join("");
   }
@@ -120,5 +129,6 @@
   render();
 })();
 </script>
+<script>document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=App.ico(e.dataset.ic));</script>
 </body>
 </html>

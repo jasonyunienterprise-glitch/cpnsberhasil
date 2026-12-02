@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hasil — CPNS Berhasil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -38,7 +40,7 @@
     : sk.lulus === false ? '<span class="badge b-bad" style="font-size:14px;padding:6px 14px">Belum memenuhi nilai minimal</span>' : "";
 
   let html = `<a href="dashboard.html" class="small">‹ Dashboard</a>
-  <div class="row" style="margin-top:8px;gap:8px"><span class="badge ${h.jenis === "SKB" ? "b-skb" : "b-skd"}">${esc(h.jenis)}</span></div>
+  <div class="row" style="margin-top:8px;gap:8px">${App.badgeJenis(h.jenis)}</div>
   <h1 style="margin-top:6px">${esc(h.judul)}</h1>
   <div class="grid grid-2">
     <div class="card" style="text-align:center">

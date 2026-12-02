@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin — CPNS Berhasil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -34,7 +36,7 @@
         <form id="fTo">
           <input type="hidden" id="toId">
           <div class="grid grid-2">
-            <div><label>Jenis *</label><select id="toJenis"><option value="SKD">SKD</option><option value="SKB">SKB</option></select></div>
+            <div><label>Jenis *</label><select id="toJenis"><option value="SKD">SKD</option><option value="SKB">SKB</option><option value="MINI">Mini Test (5–15 soal)</option></select></div>
             <div><label>Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1"></div>
           </div>
           <label>Deskripsi singkat</label><input id="toDesk" placeholder="Opsional, tampil di kartu tryout">
@@ -119,7 +121,7 @@
       <div class="card"><label style="margin-top:0">Pilih paket</label><select class="pilihTo" id="pTo"></select></div>
       <div class="kpi" id="pStat" style="margin-bottom:16px"></div>
       <div class="card">
-        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta</h2>
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta <span class="muted small" id="pJudul"></span></h2>
           <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh CSV</button></div></div>
         <p class="small muted">Tombol <b>Hapus</b> menghapus hasil (mis. hasil uji coba) dan peserta itu bisa mengerjakan ulang. Setiap penghapusan tercatat di Log Audit.</p>
         <div id="pList" class="tbl-wrap" style="margin-top:8px"></div>
@@ -184,7 +186,7 @@
     if (error) return App.toast(App.pesanError(error));
     tryouts = data;
     $("toList").innerHTML = data.length ? `<table><thead><tr><th>Paket</th><th>Periode</th><th>Akses</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
-      <td><span class="badge ${t.jenis === "SKB" ? "b-skb" : "b-skd"}">${esc(t.jenis)}</span> <b>${esc(t.judul)}</b>${t.aktif ? "" : ' <span class="badge b-bad">disembunyikan</span>'}</td>
+      <td>${App.badgeJenis(t.jenis)} <b>${esc(t.judul)}</b>${t.aktif ? "" : ' <span class="badge b-bad">disembunyikan</span>'}</td>
       <td class="small">${App.fmtTgl(t.mulai)}<br>s.d. ${App.fmtTgl(t.selesai)}${t.pengumuman ? "<br>Ranking: " + App.fmtTgl(t.pengumuman) : ""}</td>
       <td>${t.perlu_voucher ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
       <td><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket.</div>';
@@ -251,7 +253,7 @@
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
-      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : "");
+      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Test: disarankan 5–15 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
 
@@ -390,16 +392,21 @@
       catch (e) { App.toast(App.pesanError(e)); }
     }));
   }
+  let tokenPeserta = 0;
   async function muatPeserta() {
     const id = $("pTo").value; if (!id) return;
+    const token = ++tokenPeserta;          // hanya respons terbaru yang boleh tampil
+    peserta = []; $("pStat").innerHTML = "";
     $("pList").innerHTML = '<div class="loading">Memuat…</div>';
     try {
       const r = await App.rpc("admin_peserta", { p_tryout: id });
+      if (token !== tokenPeserta || id !== $("pTo").value) return;
       peserta = r.daftar;
       $("pStat").innerHTML = [["AKUN TERDAFTAR", r.pengguna], ["MULAI", r.mulai], ["SELESAI", r.selesai], ["MEMENUHI NILAI MIN.", r.lulus]]
         .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+      const tt = tryouts.find((x) => x.id === id); $("pJudul").textContent = tt ? "— " + App.jenisLabel(tt.jenis) + " · " + tt.judul : "";
       renderPeserta();
-    } catch (e) { $("pList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
+    } catch (e) { if (token === tokenPeserta) $("pList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
   }
   $("pTo").onchange = muatPeserta; $("btnPmuat").onclick = muatPeserta; $("pCari").oninput = renderPeserta;
   $("btnPcsv").onclick = () => {
