@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -22,6 +22,7 @@
     <div class="tabs" id="tabs">
       <button data-tab="tTo" class="on">Paket Tryout</button>
       <button data-tab="tSoal">Soal</button>
+      <button data-tab="tMateri">Materi</button>
       <button data-tab="tVoucher">Voucher</button>
       <button data-tab="tPeserta">Peserta & Hasil</button>
       <button data-tab="tUser">Pengguna</button>
@@ -149,6 +150,50 @@
       </div>
     </section>
 
+    <!-- ============ MATERI ============ -->
+    <section id="tMateri" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kategori materi</h2>
+          <select id="mProg" style="width:auto"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
+        <p class="small muted">Kategori mengelompokkan materi (mis. TWK, TIU, TKP, atau Hukum Perdata). Akses materi dibuka per kategori: lewat pembelian paket atau diberikan admin di menu Pengguna.</p>
+        <div id="katList" class="tbl-wrap"></div>
+        <form id="fKat" class="grid grid-3" style="align-items:end;margin-top:12px">
+          <input type="hidden" id="katId">
+          <div><label>Nama kategori *</label><input id="katNama" required maxlength="80" placeholder="mis. Hukum Perdata"></div>
+          <div><label>Deskripsi singkat</label><input id="katDesk" maxlength="200"></div>
+          <div><label>Urutan</label><input type="number" id="katUrut" value="0"></div>
+          <div class="row"><button class="btn btn-primary" type="submit" id="katSimpan">Tambah kategori</button><button class="btn btn-ghost hidden" type="button" id="katBatal">Batal</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2 id="matFormJudul">Tambah materi</h2>
+        <form id="fMat">
+          <input type="hidden" id="matId">
+          <div class="grid grid-2">
+            <div><label>Kategori *</label><select id="matKat" required></select></div>
+            <div><label>Judul *</label><input id="matJudul" required maxlength="150"></div>
+          </div>
+          <label>Ringkasan (tampil di daftar)</label><input id="matRingkas" maxlength="200">
+          <div class="grid grid-3">
+            <div><label>Tipe *</label><select id="matTipe"><option value="artikel">Artikel</option><option value="pdf">PDF</option><option value="video">Video YouTube</option></select></div>
+            <div><label>Perkiraan durasi (menit)</label><input type="number" id="matDurasi" min="1" max="600"></div>
+            <div><label>Urutan</label><input type="number" id="matUrut" value="0"></div>
+          </div>
+          <div id="boxArtikel"><label>Isi artikel *</label>
+            <textarea id="matIsi" style="min-height:220px;font-family:inherit;font-size:14px" placeholder="## Judul bagian&#10;Paragraf biasa. **tebal**, *miring*.&#10;- poin daftar&#10;> kutipan / dasar hukum&#10;[teks tautan](https://...)"></textarea>
+            <p class="small muted" style="margin:4px 0 0">Format: <code>## judul</code>, <code>- daftar</code>, <code>1. daftar</code>, <code>&gt; kutipan</code>, <code>**tebal**</code>, <code>*miring*</code>, <code>[teks](https://tautan)</code>.</p></div>
+          <div id="boxPdf" class="hidden"><label>File PDF * <span class="small muted" id="pdfLama"></span></label><input type="file" id="matPdf" accept="application/pdf"><p class="small muted" style="margin:4px 0 0">Maks. 20 MB. File disimpan privat; hanya peserta yang punya akses yang bisa membukanya.</p></div>
+          <div id="boxVideo" class="hidden"><label>Tautan YouTube *</label><input id="matYt" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div class="grid grid-2" style="margin-top:8px">
+            <label class="check"><input type="checkbox" id="matGratis"> Gratis (contoh materi, bisa dibuka semua peserta)</label>
+            <div><label>Status</label><select id="matStatus"><option value="draft">Draft (belum tampil)</option><option value="published">Terbit (tampil ke peserta)</option></select></div>
+          </div>
+          <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit" id="matSimpan">Simpan materi</button><button class="btn btn-ghost" type="button" id="matReset">Kosongkan form</button></div>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar materi</h2><div id="matList" class="tbl-wrap"></div></div>
+    </section>
+
     <!-- ============ PENGGUNA ============ -->
     <section id="tUser" class="hidden">
       <div class="card">
@@ -161,7 +206,7 @@
         <p class="small muted">Akses dari voucher, pembelian, atau pemberian admin. Mencabut akses tidak menghapus hasil TO yang sudah dikerjakan.</p>
         <div id="aksList" class="tbl-wrap"></div>
         <form id="fAks" class="grid grid-3" style="align-items:end;margin-top:12px">
-          <div><label>Beri akses ke TO</label><select id="aksTo"></select></div>
+          <div><label>Beri akses ke</label><select id="aksTo"></select></div>
           <div><label>Lama (hari)</label><input type="number" id="aksHari" min="1" max="3650" placeholder="Kosong = ikut masa aktif TO"></div>
           <div><label>Alasan *</label><input id="aksAlasan" placeholder="mis. kompensasi gangguan"></div>
           <div><button class="btn btn-primary" type="submit">Beri akses</button></div>
@@ -207,8 +252,8 @@
 
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    ["tTo", "tSoal", "tVoucher", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tVoucher: muatVoucher, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ["tTo", "tSoal", "tMateri", "tVoucher", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ({ tSoal: infoSoal, tMateri: muatMateri, tVoucher: muatVoucher, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -404,6 +449,122 @@
     ["Hukum Pidana", "(Contoh) Tulis soal hukum pidana di sini ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "D", "Penjelasan singkat. Rujukan: UU No. 1 Tahun 2023 Pasal ... (diperiksa: tanggal).", ""],
     ["Manajerial", "(Contoh) Soal situasional berpoin ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "A2,B4,C1,D5,E3", "Alasan bobot tiap opsi.", ""]]);
 
+  // ================= MATERI =================
+  let kats = [], mats = [];
+  const slugify = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "kategori";
+  const ytId = (u) => { u = String(u || "").trim(); const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : /^[A-Za-z0-9_-]{11}$/.test(u) ? u : null; };
+  const TIPE = { artikel: "Artikel", pdf: "PDF", video: "Video" };
+  async function muatMateri() {
+    const prog = $("mProg").value;
+    const k = await sb.from("categories").select("*").eq("program", prog).order("urutan").order("nama");
+    if (k.error) { $("katList").innerHTML = `<div class="alert alert-bad">${esc(/categories/.test(k.error.message) ? "Tabel materi belum ada. Jalankan migrasi v3_fondasi.sql." : App.pesanError(k.error))}</div>`; return; }
+    kats = k.data;
+    const ids = kats.map((c) => c.id);
+    const m = ids.length ? await sb.from("learning_materials").select("id,category_id,judul,ringkasan,tipe,isi,pdf_path,youtube_id,durasi_menit,urutan,gratis,status,updated_at").in("category_id", ids).order("urutan").order("judul") : { data: [] };
+    if (m.error) return App.toast(App.pesanError(m.error));
+    mats = m.data;
+    $("katList").innerHTML = kats.length ? `<table><thead><tr><th>Kategori</th><th class="num">Materi</th><th class="num">Urutan</th><th></th></tr></thead><tbody>${kats.map((c) => `<tr>
+      <td><b>${esc(c.nama)}</b>${c.deskripsi ? `<div class="small muted">${esc(c.deskripsi)}</div>` : ""}</td>
+      <td class="num">${mats.filter((x) => x.category_id === c.id).length}</td><td class="num">${c.urutan}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-kedit="${c.id}">Ubah</button> <button class="btn btn-ghost btn-sm" data-khapus="${c.id}">Hapus</button></td></tr>`).join("")}</tbody></table>`
+      : '<div class="loading">Belum ada kategori. Tambahkan di bawah.</div>';
+    $("katList").querySelectorAll("[data-kedit]").forEach((b) => (b.onclick = () => {
+      const c = kats.find((x) => x.id === b.dataset.kedit);
+      $("katId").value = c.id; $("katNama").value = c.nama; $("katDesk").value = c.deskripsi || ""; $("katUrut").value = c.urutan;
+      $("katSimpan").textContent = "Simpan perubahan"; $("katBatal").classList.remove("hidden"); $("katNama").focus();
+    }));
+    $("katList").querySelectorAll("[data-khapus]").forEach((b) => (b.onclick = async () => {
+      const c = kats.find((x) => x.id === b.dataset.khapus);
+      if (mats.some((x) => x.category_id === c.id)) return App.toast("Kosongkan dulu materi di kategori ini");
+      if (!confirm(`Hapus kategori "${c.nama}"?`)) return;
+      const { error } = await sb.from("categories").delete().eq("id", c.id);
+      if (error) return App.toast(/foreign key|violates/i.test(error.message) ? "Kategori masih dipakai (paket atau akses peserta). Tidak bisa dihapus." : App.pesanError(error));
+      App.toast("Kategori dihapus"); muatMateri();
+    }));
+    const v = $("matKat").value;
+    $("matKat").innerHTML = kats.map((c) => `<option value="${c.id}">${esc(c.nama)}</option>`).join("") || "<option value=''>— buat kategori dulu —</option>";
+    if (v && kats.some((c) => c.id === v)) $("matKat").value = v;
+    $("matList").innerHTML = mats.length ? `<table><thead><tr><th>Materi</th><th>Kategori</th><th>Tipe</th><th>Status</th><th></th></tr></thead><tbody>${mats.map((x) => `<tr>
+      <td><b>${esc(x.judul)}</b>${x.gratis ? ' <span class="badge b-ok">Gratis</span>' : ""}${x.ringkasan ? `<div class="small muted">${esc(x.ringkasan)}</div>` : ""}</td>
+      <td class="small">${esc((kats.find((c) => c.id === x.category_id) || {}).nama || "")}</td><td class="small">${TIPE[x.tipe]}</td>
+      <td>${x.status === "published" ? '<span class="badge b-ok">Terbit</span>' : '<span class="badge b-warn">Draft</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-medit="${x.id}">Ubah</button> <button class="btn btn-ghost btn-sm" data-mhapus="${x.id}">Hapus</button></td></tr>`).join("")}</tbody></table>`
+      : '<div class="loading">Belum ada materi untuk program ini.</div>';
+    $("matList").querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => isiFormMat(mats.find((x) => x.id === b.dataset.medit))));
+    $("matList").querySelectorAll("[data-mhapus]").forEach((b) => (b.onclick = async () => {
+      const x = mats.find((y) => y.id === b.dataset.mhapus);
+      if (!confirm(`Hapus materi "${x.judul}"? Catatan "sudah dipelajari" peserta untuk materi ini ikut terhapus.`)) return;
+      const { error } = await sb.from("learning_materials").delete().eq("id", x.id);
+      if (error) return App.toast(App.pesanError(error));
+      if (x.pdf_path) await sb.storage.from("materi").remove([x.pdf_path]);
+      App.toast("Materi dihapus"); if ($("matId").value === x.id) isiFormMat(null); muatMateri();
+    }));
+  }
+  $("mProg").onchange = () => { isiFormMat(null); resetKat(); muatMateri(); };
+  function resetKat() { $("katId").value = ""; $("fKat").reset(); $("katUrut").value = 0; $("katSimpan").textContent = "Tambah kategori"; $("katBatal").classList.add("hidden"); }
+  $("katBatal").onclick = resetKat;
+  $("fKat").onsubmit = async (e) => {
+    e.preventDefault();
+    const id = $("katId").value, nama = $("katNama").value.trim();
+    const row = { nama, deskripsi: $("katDesk").value.trim() || null, urutan: +$("katUrut").value || 0 };
+    let res;
+    if (id) res = await sb.from("categories").update(row).eq("id", id);
+    else {
+      let slug = slugify(nama); if (kats.some((c) => c.slug === slug)) slug += "-" + Math.random().toString(36).slice(2, 6);
+      res = await sb.from("categories").insert({ ...row, program: $("mProg").value, slug });
+    }
+    if (res.error) return App.toast(App.pesanError(res.error));
+    App.toast(id ? "Kategori diperbarui" : "Kategori ditambahkan"); resetKat(); muatMateri();
+  };
+  function aturTipe() { const t = $("matTipe").value; $("boxArtikel").classList.toggle("hidden", t !== "artikel"); $("boxPdf").classList.toggle("hidden", t !== "pdf"); $("boxVideo").classList.toggle("hidden", t !== "video"); }
+  $("matTipe").onchange = aturTipe;
+  let matLama = null;
+  function isiFormMat(x) {
+    matLama = x || null;
+    $("matFormJudul").textContent = x ? "Ubah materi" : "Tambah materi";
+    $("matId").value = x ? x.id : "";
+    if (x) $("matKat").value = x.category_id;
+    $("matJudul").value = x ? x.judul : ""; $("matRingkas").value = (x && x.ringkasan) || "";
+    $("matTipe").value = x ? x.tipe : "artikel"; $("matDurasi").value = (x && x.durasi_menit) || ""; $("matUrut").value = x ? x.urutan : 0;
+    $("matIsi").value = (x && x.isi) || ""; $("matPdf").value = ""; $("matYt").value = x && x.youtube_id ? "https://www.youtube.com/watch?v=" + x.youtube_id : "";
+    $("pdfLama").textContent = x && x.pdf_path ? "(sudah ada file; pilih file baru hanya untuk mengganti)" : "";
+    $("matGratis").checked = !!(x && x.gratis); $("matStatus").value = x ? x.status : "draft";
+    aturTipe();
+    if (x) $("fMat").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("matReset").onclick = () => isiFormMat(null);
+  $("fMat").onsubmit = async (e) => {
+    e.preventDefault();
+    if (!$("matKat").value) return App.toast("Buat kategori dulu");
+    const tipe = $("matTipe").value, id = $("matId").value;
+    const row = { category_id: $("matKat").value, judul: $("matJudul").value.trim(), ringkasan: $("matRingkas").value.trim() || null, tipe,
+      durasi_menit: $("matDurasi").value ? Math.round(+$("matDurasi").value) : null, urutan: +$("matUrut").value || 0,
+      gratis: $("matGratis").checked, status: $("matStatus").value, updated_at: new Date().toISOString(),
+      isi: null, pdf_path: null, youtube_id: null };
+    let fileBaru = null;
+    if (tipe === "artikel") { row.isi = $("matIsi").value.trim(); if (!row.isi) return App.toast("Isi artikel wajib diisi"); }
+    if (tipe === "video") { row.youtube_id = ytId($("matYt").value); if (!row.youtube_id) return App.toast("Tautan YouTube tidak dikenali"); }
+    if (tipe === "pdf") {
+      const f = $("matPdf").files[0];
+      if (f) {
+        if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return App.toast("File harus PDF");
+        if (f.size > 20 * 1024 * 1024) return App.toast("Ukuran PDF maks. 20 MB");
+        fileBaru = `${$("mProg").value.toLowerCase()}/${crypto.randomUUID()}.pdf`;
+        $("matSimpan").disabled = true; $("matSimpan").textContent = "Mengunggah PDF…";
+        const up = await sb.storage.from("materi").upload(fileBaru, f, { contentType: "application/pdf", upsert: false });
+        $("matSimpan").disabled = false; $("matSimpan").textContent = "Simpan materi";
+        if (up.error) return App.toast("Gagal mengunggah PDF: " + App.pesanError(up.error), 6000);
+        row.pdf_path = fileBaru;
+      } else if (matLama && matLama.pdf_path) row.pdf_path = matLama.pdf_path;
+      else return App.toast("Pilih file PDF");
+    }
+    const res = id ? await sb.from("learning_materials").update(row).eq("id", id) : await sb.from("learning_materials").insert(row);
+    if (res.error) { if (fileBaru) await sb.storage.from("materi").remove([fileBaru]); return App.toast(App.pesanError(res.error)); }
+    if (matLama && matLama.pdf_path && matLama.pdf_path !== row.pdf_path) await sb.storage.from("materi").remove([matLama.pdf_path]);
+    App.toast(row.status === "published" ? "Materi tersimpan dan sudah tampil ke peserta" : "Materi tersimpan sebagai draft");
+    isiFormMat(null); muatMateri();
+  };
+
   // ================= VOUCHER =================
   let vouchers = [];
   async function muatVoucher() {
@@ -586,7 +747,9 @@
   const SUMBER = { pembelian: "Pembelian", voucher: "Voucher", admin: "Admin", lama: "Data lama" };
   async function bukaAkses(id, nama) {
     aksUser = id; $("aksBox").classList.remove("hidden"); $("aksJudul").textContent = "Akses · " + nama;
-    $("aksTo").innerHTML = tryouts.map((t) => `<option value="${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("");
+    const { data: semuaKat } = await sb.from("categories").select("id,program,nama").order("program").order("urutan");
+    $("aksTo").innerHTML = `<optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
+      ((semuaKat || []).length ? `<optgroup label="Materi (per kategori)">${semuaKat.map((c) => `<option value="c:${c.id}">[${c.program === "SKB" ? "SKB Hukum" : "SKD"}] Materi ${esc(c.nama)}</option>`).join("")}</optgroup>` : "");
     $("aksList").innerHTML = '<div class="loading">Memuat…</div>';
     try {
       const list = await App.rpc("admin_akses_peserta", { p_user: id });
@@ -614,7 +777,8 @@
     if (!aksUser || !$("aksTo").value) return;
     if (!$("aksAlasan").value.trim()) return App.toast("Alasan wajib diisi");
     try {
-      await App.rpc("admin_beri_akses", { p_user: aksUser, p_tryout: $("aksTo").value, p_category: null,
+      const [jenisAks, idAks] = $("aksTo").value.split(":");
+      await App.rpc("admin_beri_akses", { p_user: aksUser, p_tryout: jenisAks === "t" ? idAks : null, p_category: jenisAks === "c" ? idAks : null,
         p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : null, p_alasan: $("aksAlasan").value.trim() });
       App.toast("Akses diberikan"); $("aksAlasan").value = ""; $("aksHari").value = "";
       bukaAkses(aksUser, $("aksJudul").textContent.replace(/^Akses · /, ""));

@@ -408,3 +408,64 @@ details.pd[open]>summary::before{transform:rotate(90deg)}
 
 /* peringatan pindah tab */
 .tab-warn{display:inline-block;margin-left:6px;background:var(--yellow);color:var(--navy-900);font-weight:700;border-radius:6px;padding:0 8px}
+
+/* =====================================================================
+   TEMA PROGRAM — dipasang lewat class di <body>. SKD dan SKB Hukum tidak pernah tercampur.
+   ===================================================================== */
+body.tema-skd{
+  --navy:#0B3B8C; --navy-700:#092F70; --navy-900:#071F4D;
+  --blue:#2563EB; --blue-700:#1D4ED8;
+  --sky:#EFF6FF; --sky-2:#D7E6FD;
+  --yellow:#FBBF24; --yellow-300:#FCD34D; --yellow-700:#8A5A00; --yellow-50:#FFF8E6;
+  --bg:#FAFAF8;
+}
+body.tema-skb{
+  --navy:#0F3D33; --navy-700:#0C3129; --navy-900:#0A2A23;
+  --blue:#1E6B57; --blue-700:#175644;
+  --sky:#EAF3EF; --sky-2:#CFE3DA;
+  --yellow:#D4AF37; --yellow-300:#E3C766; --yellow-700:#7A6216; --yellow-50:#FBF8EF;
+  --bg:#F8F7F2; --line:#E0E4DD; --line-2:#C9D2CB;
+}
+body.tema-skb .dash-hero p,body.tema-skb .kpi div.tot span,body.tema-skb .hero p{color:#CFE0D8}
+body.tema-skb .savestat{color:#B9D0C6}
+body.tema-skb .seg{background:#E5ECE7}
+body.tema-skb th{background:#F6F8F5}
+body.tema-skb tbody tr:hover td{background:#FAFBF8}
+body.tema-skb .opt:hover{background:#F7FAF8}
+body.tema-skb .st-todo{background:#EDF2EE;color:#2E4A40}
+body.tema-skb .pemb,body.tema-skb .ljk-head span{border-color:#E8D9A6}
+body.tema-skb .btn-amber,body.tema-skb .topnav .btn{color:#0A2A23}
+
+/* pengalih program di navbar */
+.prog-switch{display:inline-flex;align-items:center;background:var(--sky);border:1px solid var(--sky-2);border-radius:999px;padding:3px;margin-right:6px}
+.prog-switch a{padding:6px 12px!important;font-size:13px!important;font-weight:700!important;color:var(--muted)!important;border-radius:999px;white-space:nowrap}
+.prog-switch a.on{background:var(--navy)!important;color:#fff!important}
+.prog-switch a.on.skb{background:#0F3D33!important}
+.prog-switch a.on.skd{background:#0B3B8C!important}
+.prog-switch a:not(.on):hover{background:#fff!important;color:var(--navy)!important}
+@media(max-width:760px){.prog-switch{margin-right:2px}.prog-switch a{padding:6px 9px!important;font-size:12px!important}}
+.prog-label{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--yellow)}
+.prog-label::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--yellow)}
+
+/* materi */
+.mat-cat{margin-bottom:16px}
+.mat-cat-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mat-list{display:grid;gap:8px;margin-top:12px}
+.mat-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;text-decoration:none;color:var(--ink);transition:border-color .15s,background .15s}
+a.mat-item:hover{border-color:var(--navy);background:var(--sky)}
+.mat-item .mi{flex:none;width:38px;height:38px;border-radius:10px;background:var(--sky);color:var(--navy);display:grid;place-items:center}
+.mat-item .mi svg{width:18px;height:18px}
+.mat-item.locked{opacity:.62}
+.mat-item.done .mi{background:var(--ok-bg);color:var(--ok)}
+.mat-item b{display:block;font-size:15px;line-height:1.35}
+.mat-item .grow{flex:1;min-width:0}
+.mat-progress{display:flex;align-items:center;gap:10px;min-width:180px}
+.mat-progress .progress{flex:1;height:8px}
+.mat-progress .progress i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.artikel{font-size:16.5px;line-height:1.75;max-width:72ch}
+.artikel h2{font-size:21px;margin:1.4em 0 .5em}.artikel h3{font-size:18px;margin:1.2em 0 .4em}
+.artikel ul,.artikel ol{padding-left:22px}.artikel li{margin:4px 0}
+.artikel blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--yellow);background:var(--yellow-50);border-radius:0 10px 10px 0}
+.video-box{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#000}
+.video-box iframe,.pdf-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pdf-box{position:relative;height:75vh;min-height:420px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}

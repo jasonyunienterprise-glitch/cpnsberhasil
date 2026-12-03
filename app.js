@@ -156,27 +156,53 @@
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',
+    text: '<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>',
   };
   const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IK[n] || "") + "</svg>";
 
   const jenisLabel = (j) => (j === "MINI" ? "Mini Test" : j);
   const badgeJenis = (j) => '<span class="badge ' + (j === "SKB" ? "b-skb" : j === "MINI" ? "b-mini" : "b-skd") + '">' + esc(jenisLabel(j)) + "</span>";
 
+
+  // ---------- Program (SKD / SKB Hukum) ----------
+  const PROGRAM = {
+    skd: { kode: "SKD", nama: "SKD", panjang: "Seleksi Kompetensi Dasar", sub: "TWK, TIU, TKP" },
+    skb: { kode: "SKB", nama: "SKB Hukum", panjang: "Seleksi Kompetensi Bidang Hukum", sub: "Hukum Perdata, Pidana, Tata Negara, dan lainnya" },
+  };
+  const keyProgram = (v) => { v = String(v || "").toLowerCase(); return v === "skb" ? "skb" : v === "skd" ? "skd" : null; };
+  // urutan: ?program= di URL, pilihan terakhir, minat di profil, lalu SKD
+  function programAktif(prof) {
+    let p = keyProgram(param("program"));
+    if (!p && param("jenis") === "SKB") p = "skb";
+    if (p) { try { localStorage.setItem("cb_program", p); } catch (e) {} return p; }
+    try { p = keyProgram(localStorage.getItem("cb_program")); } catch (e) {}
+    if (p) return p;
+    return prof && prof.program_minat === "SKB" ? "skb" : "skd";
+  }
+  function simpanProgram(p) { try { localStorage.setItem("cb_program", keyProgram(p) || "skd"); } catch (e) {} }
+  function pasangTema(p) {
+    p = keyProgram(p) || "skd";
+    document.body.classList.remove("tema-skd", "tema-skb");
+    document.body.classList.add("tema-" + p);
+    return p;
+  }
+  const programDariKode = (kode) => (String(kode || "").toUpperCase() === "SKB" ? "skb" : "skd");
+
   async function topbar(el, opts) {
     opts = opts || {};
     const s = opts.sesi !== undefined ? opts.sesi : await sesi();
     const path = location.pathname.split("/").pop() || "index.html";
-    const jenis = param("jenis");
     const cur = (ok) => (ok ? ' aria-current="page"' : "");
     const nama = (opts.nama || (s && s.user && (s.user.user_metadata && (s.user.user_metadata.full_name || s.user.user_metadata.name))) || (s && s.user && s.user.email) || "?");
     const inisial = String(nama).trim().charAt(0).toUpperCase() || "?";
+    const prog = keyProgram(opts.program);
+    const q = prog ? "?program=" + prog : "";
     const items = s
       ? [
-          ["dashboard.html", "home", "Dashboard", path === "dashboard.html" && !jenis],
-          ["dashboard.html?jenis=SKD#tryout", "book", "SKD", path === "dashboard.html" && jenis === "SKD"],
-          ["dashboard.html?jenis=SKB#tryout", "scale", "SKB", path === "dashboard.html" && jenis === "SKB"],
-          ["dashboard.html?jenis=MINI#tryout", "list", "Mini Test", path === "dashboard.html" && jenis === "MINI"],
-          ["ranking.html", "trophy", "Ranking", path === "ranking.html"],
+          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html"],
+          ["materi.html" + q, "book", "Materi", path === "materi.html"],
+          ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
         ]
       : [
           ["index.html#program", "book", "Program", false],
@@ -186,11 +212,15 @@
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
       '<nav class="topnav" aria-label="Navigasi utama">' +
+      (s && prog && opts.switcher !== false
+        ? '<div class="prog-switch" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
+            '<a href="' + path + "?program=" + k + '" class="' + k + (k === prog ? ' on" aria-current="true"' : '"') + ' data-prog="' + k + '">' + PROGRAM[k].nama + "</a>").join("") + "</div>"
+        : "") +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
           '<div class="menu hidden" id="menuProfil" role="menu"><div class="who">' + esc(nama) + "</div>" +
-          '<a href="dashboard.html#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
+          '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
         : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
@@ -202,10 +232,11 @@
       bn = document.createElement("nav");
       bn.id = "bottomnav"; bn.className = "bottomnav"; bn.setAttribute("aria-label", "Navigasi bawah");
       bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("") +
-        '<a href="dashboard.html#profil">' + ico("user") + "Profil</a>";
+        '<a href="dashboard.html' + q + '#profil">' + ico("user") + "Profil</a>";
       document.body.appendChild(bn);
       document.body.classList.add("has-bottomnav");
     }
+    el.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
     const av = el.querySelector("#btnAvatar"), mn = el.querySelector("#menuProfil");
@@ -312,6 +343,33 @@
     setTimeout(() => { URL.revokeObjectURL(link.href); document.body.removeChild(link); }, 1000);
   }
 
+
+  // Teks artikel sederhana -> HTML aman. Mendukung: ## judul, ### subjudul, - daftar, 1. daftar, > kutipan,
+  // **tebal**, *miring*, [teks](https://tautan). Semua teks di-escape lebih dulu.
+  function mdRingan(src) {
+    const inline = (t) => esc(t)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<i>$2</i>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, h) => `<a href="${h}" target="_blank" rel="noopener">${a}</a>`);
+    const out = []; let list = null, para = [];
+    const tutupPara = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } };
+    const tutupList = () => { if (list) { out.push(`<${list.tag}>${list.items.map((i) => "<li>" + inline(i) + "</li>").join("")}</${list.tag}>`); list = null; } };
+    String(src || "").replace(/\r/g, "").split("\n").forEach((baris) => {
+      const l = baris.trimEnd(); let m;
+      if (!l.trim()) { tutupPara(); tutupList(); return; }
+      if ((m = l.match(/^(#{2,3})\s+(.*)$/))) { tutupPara(); tutupList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); return; }
+      if ((m = l.match(/^>\s?(.*)$/))) { tutupPara(); tutupList(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); return; }
+      if ((m = l.match(/^\s*[-*]\s+(.*)$/)) || (m = l.match(/^\s*\d+[.)]\s+(.*)$/))) {
+        const tag = /^\s*\d/.test(l) ? "ol" : "ul"; tutupPara();
+        if (!list || list.tag !== tag) { tutupList(); list = { tag, items: [] }; }
+        list.items.push(m[1]); return;
+      }
+      tutupList(); para.push(l);
+    });
+    tutupPara(); tutupList();
+    return out.join("");
+  }
+
   window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
-                 pesanError, kodeError, unduhXlsx, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
+                 pesanError, kodeError, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -25,7 +25,10 @@
 (async () => {
   const s = await App.sesi();
   const p = s ? await App.profil() : null;
-  App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin });
+  const tid0 = App.param("t");
+  let progR = s || App.param("program") ? App.pasangTema(App.programAktif(p)) : null;
+  App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin, program: progR, switcher: !tid0 });
+  if (!tid0 && progR) document.getElementById("judul").textContent = "Ranking " + App.PROGRAM[progR].nama;
   App.footer(document.getElementById("foot"));
   document.getElementById("disc").textContent = App.DISCLAIMER_RANKING;
   const box = document.getElementById("isi"), esc = App.esc, tid = App.param("t");
@@ -34,12 +37,13 @@
   if (!tid) {
     let list = [];
     try { list = s ? await App.rpc("daftar_tryout") : await App.rpc("tryout_publik"); } catch (_) {}
+    if (progR) list = list.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === progR);
     list = list.filter((t) => t.ranking_dibuka || (t.mode_ranking === "tanggal" && t.pengumuman) || (t.mode_ranking === "setelah_tutup" && t.pakai_jadwal !== false));
     box.innerHTML = list.length ? `<div class="grid grid-2">${list.map((t) => `<a class="card to-item" style="text-decoration:none;color:inherit" href="ranking.html?t=${t.id}">
       <span style="align-self:flex-start">${App.badgeJenis(t.jenis)}</span>
       <h3 style="margin:0">${esc(t.judul)}</h3>
       <div class="small muted">${t.ranking_dibuka ? "Ranking sudah dibuka" : t.mode_ranking === "tanggal" ? "Dibuka " + App.fmtTgl(t.pengumuman) : "Dibuka setelah TO ditutup (" + App.fmtTgl(t.selesai) + ")"}</div></a>`).join("")}</div>`
-      : '<div class="card empty"><div class="ico">'+App.ico("trophy")+'</div><b>Belum ada ranking</b>Ranking muncul setelah jadwal pengumuman paket.</div>';
+      : '<div class="card empty"><div class="ico">'+App.ico("trophy")+'</div><b>Belum ada ranking' + (progR ? " " + esc(App.PROGRAM[progR].nama) : "") + '</b>Ranking muncul setelah jadwal pengumuman paket.</div>';
     return;
   }
 
@@ -51,6 +55,10 @@
     try { r = await App.rpc("ranking", { p_tryout: tid, p_provinsi: prov || null, p_cari: cari || null, p_offset: hal * PER, p_limit: PER }); }
     catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
     document.getElementById("judul").textContent = "Ranking — " + r.judul;
+    if (r.program && App.programDariKode(r.program) !== progR) {
+      progR = App.pasangTema(App.programDariKode(r.program));
+      App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin, program: progR, switcher: false });
+    }
     if (!r.dibuka) {
       box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum dibuka</h2><p class="muted">${r.mode_ranking === "setelah_tutup" && r.selesai_tryout ? "Dibuka setelah try out ditutup, " + App.fmtTgl(r.selesai_tryout) + "." : r.pengumuman ? "Dibuka " + App.fmtTgl(r.pengumuman) : "Jadwal menyusul."}</p></div>`;
       return;

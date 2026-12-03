@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materi — CPNS Berhasil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=6">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main>
+  <div class="wrap" id="isi"><div class="loading">Memuat materi…</div></div>
+</main>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const s = await App.wajibLogin();
+  const p = await App.profil();
+  const prog = App.pasangTema(App.programAktif(p)), PG = App.PROGRAM[prog];
+  App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: !App.param("m") });
+  const esc = App.esc, I = App.ico, box = $("isi");
+  const IKON = { artikel: "text", pdf: "file", video: "video" };
+  const LABEL = { artikel: "Artikel", pdf: "PDF", video: "Video" };
+  const meta = (m) => [LABEL[m.tipe], m.durasi_menit ? m.durasi_menit + " menit" : ""].filter(Boolean).join(" · ");
+
+  let kategori = [];
+  try { kategori = await App.rpc("daftar_materi", { p_program: PG.kode }); }
+  catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
+
+  const mid = App.param("m");
+  if (mid) return tampilkan(mid);
+
+  // ---------------- daftar materi ----------------
+  document.title = "Materi " + PG.nama + " — CPNS Berhasil";
+  const adaIsi = kategori.some((c) => c.materi.length);
+  const total = kategori.reduce((a, c) => a + c.materi.length, 0);
+  const selesai = kategori.reduce((a, c) => a + c.materi.filter((m) => m.selesai).length, 0);
+  box.innerHTML = `
+    <section class="dash-hero" style="margin-top:4px">
+      <p class="prog-label" style="margin:0 0 10px">Program ${esc(PG.nama)}</p>
+      <h1>Materi ${esc(PG.nama)}</h1>
+      <p>${prog === "skb" ? "Ringkasan materi hukum per bidang, disusun untuk persiapan SKB Hukum." : "Ringkasan materi TWK, TIU, dan TKP untuk persiapan SKD."} Tandai materi yang sudah selesai dipelajari untuk memantau kemajuanmu.</p>
+      ${total ? `<div class="mat-progress" style="max-width:360px;color:#fff"><div class="progress" style="background:rgba(255,255,255,.18)"><i style="width:${Math.round(100 * selesai / total)}%;background:var(--yellow)"></i></div><b class="small">${selesai}/${total} selesai</b></div>` : ""}
+    </section>
+    ${adaIsi ? kategori.filter((c) => c.materi.length).map(kartuKategori).join("") :
+      `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(PG.nama)} sedang disiapkan</b>Pantau info terbaru di grup komunitas.</div>`}`;
+
+  function kartuKategori(c) {
+    const n = c.materi.length, d = c.materi.filter((m) => m.selesai).length;
+    return `<section class="card mat-cat">
+      <div class="mat-cat-head">
+        <div><h2 style="margin:0 0 4px">${esc(c.nama)}</h2>${c.deskripsi ? `<div class="small muted">${esc(c.deskripsi)}</div>` : ""}</div>
+        ${c.terbuka ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n}</span></div>`
+          : `<span class="status st-lock">${I("lock")}Khusus pembeli paket</span>`}
+      </div>
+      <div class="mat-list">${c.materi.map((m) => {
+        const buka = c.terbuka || m.gratis;
+        const isi = `<span class="mi">${I(m.selesai ? "check" : buka ? IKON[m.tipe] : "lock")}</span>
+          <span class="grow"><b>${esc(m.judul)}</b><span class="small muted">${esc(meta(m))}${m.ringkasan ? " · " + esc(m.ringkasan) : ""}</span></span>
+          ${m.gratis && !c.terbuka ? '<span class="badge b-ok">Gratis</span>' : ""}`;
+        return buka ? `<a class="mat-item${m.selesai ? " done" : ""}" href="materi.html?program=${prog}&m=${m.id}">${isi}</a>`
+                    : `<div class="mat-item locked" aria-disabled="true">${isi}</div>`;
+      }).join("")}</div>
+      ${!c.terbuka ? `<p class="small muted" style="margin:12px 0 0">Materi ini terbuka untuk peserta yang membeli paket yang mencakup ${esc(c.nama)}. Materi bertanda <b>Gratis</b> bisa dibaca semua peserta.</p>` : ""}
+    </section>`;
+  }
+
+  // ---------------- isi satu materi ----------------
+  async function tampilkan(id) {
+    let m;
+    try { m = await App.rpc("ambil_materi", { p_material: id }); }
+    catch (e) {
+      box.innerHTML = `<div class="card" style="text-align:center;margin-top:20px"><div class="ico">${I("lock")}</div><h2>${App.kodeError(e) === "MATERI_TERKUNCI" ? "Materi terkunci" : "Materi tidak bisa dibuka"}</h2>
+        <p class="muted" style="margin:0 auto 16px">${esc(App.pesanError(e))}</p><a class="btn btn-primary" href="materi.html?program=${prog}">Kembali ke daftar materi</a></div>`;
+      return;
+    }
+    document.title = m.judul + " — Materi " + PG.nama;
+    const kat = kategori.find((c) => c.id === m.category_id);
+    const urut = kat ? kat.materi.filter((x) => kat.terbuka || x.gratis) : [];
+    const i = urut.findIndex((x) => x.id === m.id), sebelum = urut[i - 1], sesudah = urut[i + 1];
+    let isi = "";
+    if (m.tipe === "artikel") isi = `<div class="artikel">${App.mdRingan(m.isi)}</div>`;
+    else if (m.tipe === "video") isi = `<div class="video-box"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.youtube_id)}?rel=0" title="${esc(m.judul)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+    else isi = `<div class="pdf-box" id="pdfBox"><div class="loading">Menyiapkan PDF…</div></div><div class="row" style="margin-top:10px"><a class="btn btn-ghost btn-sm hidden" id="pdfBuka" target="_blank" rel="noopener">Buka PDF di tab baru</a><span class="small muted">Tautan PDF berlaku 1 jam.</span></div>`;
+    box.innerHTML = `
+      <p style="margin:6px 0 14px"><a href="materi.html?program=${prog}" class="small">← Materi ${esc(PG.nama)}${kat ? " / " + esc(kat.nama) : ""}</a></p>
+      <article class="card">
+        <div class="small muted" style="margin-bottom:6px">${esc(meta(m))}</div>
+        <h1 style="margin:0 0 18px">${esc(m.judul)}</h1>
+        ${isi}
+        <div class="row" style="justify-content:space-between;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)">
+          <button class="btn ${m.selesai ? "btn-ghost" : "btn-primary"}" id="btnSelesai" aria-pressed="${m.selesai}">${m.selesai ? I("check") + " Sudah dipelajari" : "Tandai sudah dipelajari"}</button>
+          <div class="row">${sebelum ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}&m=${sebelum.id}">‹ Sebelumnya</a>` : ""}${sesudah ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}&m=${sesudah.id}">Berikutnya ›</a>` : ""}</div>
+        </div>
+      </article>`;
+    if (m.tipe === "pdf") {
+      const { data, error } = await App.sb.storage.from("materi").createSignedUrl(m.pdf_path, 3600);
+      if (error || !data) { $("pdfBox").innerHTML = `<div class="alert alert-bad" style="margin:12px">File PDF tidak bisa dibuka. Coba muat ulang halaman.</div>`; }
+      else {
+        $("pdfBox").innerHTML = `<iframe src="${esc(data.signedUrl)}#view=FitH" title="${esc(m.judul)}"></iframe>`;
+        $("pdfBuka").href = data.signedUrl; $("pdfBuka").classList.remove("hidden");
+      }
+    }
+    let sudah = !!m.selesai;
+    $("btnSelesai").onclick = async () => {
+      const b = $("btnSelesai"); b.disabled = true;
+      try {
+        await App.rpc("tandai_materi", { p_material: m.id, p_selesai: !sudah });
+        sudah = !sudah;
+        b.className = "btn " + (sudah ? "btn-ghost" : "btn-primary"); b.setAttribute("aria-pressed", sudah);
+        b.innerHTML = sudah ? I("check") + " Sudah dipelajari" : "Tandai sudah dipelajari";
+        if (sudah && sesudah) App.toast("Tersimpan. Lanjut ke materi berikutnya?");
+      } catch (e) { App.toast(App.pesanError(e)); }
+      b.disabled = false;
+    };
+  }
+})();
+</script>
+</body>
+</html>

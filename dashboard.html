@@ -8,20 +8,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main>
   <div class="wrap">
     <section class="dash-hero" aria-labelledby="halo">
-      <p class="small" id="sapa" style="margin:0 0 4px;color:#FDE68A;font-weight:600"></p>
+      <p class="prog-label" id="progLabel" style="margin:0 0 10px"></p>
+      <p class="small" id="sapa" style="margin:0 0 4px;font-weight:600"></p>
       <h1 id="halo">Selamat Datang Kembali, Pejuang CPNS!</h1>
-      <p>Persiapkan dirimu dengan latihan yang terarah, materi yang lengkap, dan pembahasan yang mudah dipahami.</p>
-      <div class="row"><a class="btn btn-amber" href="#tryout" id="btnMulaiTO">Kerjakan Try Out</a><a class="btn" style="background:rgba(255,255,255,.14);color:#fff" href="ranking.html">Lihat Ranking</a></div>
+      <p id="heroTeks">Persiapkan dirimu dengan latihan yang terarah, materi yang lengkap, dan pembahasan yang mudah dipahami.</p>
+      <div class="row"><a class="btn btn-amber" href="#tryout" id="btnMulaiTO">Kerjakan Try Out</a><a class="btn" style="background:rgba(255,255,255,.14);color:#fff" href="materi.html" id="btnMateri">Buka Materi</a></div>
     </section>
 
     <div class="card hidden" id="cardProfil">
@@ -66,7 +67,7 @@
 
     <div class="section-title" style="margin-top:12px" id="tryout">
       <h2>Try Out tersedia</h2>
-      <div class="seg" id="seg" role="group" aria-label="Filter jenis"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Test</button></div>
+      <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Full TO</button><button data-j="MINI">Mini TO</button></div>
     </div>
     <div class="grid grid-2" id="daftar" aria-live="polite">
       <div class="sk-card"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line" style="width:80%"></div><div class="skeleton sk-btn"></div></div>
@@ -96,7 +97,14 @@
   const $ = (id) => document.getElementById(id);
   const s = await App.wajibLogin();
   let p = await App.profil();
-  App.topbar($("top"), { sesi: s, admin: p && p.is_admin });
+  const prog = App.pasangTema(App.programAktif(p)), PG = App.PROGRAM[prog];
+  App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog });
+  $("progLabel").textContent = "Program " + PG.nama;
+  $("heroTeks").textContent = prog === "skb"
+    ? "Latihan SKB Hukum yang terarah: try out berwaktu, materi hukum, dan pembahasan dengan rujukan peraturan."
+    : "Latihan SKD yang terarah: try out TWK, TIU, dan TKP berwaktu, materi lengkap, dan pembahasan yang mudah dipahami.";
+  $("btnMateri").href = "materi.html?program=" + prog;
+  document.title = "Dashboard " + PG.nama + " — CPNS Berhasil";
   App.PROVINSI.forEach((x) => $("pProv").insertAdjacentHTML("beforeend", `<option>${x}</option>`));
 
   function isiProfil() {
@@ -142,7 +150,13 @@
       const r = await App.rpc("tukar_voucher", { p_kode: kode });
       if (r.gagal) return App.toast(App.pesanError(new Error(r.gagal)));
       App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
-      $("vKode").value = ""; muat();
+      $("vKode").value = ""; await muat();
+      const to = semuaProgram.find((t) => t.id === r.tryout_id);
+      if (to && App.programDariKode(to.program) !== prog) {
+        const lain = App.programDariKode(to.program);
+        App.toast(`Paket ini ada di program ${App.PROGRAM[lain].nama}. Membuka dashboard ${App.PROGRAM[lain].nama}…`, 4000);
+        App.simpanProgram(lain); setTimeout(() => (location.href = "dashboard.html?program=" + lain + "#tryout"), 1800);
+      }
     } catch (err) { App.toast(App.pesanError(err)); }
   };
 
@@ -153,7 +167,9 @@
       ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai minimal</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi nilai minimal</span>' : ""}`;
   };
 
-  let semua = [], filter = ["SKD","SKB","MINI"].includes(App.param("jenis")) ? App.param("jenis") : "";
+  let semua = [], semuaProgram = [], filter = App.param("jenis") === "MINI" || App.param("tipe") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : "";
+  const tipeTO = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
+  const badgeTipe = (t) => tipeTO(t) === "MINI" ? '<span class="badge b-info">Mini TO</span>' : `<span class="badge" style="background:var(--navy);color:#fff">Full TO ${App.esc(PG.nama)}</span>`;
   document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === filter));
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
@@ -188,7 +204,7 @@
     const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
     const periode = jadwal ? `${App.fmtTgl(t.mulai)} – ${App.fmtTgl(t.selesai)}` : (t.akses_berakhir ? "Akses aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Kapan saja");
     return `<article class="card card-hover to-item">
-      <div class="row" style="justify-content:space-between">${App.badgeJenis(t.jenis)}${status}</div>
+      <div class="row" style="justify-content:space-between">${badgeTipe(t)}${status}</div>
       <h3 style="margin:0">${App.esc(t.judul)}</h3>
       ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
       <div class="to-meta"><span>${I("cal")}${periode}</span><span>${I("clock")}${t.durasi_menit} menit</span><span>${I("list")}${t.jumlah_soal} soal</span>${t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<span>${I("trophy")}Ranking ${App.fmtTgl(t.pengumuman)}</span>` : ""}</div>
@@ -196,8 +212,8 @@
       <div class="row">${aksi}${rank}</div></article>`;
   }
   function render() {
-    const list = semua.filter((t) => !filter || t.jenis === filter);
-    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada try out' + (filter ? " " + filter : "") + '</b>Pantau info terbaru di grup komunitas.</div>';
+    const list = semua.filter((t) => !filter || tipeTO(t) === filter);
+    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini TO" : filter === "FULL" ? "Full TO" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
     $("daftar").querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => {
@@ -205,10 +221,10 @@
   }));
 
   async function muat() {
-    try { semua = await App.rpc("daftar_tryout"); }
+    try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
     catch (err) { $("daftar").innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(err))}</div>`; return; }
     render();
-    const jalan = semua.filter((t) => t.attempt_id && !t.attempt_selesai);
+    const jalan = semuaProgram.filter((t) => t.attempt_id && !t.attempt_selesai);
     $("lanjut").innerHTML = jalan.map((t) => `<div class="cont">
       <div class="row" style="justify-content:space-between"><div><b>Lanjutkan: ${App.esc(t.judul)}</b><div class="small muted">Waktu berakhir ${App.fmtTgl(t.attempt_batas)}</div></div>
       <a class="btn btn-amber" href="ujian.html?a=${t.attempt_id}">Lanjutkan ujian</a></div></div>`).join("");
@@ -220,8 +236,8 @@
     const sc = (cls, ic, v, l) => `<div class="stat-card ${cls}"><div class="si">${I(ic)}</div><div><b>${v}</b><span>${l}</span></div></div>`;
     $("stats").innerHTML = sc("", "check", selesai.length, "Try out selesai") + sc("y", "chart", rata === null ? "–" : rata, "Rata-rata skor") + sc("", "star", maks === null ? "–" : maks, "Skor tertinggi") + sc("y", "play", dibuka.length, "Siap dikerjakan");
     const q = (href, cls, ic, t1, t2, extra) => `<a href="${href}" class="${cls}"${extra || ""}><span class="qi">${I(ic)}</span><b>${t1}<small>${t2}</small></b></a>`;
-    $("quick").innerHTML = q("dashboard.html?jenis=SKD#tryout", "", "book", "Try Out SKD", "TWK, TIU, TKP") + q("dashboard.html?jenis=SKB#tryout", "y", "scale", "Try Out SKB", "Sesuai formasi") + q("dashboard.html?jenis=MINI#tryout", "", "list", "Mini Test", "Latihan singkat") + q("ranking.html", "y", "trophy", "Ranking", "Posisi di paket yang sama") + q("#cardVoucher", "", "ticket", "Voucher", "Buka akses", ' onclick="event.preventDefault();document.getElementById(\'vKode\').focus();document.getElementById(\'cardVoucher\').scrollIntoView({behavior:\'smooth\',block:\'center\'})"');
-    document.querySelectorAll('#quick a[href^="dashboard.html"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const j = new URL(a.href).searchParams.get("jenis"); filter = j; document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === j)); render(); $("tryout").scrollIntoView({ behavior: "smooth" }); }));
+    $("quick").innerHTML = q("dashboard.html?tipe=FULL#tryout", "", prog === "skb" ? "scale" : "file", "Full TO " + PG.nama, PG.sub.length > 24 ? "Simulasi lengkap" : PG.sub) + q("dashboard.html?tipe=MINI#tryout", "y", "list", "Mini TO", "Latihan singkat") + q("materi.html?program=" + prog, "", "book", "Materi", "Belajar per topik") + q("ranking.html?program=" + prog, "y", "trophy", "Ranking", "Posisi di paket yang sama") + q("#cardVoucher", "", "ticket", "Voucher", "Buka akses", ' onclick="event.preventDefault();document.getElementById(\'vKode\').focus();document.getElementById(\'cardVoucher\').scrollIntoView({behavior:\'smooth\',block:\'center\'})"');
+    document.querySelectorAll('#quick a[href^="dashboard.html"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const j = new URL(a.href).searchParams.get("tipe"); filter = j; document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === j)); render(); $("tryout").scrollIntoView({ behavior: "smooth" }); }));
     const rek = [];
     if (dibuka[0]) rek.push([ "play", "Kerjakan " + App.esc(dibuka[0].judul), "Paket ini sudah terbuka untukmu dan belum pernah dikerjakan." ]);
     const perluVoc = semua.filter((t) => !t.attempt_id && !t.punya_akses && t.mode_akses === "voucher" && t.status_akses === "terkunci" && (t.pakai_jadwal === false || new Date(t.selesai) > new Date()));
@@ -234,8 +250,8 @@
       const t = selesai[0];
       $("cardTerakhir").innerHTML = `<h3>Hasil terakhir</h3><div class="small muted" style="margin-bottom:8px">${App.esc(t.judul)}</div>${skorMini(t)}
         <div style="margin-top:10px"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Tinjau soal & pembahasan</a></div>`;
-      $("riwayat").innerHTML = `<table><thead><tr><th>Tryout</th><th>Jenis</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
-        <td>${App.esc(t.judul)}</td><td>${App.badgeJenis(t.jenis)}</td>
+      $("riwayat").innerHTML = `<table><thead><tr><th>Tryout</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
+        <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
         <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b></td>
         <td><a href="hasil.html?a=${t.attempt_id}" class="small">Lihat</a></td></tr>`).join("")}</tbody></table>`;
     }
