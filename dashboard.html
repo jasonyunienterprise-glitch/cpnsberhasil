@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -26,14 +26,17 @@
 
     <div class="card hidden" id="cardProfil">
       <h2>Profil &amp; privasi</h2>
+      <div class="alert alert-warn hidden" id="profilWajib" style="margin-bottom:14px">Lengkapi profil terlebih dulu. Semua kolom bertanda * wajib diisi sebelum bisa mengerjakan try out.</div>
       <form id="fProfil">
         <div class="grid grid-2">
           <div><label for="pNama">Nama lengkap *</label><input id="pNama" required maxlength="60"></div>
           <div><label for="pSamaran">Nama samaran di ranking</label><input id="pSamaran" maxlength="30" placeholder="Kosongkan untuk memakai nama lengkap"></div>
           <div><label for="pProv">Provinsi *</label><select id="pProv" required><option value="">— pilih —</option></select></div>
-          <div><label for="pWa">No. WhatsApp</label><input id="pWa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></div>
-          <div><label for="pInst">Instansi yang dituju</label><input id="pInst" maxlength="80"></div>
+          <div><label for="pWa">No. WhatsApp *</label><input id="pWa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx" required></div>
+          <div><label for="pInst">Instansi yang dituju *</label><input id="pInst" maxlength="80" required placeholder="mis. Kemenkumham"></div>
+          <div><label for="pMinat">Program yang diikuti *</label><select id="pMinat" required><option value="">— pilih —</option><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option><option value="KEDUANYA">SKD &amp; SKB Hukum</option></select></div>
         </div>
+        <label class="check"><input type="checkbox" id="pWaInfo"> Saya bersedia menerima info try out terbaru melalui WhatsApp</label>
         <label class="check"><input type="checkbox" id="pPublik"> Tampilkan nama saya di ranking (jika tidak dicentang, tampil sebagai "Peserta anonim")</label>
         <p class="small muted">Email dan nomor WhatsApp tidak pernah ditampilkan ke peserta lain.</p>
         <div class="row" style="margin-top:12px"><button class="btn btn-primary" type="submit">Simpan</button><button class="btn btn-ghost hidden" type="button" id="btnBatalProfil">Batal</button></div>
@@ -102,12 +105,16 @@
     $("pWa").value = (p && p.no_wa) || "";
     $("pProv").value = (p && p.provinsi) || "";
     $("pInst").value = (p && p.instansi) || "";
+    $("pMinat").value = (p && p.program_minat) || "";
+    $("pWaInfo").checked = !!(p && p.wa_info);
     $("pPublik").checked = !p || p.tampil_publik !== false;
     $("sapa").textContent = p && p.nama ? "Halo, " + p.nama.split(" ")[0] : "";
   }
-  const lengkap = () => p && p.nama && p.provinsi;
+  const waOk = (w) => /^(\+?62|0)?8\d{7,12}$/.test(String(w || "").replace(/[\s.\-()]/g, ""));
+  const lengkap = () => !!(p && p.nama && p.provinsi && waOk(p.no_wa) && p.instansi && p.program_minat);
   isiProfil();
   if (!lengkap() || location.hash === "#profil") { $("cardProfil").classList.remove("hidden"); $("btnBatalProfil").classList.toggle("hidden", !lengkap()); }
+  $("profilWajib").classList.toggle("hidden", lengkap());
   window.addEventListener("hashchange", () => { if (location.hash === "#profil") { $("cardProfil").classList.remove("hidden"); window.scrollTo({ top: 0, behavior: "smooth" }); } });
   $("icoKosong").innerHTML = App.ico("chart");
   $("btnBatalProfil").onclick = () => $("cardProfil").classList.add("hidden");
@@ -115,12 +122,16 @@
     e.preventDefault();
     const upd = {
       nama: $("pNama").value.trim(), nama_samaran: $("pSamaran").value.trim() || null,
-      no_wa: $("pWa").value.trim() || null, provinsi: $("pProv").value,
-      instansi: $("pInst").value.trim() || null, tampil_publik: $("pPublik").checked,
+      no_wa: $("pWa").value.trim(), provinsi: $("pProv").value,
+      instansi: $("pInst").value.trim(), program_minat: $("pMinat").value,
+      wa_info: $("pWaInfo").checked, tampil_publik: $("pPublik").checked,
     };
+    if (!upd.nama || !upd.provinsi || !upd.instansi || !upd.program_minat) return App.toast("Lengkapi semua kolom bertanda *");
+    if (!waOk(upd.no_wa)) { $("pWa").focus(); return App.toast(App.PESAN.WA_TIDAK_VALID); }
     const { error } = await App.sb.from("profiles").update(upd).eq("id", s.user.id);
     if (error) return App.toast(App.pesanError(error));
-    p = Object.assign(p || {}, upd); isiProfil();
+    p = Object.assign(p || {}, (await App.profil()) || upd); isiProfil();
+    $("profilWajib").classList.add("hidden"); $("btnBatalProfil").classList.remove("hidden");
     $("cardProfil").classList.add("hidden"); App.toast("Profil tersimpan");
   };
 

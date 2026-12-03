@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -130,9 +130,22 @@
       <div class="kpi" id="pStat" style="margin-bottom:16px"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta <span class="muted small" id="pJudul"></span></h2>
-          <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh CSV</button></div></div>
+          <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh Excel</button></div></div>
         <p class="small muted">Tombol <b>Reset</b> mengarsipkan hasil (tidak dihapus, tidak masuk ranking) lalu peserta bisa mengerjakan sekali lagi. <b>+ Waktu</b> untuk gangguan teknis. Kolom <b>Pindah tab</b> bisa diklik untuk melihat rinciannya. Semua tercatat di Log Audit.</p>
         <div id="pList" class="tbl-wrap" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="cardDb">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Database peserta</h2>
+          <div class="row"><button class="btn btn-ghost btn-sm" id="btnDbSalin" type="button">Salin nomor WA</button><button class="btn btn-primary btn-sm" id="btnDbXlsx" type="button">Unduh Excel</button></div></div>
+        <p class="small muted">Semua akun terdaftar beserta data profilnya, untuk info TO terbaru via WhatsApp. Nomor WA sudah dalam format 628…. Excel dan salinan nomor mengikuti filter di bawah.</p>
+        <div class="kpi" id="dbStat" style="margin:10px 0"></div>
+        <div class="row" style="gap:10px;align-items:center">
+          <select id="dbMinat" style="width:auto"><option value="">Semua program</option><option value="SKD">Minat SKD</option><option value="SKB">Minat SKB Hukum</option></select>
+          <label class="check" style="margin:0"><input type="checkbox" id="dbSetuju" checked> Hanya yang setuju info WA</label>
+          <label class="check" style="margin:0"><input type="checkbox" id="dbLengkap"> Hanya profil lengkap</label>
+          <input id="dbCari" placeholder="Cari nama/email/instansi…" style="width:220px">
+        </div>
+        <div id="dbList" class="tbl-wrap" style="margin-top:10px"></div>
       </div>
     </section>
 
@@ -195,7 +208,7 @@
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     ["tTo", "tSoal", "tVoucher", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tVoucher: muatVoucher, tPeserta: muatPeserta, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ({ tSoal: infoSoal, tVoucher: muatVoucher, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -499,9 +512,56 @@
   $("btnPcsv").onclick = () => {
     const kat = App.urutSubtes([...new Set(peserta.flatMap((p) => Object.keys(p.skor_rinci || {})))]);
     let no = 0;
-    unduh("hasil-peserta.csv", [["peringkat", "nama", "nama_samaran", "email", "no_wa", "provinsi", "instansi", ...kat, "total", "benar", "salah", "kosong", "memenuhi_nilai_min", "status", "pindah_tab", "detik_di_luar", "tambahan_menit", "alasan_reset"],
+    const tt = tryouts.find((x) => x.id === $("pTo").value);
+    App.unduhXlsx("hasil-" + ((tt && tt.judul) || "tryout").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".xlsx", [["peringkat", "nama", "nama_samaran", "email", "no_wa", "provinsi", "instansi", ...kat, "total", "benar", "salah", "kosong", "memenuhi_nilai_min", "status", "pindah_tab", "detik_di_luar", "tambahan_menit", "alasan_reset"],
       ...peserta.map((p) => [p.status === "diarsipkan" ? "" : ++no, p.nama, p.nama_samaran, p.email, p.no_wa, p.provinsi, p.instansi, ...kat.map((k) => (p.skor_rinci || {})[k]), p.total, p.benar, p.salah, p.kosong, p.lulus == null ? "" : p.lulus ? "ya" : "tidak",
-        p.status || "", p.jumlah_pindah_tab || 0, p.detik_di_luar || 0, p.perpanjangan_menit || 0, p.alasan_arsip || ""])]);
+        p.status || "", p.jumlah_pindah_tab || 0, p.detik_di_luar || 0, p.perpanjangan_menit || 0, p.alasan_arsip || ""])], "Hasil");
+  };
+
+  // ================= DATABASE PESERTA =================
+  const MINAT = { SKD: "SKD", SKB: "SKB Hukum", KEDUANYA: "SKD & SKB Hukum" };
+  let db = [];
+  const tglJam = (d) => (d ? new Date(d).toLocaleString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+  function dbTersaring() {
+    const q = $("dbCari").value.trim().toLowerCase(), m = $("dbMinat").value;
+    return db.filter((u) => (!m || u.program_minat === m || u.program_minat === "KEDUANYA")
+      && (!$("dbSetuju").checked || u.wa_info) && (!$("dbLengkap").checked || u.lengkap)
+      && (!q || [u.nama, u.email, u.instansi, u.no_wa].some((v) => (v || "").toLowerCase().includes(q))));
+  }
+  function renderDb() {
+    const list = dbTersaring();
+    $("dbStat").innerHTML = [["Total akun", db.length], ["Profil lengkap", db.filter((u) => u.lengkap).length], ["Setuju info WA", db.filter((u) => u.wa_info).length], ["Sesuai filter", list.length]]
+      .map(([k, v], i) => `<div${i === 3 ? ' class="tot"' : ""}><b>${v}</b><span>${k}</span></div>`).join("");
+    $("dbList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>WhatsApp</th><th>Email</th><th>Provinsi</th><th>Instansi</th><th>Program</th><th>Info WA</th><th class="num">TO selesai</th><th>Daftar</th></tr></thead><tbody>${list.slice(0, 100).map((u) => `<tr>
+      <td>${esc(u.nama || "-")}${u.lengkap ? "" : ' <span class="badge b-warn">belum lengkap</span>'}</td>
+      <td class="small">${u.no_wa ? `<a href="https://wa.me/${esc(u.no_wa)}" target="_blank" rel="noopener">${esc(u.no_wa)}</a>` : "-"}</td>
+      <td class="small">${esc(u.email || "")}</td><td class="small">${esc(u.provinsi || "-")}</td><td class="small">${esc(u.instansi || "-")}</td>
+      <td class="small">${esc(MINAT[u.program_minat] || "-")}</td><td>${u.wa_info ? '<span class="badge b-ok">Setuju</span>' : '<span class="small muted">Tidak</span>'}</td>
+      <td class="num">${u.jumlah_to}</td><td class="small" style="white-space:nowrap">${new Date(u.created_at).toLocaleDateString("id-ID")}</td></tr>`).join("")}</tbody></table>
+      ${list.length > 100 ? `<p class="small muted" style="margin:8px 10px">Menampilkan 100 dari ${list.length}. Semua baris ikut di file Excel.</p>` : ""}` : '<div class="loading">Tidak ada data sesuai filter.</div>';
+  }
+  async function muatDb() {
+    $("dbList").innerHTML = '<div class="loading">Memuat…</div>';
+    try { db = await App.rpc("admin_database_peserta", { p_minat: null }); renderDb(); }
+    catch (e) {
+      $("dbList").innerHTML = `<div class="alert alert-bad">${/admin_database_peserta|function/i.test(e.message || "") ? "Fitur ini butuh migrasi <b>migrations/v3_1_profil.sql</b>. Jalankan dulu di Supabase SQL Editor." : esc(App.pesanError(e))}</div>`;
+    }
+  }
+  ["dbMinat", "dbSetuju", "dbLengkap"].forEach((id) => ($(id).onchange = renderDb)); $("dbCari").oninput = renderDb;
+  $("btnDbXlsx").onclick = () => {
+    const list = dbTersaring();
+    if (!list.length) return App.toast("Tidak ada data untuk diunduh");
+    const tgl = new Date().toISOString().slice(0, 10);
+    App.unduhXlsx(`database-peserta-${$("dbMinat").value || "semua"}-${tgl}.xlsx`, [
+      ["Nama", "No WhatsApp", "Email", "Provinsi", "Instansi tujuan", "Program", "Setuju info WA", "Profil lengkap", "TO selesai", "TO terakhir", "Tanggal daftar", "Profil diperbarui"],
+      ...list.map((u) => [u.nama || "", u.no_wa || "", u.email || "", u.provinsi || "", u.instansi || "", MINAT[u.program_minat] || "", u.wa_info ? "Ya" : "Tidak",
+        u.lengkap ? "Ya" : "Tidak", Number(u.jumlah_to) || 0, tglJam(u.to_terakhir), tglJam(u.created_at), tglJam(u.profil_diperbarui)])], "Database peserta");
+  };
+  $("btnDbSalin").onclick = async () => {
+    const nomor = [...new Set(dbTersaring().map((u) => u.no_wa).filter(Boolean))];
+    if (!nomor.length) return App.toast("Tidak ada nomor sesuai filter");
+    try { await navigator.clipboard.writeText(nomor.join("\n")); App.toast(nomor.length + " nomor WA disalin"); }
+    catch { App.toast("Gagal menyalin. Gunakan Unduh Excel."); }
   };
 
   // ================= PENGGUNA =================

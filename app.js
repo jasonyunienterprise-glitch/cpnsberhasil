@@ -42,6 +42,8 @@
     KHUSUS_ADMIN: "Khusus admin.",
     SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan. Hapus dulu hasil peserta di tab Peserta & Hasil.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
+    PROFIL_BELUM_LENGKAP: "Lengkapi profil dulu (nama, WhatsApp, provinsi, instansi, dan program) sebelum mulai try out.",
+    WA_TIDAK_VALID: "Nomor WhatsApp tidak valid. Contoh: 081234567890.",
     TIDAK_VALID: "Data tidak valid.",
     TIDAK_BISA_DIRI_SENDIRI: "Tidak bisa mencabut status admin akun sendiri.",
     "Invalid login credentials": "Email atau password salah.",
@@ -255,6 +257,61 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasangLihatPassword); else pasangLihatPassword();
 
+
+  // ---------- Excel (.xlsx) tanpa pustaka luar ----------
+  // rows: array baris; baris pertama = judul kolom. Teks tetap teks (nomor WA tidak berubah jadi angka).
+  function buatXlsx(rows, namaSheet) {
+    const enc = new TextEncoder();
+    const x = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+    const kol = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+    const nCol = Math.max(1, ...rows.map((r) => r.length));
+    const lebar = Array.from({ length: nCol }, (_, c) => Math.min(50, Math.max(8, ...rows.slice(0, 500).map((r) => String(r[c] ?? "").length + 2))));
+    const sel = (v, ref, gaya) => {
+      if (v === null || v === undefined || v === "") return "";
+      if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"${gaya}><v>${v}</v></c>`;
+      return `<c r="${ref}" t="inlineStr"${gaya}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    };
+    const sheetNama = x(String(namaSheet || "Data").slice(0, 31).replace(/[\\\/?*\[\]:']/g, " "));
+    const area = `A1:${kol(nCol - 1)}${Math.max(1, rows.length)}`;
+    const data = rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => sel(v, kol(c) + (i + 1), i === 0 ? ' s="1"' : "")).join("")}</row>`).join("");
+    const xmlH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", P = "http://schemas.openxmlformats.org/package/2006/relationships";
+    const sheet = `${xmlH}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+      `<cols>${lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` +
+      `<sheetData>${data}</sheetData>${rows.length > 1 ? `<autoFilter ref="${area}"/>` : ""}</worksheet>`;
+    const files = [
+      ["[Content_Types].xml", `${xmlH}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+      ["_rels/.rels", `${xmlH}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `${xmlH}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="${sheetNama}" sheetId="1" r:id="rId1"/></sheets>` +
+        (rows.length > 1 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${sheetNama}'!${area.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName></definedNames>` : "") + `</workbook>`],
+      ["xl/_rels/workbook.xml.rels", `${xmlH}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `${xmlH}<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0A2A66"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+      ["xl/worksheets/sheet1.xml", sheet],
+    ].map(([n, t]) => [enc.encode(n), enc.encode(t)]);
+    // ZIP tanpa kompresi (stored)
+    const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const d = new Date(), tgl = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), jam = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const tulis = (len, isian) => { const v = new DataView(new ArrayBuffer(len)); isian.forEach(([o, val, n]) => (n === 4 ? v.setUint32(o, val, true) : v.setUint16(o, val, true))); return v; };
+    const bagian = [], pusat = []; let off = 0;
+    for (const [nama, isi] of files) {
+      const crc = crc32(isi);
+      bagian.push(tulis(30, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, jam, 2], [12, tgl, 2], [14, crc, 4], [18, isi.length, 4], [22, isi.length, 4], [26, nama.length, 2], [28, 0, 2]]), nama, isi);
+      pusat.push(tulis(46, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, jam, 2], [14, tgl, 2], [16, crc, 4], [20, isi.length, 4], [24, isi.length, 4], [28, nama.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]), nama);
+      off += 30 + nama.length + isi.length;
+    }
+    const ukPusat = pusat.reduce((a, b) => a + b.byteLength, 0);
+    const akhir = tulis(22, [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, ukPusat, 4], [16, off, 4], [20, 0, 2]]);
+    return new Blob([...bagian, ...pusat, akhir], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function unduhXlsx(namaFile, rows, namaSheet) {
+    const blob = buatXlsx(rows, namaSheet);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob); link.download = namaFile;
+    document.body.appendChild(link); link.click();
+    setTimeout(() => { URL.revokeObjectURL(link.href); document.body.removeChild(link); }, 1000);
+  }
+
   window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
-                 pesanError, kodeError, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
+                 pesanError, kodeError, unduhXlsx, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

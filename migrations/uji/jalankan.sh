@@ -11,3 +11,6 @@ $P -d uji_cpns -f 01_data_v2.sql
 $P -d uji_cpns -f ../v3_fondasi.sql
 $P -d uji_cpns -f ../v3_fondasi.sql        # harus aman dijalankan ulang
 $P -d uji_cpns -f 02_uji_v3.sql | grep -E '^[0-9]+\.|SEMUA'
+$P -d uji_cpns -f ../v3_1_profil.sql
+$P -d uji_cpns -f ../v3_1_profil.sql      # harus aman dijalankan ulang
+$P -d uji_cpns -f 03_uji_v3_1.sql | grep -E '^[0-9]+\.|SEMUA'
