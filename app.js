@@ -222,6 +222,30 @@
 
   const DISCLAIMER_RANKING = "Ranking ini hanya membandingkan pengguna CPNS Berhasil yang mengerjakan paket yang sama. Bukan peringkat resmi pemerintah, bukan seluruh peserta CPNS Indonesia, dan bukan prediksi kelulusan.";
 
+
+  // tombol lihat/sembunyikan password untuk semua kolom password
+  const MATA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const MATA_TUTUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0112 5c6.5 0 10 7 10 7a17.6 17.6 0 01-3.2 4.1M6.6 6.6A17.4 17.4 0 002 12s3.5 7 10 7a9.9 9.9 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
+  function pasangLihatPassword() {
+    document.querySelectorAll('input[type="password"]:not([data-pw])').forEach((inp) => {
+      inp.dataset.pw = "1";
+      const w = document.createElement("span"); w.className = "pw";
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pw-btn"; b.setAttribute("aria-label", "Tampilkan password"); b.setAttribute("aria-pressed", "false");
+      b.innerHTML = MATA;
+      b.onclick = () => {
+        const lihat = inp.type === "password";
+        inp.type = lihat ? "text" : "password";
+        b.innerHTML = lihat ? MATA_TUTUP : MATA;
+        b.setAttribute("aria-label", lihat ? "Sembunyikan password" : "Tampilkan password");
+        b.setAttribute("aria-pressed", String(lihat));
+      };
+      w.appendChild(b);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasangLihatPassword); else pasangLihatPassword();
+
   window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
                  pesanError, kodeError, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

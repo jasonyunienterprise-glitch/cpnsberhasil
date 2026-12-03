@@ -30,26 +30,28 @@
     <section class="card" id="qcard">
       <div class="qhead">
         <div><b id="qNo">Soal 1</b> <span class="badge b-info" id="qSub">TWK</span></div>
-        <span class="small muted" id="qCount"></span>
+        <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Tandai</label>
       </div>
       <div id="qImg"></div>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts"></div>
+      <div class="qfoot">
+        <button class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
+        <button class="btn btn-primary" id="btnNext">Berikutnya ›</button>
+      </div>
     </section>
     <aside class="card navpanel collapsed" id="navpanel">
       <div class="row" style="justify-content:space-between"><h3 style="margin:0">Nomor soal</h3><button class="btn btn-ghost btn-sm nav-toggle" id="btnNav" aria-expanded="false">Tampilkan</button></div>
       <div id="nav"></div>
       <div class="legend"><span><i style="background:var(--navy);border-color:var(--navy)"></i>Dijawab</span><span><i style="background:var(--amber)"></i>Ditandai</span><span><i></i>Belum</span></div>
-      <button class="btn btn-danger btn-block" id="btnSelesai" style="margin-top:16px">Selesai ujian</button>
     </aside>
   </div>
 </div>
 
 <footer class="exam-bottom hidden" id="bottom">
   <div class="wrap">
-    <button class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
-    <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Tandai</label>
-    <button class="btn btn-primary" id="btnNext">Berikutnya ›</button>
+    <span class="small muted" id="qCount"></span>
+    <button class="btn btn-danger" id="btnSelesai">Selesai ujian</button>
   </div>
 </footer>
 

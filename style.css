@@ -383,3 +383,17 @@ details.pd[open]>summary::before{transform:rotate(90deg)}
   .ragu-toggle{padding:8px 12px;font-size:14px}
   .hero h1{font-size:34px}
 }
+
+/* ujian: navigasi di bawah soal, tombol selesai di kanan bawah */
+.qhead .ragu-toggle{padding:6px 12px;min-height:40px;font-size:14px}
+.qfoot{display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line);max-width:70ch}
+.qfoot .btn{min-width:140px}
+@media(max-width:480px){.qfoot .btn{min-width:0;flex:1}}
+#qCount{font-weight:600}
+
+/* tombol lihat password */
+.pw{position:relative;display:block}
+.pw input{padding-right:52px}
+.pw-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;border-radius:8px;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.pw-btn:hover{color:var(--navy);background:var(--sky)}
+.pw-btn svg{width:20px;height:20px}
