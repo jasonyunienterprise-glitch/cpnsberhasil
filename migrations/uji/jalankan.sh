@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Menguji migrasi di Postgres lokal (BUKAN di Supabase).
+# Pakai: PGHOST=... PGPORT=... PGUSER=postgres ./jalankan.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+P="psql -v ON_ERROR_STOP=1 -q"
+$P -d postgres -c "drop database if exists uji_cpns" -c "create database uji_cpns"
+$P -d uji_cpns -f 00_stub_supabase.sql
+$P -d uji_cpns -f ../../database.sql
+$P -d uji_cpns -f 01_data_v2.sql
+$P -d uji_cpns -f ../v3_fondasi.sql
+$P -d uji_cpns -f ../v3_fondasi.sql        # harus aman dijalankan ulang
+$P -d uji_cpns -f 02_uji_v3.sql | grep -E '^[0-9]+\.|SEMUA'

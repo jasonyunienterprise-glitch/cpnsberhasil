@@ -129,6 +129,7 @@
     const kode = $("vKode").value.trim(); if (!kode) return;
     try {
       const r = await App.rpc("tukar_voucher", { p_kode: kode });
+      if (r.gagal) return App.toast(App.pesanError(new Error(r.gagal)));
       App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
       $("vKode").value = ""; muat();
     } catch (err) { App.toast(App.pesanError(err)); }
@@ -146,7 +147,8 @@
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
   function kartu(t) {
-    const now = Date.now(), mulai = new Date(t.mulai).getTime(), tutup = new Date(t.selesai).getTime();
+    const now = Date.now(), jadwal = t.pakai_jadwal !== false;
+    const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
     let status, aksi = "";
     if (t.attempt_id && t.attempt_selesai) {
       status = st("st-done", "check", "Hasil tersedia");
@@ -159,19 +161,26 @@
       aksi = `<button class="btn btn-ghost btn-sm" disabled>Dibuka ${App.fmtTgl(t.mulai)}</button>`;
     } else if (now > tutup) {
       status = st("st-closed", "lock", "Ditutup");
+    } else if (t.status_akses === "kedaluwarsa") {
+      status = st("st-closed", "clock", "Akses kedaluwarsa");
+    } else if (t.status_akses === "dicabut") {
+      status = st("st-closed", "lock", "Akses dicabut");
+    } else if (!t.punya_akses && t.mode_akses === "berbayar") {
+      status = st("st-lock", "lock", "Berbayar");
     } else if (!t.punya_akses) {
       status = st("st-lock", "lock", "Perlu voucher");
-      aksi = `<button class="btn btn-ghost btn-sm" onclick="document.getElementById('vKode').focus()">Masukkan voucher</button>`;
+      aksi = `<button class="btn btn-ghost btn-sm" onclick="document.getElementById('vKode').focus()">Gunakan voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
       aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai kerjakan</button>`;
     }
-    const rank = t.pengumuman ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
+    const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
+    const periode = jadwal ? `${App.fmtTgl(t.mulai)} – ${App.fmtTgl(t.selesai)}` : (t.akses_berakhir ? "Akses aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Kapan saja");
     return `<article class="card card-hover to-item">
       <div class="row" style="justify-content:space-between">${App.badgeJenis(t.jenis)}${status}</div>
       <h3 style="margin:0">${App.esc(t.judul)}</h3>
       ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
-      <div class="to-meta"><span>${I("cal")}${App.fmtTgl(t.mulai)} – ${App.fmtTgl(t.selesai)}</span><span>${I("clock")}${t.durasi_menit} menit</span><span>${I("list")}${t.jumlah_soal} soal</span>${t.pengumuman ? `<span>${I("trophy")}Ranking ${App.fmtTgl(t.pengumuman)}</span>` : ""}</div>
+      <div class="to-meta"><span>${I("cal")}${periode}</span><span>${I("clock")}${t.durasi_menit} menit</span><span>${I("list")}${t.jumlah_soal} soal</span>${t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<span>${I("trophy")}Ranking ${App.fmtTgl(t.pengumuman)}</span>` : ""}</div>
       ${t.attempt_selesai ? skorMini(t) : ""}
       <div class="row">${aksi}${rank}</div></article>`;
   }
@@ -193,7 +202,7 @@
       <div class="row" style="justify-content:space-between"><div><b>Lanjutkan: ${App.esc(t.judul)}</b><div class="small muted">Waktu berakhir ${App.fmtTgl(t.attempt_batas)}</div></div>
       <a class="btn btn-amber" href="ujian.html?a=${t.attempt_id}">Lanjutkan ujian</a></div></div>`).join("");
     const selesai = semua.filter((t) => t.attempt_selesai).sort((a, b) => new Date(b.attempt_selesai) - new Date(a.attempt_selesai));
-    const dibuka = semua.filter((t) => !t.attempt_id && t.punya_akses && new Date(t.mulai) <= new Date() && new Date(t.selesai) > new Date());
+    const dibuka = semua.filter((t) => !t.attempt_id && t.punya_akses && (t.pakai_jadwal === false || (new Date(t.mulai) <= new Date() && new Date(t.selesai) > new Date())));
     const skor = selesai.map((t) => Number(t.total) || 0);
     const rata = skor.length ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length) : null;
     const maks = skor.length ? Math.max(...skor) : null;
@@ -204,9 +213,9 @@
     document.querySelectorAll('#quick a[href^="dashboard.html"]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const j = new URL(a.href).searchParams.get("jenis"); filter = j; document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === j)); render(); $("tryout").scrollIntoView({ behavior: "smooth" }); }));
     const rek = [];
     if (dibuka[0]) rek.push([ "play", "Kerjakan " + App.esc(dibuka[0].judul), "Paket ini sudah terbuka untukmu dan belum pernah dikerjakan." ]);
-    const perluVoc = semua.filter((t) => !t.attempt_id && !t.punya_akses && new Date(t.selesai) > new Date());
+    const perluVoc = semua.filter((t) => !t.attempt_id && !t.punya_akses && t.mode_akses === "voucher" && t.status_akses === "terkunci" && (t.pakai_jadwal === false || new Date(t.selesai) > new Date()));
     if (perluVoc[0]) rek.push([ "ticket", "Buka akses " + App.esc(perluVoc[0].judul), "Masukkan kode voucher untuk membuka paket ini." ]);
-    const rankBuka = selesai.find((t) => t.pengumuman && new Date(t.pengumuman) <= new Date());
+    const rankBuka = selesai.find((t) => t.ranking_dibuka);
     if (rankBuka) rek.push([ "trophy", "Lihat posisimu di " + App.esc(rankBuka.judul), "Ranking sudah dibuka." ]);
     $("cardRek").classList.toggle("hidden", !rek.length);
     $("rek").innerHTML = rek.map((r) => `<div class="rec"><div class="ri">${I(r[0])}</div><div><b>${r[1]}</b><div class="small muted">${r[2]}</div></div></div>`).join("");
@@ -227,7 +236,7 @@
     pilihan = t;
     $("mJudul").textContent = t.judul;
     $("mIsi").innerHTML = (t.instruksi ? App.esc(t.instruksi) + "\n\n" : "") +
-      `• Jumlah soal: <b>${t.jumlah_soal}</b>\n• Waktu: <b>${t.durasi_menit} menit</b>, langsung berjalan setelah klik Mulai dan tidak bisa dijeda.\n• Jawaban tersimpan otomatis. Jika koneksi putus, buka lagi untuk melanjutkan selama waktu masih ada.\n• Setiap paket hanya bisa dikerjakan satu kali.\n• Pembahasan dibuka ${t.pembahasan === "langsung" ? "langsung setelah selesai" : "setelah periode tryout ditutup"}.`;
+      `• Jumlah soal: <b>${t.jumlah_soal}</b>\n• Waktu: <b>${t.durasi_menit} menit</b>, langsung berjalan setelah klik Mulai dan tidak bisa dijeda.\n• Jawaban tersimpan otomatis. Jika koneksi putus, buka lagi untuk melanjutkan selama waktu masih ada.\n• Setiap paket hanya bisa dikerjakan satu kali.\n• Jangan pindah tab atau aplikasi selama ujian. Setiap perpindahan dicatat dan dapat dilihat admin.\n• Pembahasan dibuka ${t.pembahasan === "langsung" ? "langsung setelah selesai" : "setelah periode tryout ditutup"}.`;
     $("modal").classList.remove("hidden");
   }
   $("mBatal").onclick = () => $("modal").classList.add("hidden");

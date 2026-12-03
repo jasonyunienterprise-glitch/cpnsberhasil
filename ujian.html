@@ -18,7 +18,7 @@
   <div class="wrap">
     <div style="min-width:0">
       <div id="judul" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Memuat…</div>
-      <div class="savestat" id="saveStat">&nbsp;</div>
+      <div class="savestat"><span id="saveStat">&nbsp;</span> <span class="tab-warn hidden" id="tabInfo"></span></div>
     </div>
     <div class="timer" id="timer">--:--</div>
   </div>
@@ -64,6 +64,15 @@
       <button class="btn btn-ghost" id="mBatal">Kembali</button>
       <button class="btn btn-danger" id="mYa">Ya, selesai</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg hidden" id="modalTab" role="alertdialog" aria-modal="true" aria-labelledby="tabJudul" aria-describedby="tabIsi">
+  <div class="modal">
+    <h2 id="tabJudul">Anda meninggalkan halaman ujian</h2>
+    <p id="tabIsi"></p>
+    <p class="small muted">Setiap perpindahan tab atau aplikasi dicatat dan dapat dilihat admin. Tetap di halaman ini sampai ujian selesai.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tabOk">Kembali ke soal</button></div>
   </div>
 </div>
 
@@ -162,7 +171,7 @@
   $("btnPrev").onclick = () => go(cur - 1);
   $("btnNext").onclick = () => (cur === soal.length - 1 ? bukaModal() : go(cur + 1));
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input:not([type=checkbox]),textarea,select") || !$("modal").classList.contains("hidden")) return;
+    if (e.target.matches("input:not([type=checkbox]),textarea,select") || !$("modal").classList.contains("hidden") || !$("modalTab").classList.contains("hidden")) return;
     const k = e.key.toUpperCase();
     const idx = HURUF.indexOf(k), urut = opsiUrut(soal[cur]);
     if (k.length === 1 && idx > -1 && urut[idx]) pilih(urut[idx]);
@@ -250,6 +259,28 @@
     stat("Gagal mengirim. Periksa koneksi lalu muat ulang halaman.");
     App.toast("Koneksi bermasalah. Jawaban yang sudah tersimpan aman. Muat ulang halaman.", 8000);
   }
+
+  // ---------- deteksi pindah tab ----------
+  let pindah = (data.attempt && data.attempt.jumlah_pindah_tab) || 0, keluarSejak = null;
+  function infoTab() {
+    $("tabInfo").textContent = "Pindah tab: " + pindah + "×";
+    $("tabInfo").classList.toggle("hidden", pindah === 0);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (berakhir) return;
+    if (document.hidden) {
+      keluarSejak = Date.now(); pindah++; infoTab();
+      App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "keluar" })
+        .then((r) => { if (r && typeof r.jumlah === "number") { pindah = r.jumlah; infoTab(); } }).catch(() => {});
+    } else if (keluarSejak) {
+      const detik = Math.round((Date.now() - keluarSejak) / 1000); keluarSejak = null;
+      App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "kembali", p_durasi: detik }).catch(() => {});
+      $("tabIsi").innerHTML = `Terdeteksi meninggalkan halaman ujian selama <b>${detik} detik</b>. Total: <b>${pindah} kali</b>.`;
+      $("modalTab").classList.remove("hidden"); $("tabOk").focus();
+    }
+  });
+  $("tabOk").onclick = () => $("modalTab").classList.add("hidden");
+  infoTab();
 
   buildNav(); render();
   if (Object.keys(pending).length || raguDirty) kirim(); else stat("✓ Tersimpan");

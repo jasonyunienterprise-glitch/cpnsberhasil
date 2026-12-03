@@ -36,19 +36,27 @@
         <form id="fTo">
           <input type="hidden" id="toId">
           <div class="grid grid-2">
-            <div><label>Jenis *</label><select id="toJenis"><option value="SKD">SKD</option><option value="SKB">SKB</option><option value="MINI">Mini Test (5–15 soal)</option></select></div>
+            <div class="grid grid-2" style="gap:12px">
+              <div><label>Program *</label><select id="toProgram"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
+              <div><label>Tipe *</label><select id="toTipe"><option value="FULL">Full TO</option><option value="MINI">Mini TO (5–15 soal)</option></select></div>
+            </div>
             <div><label>Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1"></div>
           </div>
           <label>Deskripsi singkat</label><input id="toDesk" placeholder="Opsional, tampil di kartu tryout">
           <label>Instruksi (tampil sebelum peserta mulai)</label><textarea id="toInstruksi" style="min-height:80px;font-family:inherit;font-size:14px" placeholder="Opsional"></textarea>
           <div class="grid grid-3">
-            <div><label>Dibuka (WIB) *</label><input type="datetime-local" id="toMulai" required></div>
-            <div><label>Ditutup (WIB) *</label><input type="datetime-local" id="toSelesai" required></div>
-            <div><label>Ranking dibuka (WIB)</label><input type="datetime-local" id="toUmum"></div>
+            <div><label>Akses</label><select id="toAkses"><option value="voucher">Wajib kode voucher</option><option value="gratis">Gratis terbuka (semua yang login)</option><option value="berbayar">Berbayar (lewat pembelian)</option></select></div>
+            <div><label>Jadwal</label><select id="toJadwal"><option value="true">Pakai jadwal buka–tutup</option><option value="false">Tanpa jadwal (kapan saja)</option></select></div>
+            <div><label>Ranking dibuka</label><select id="toModeRank"><option value="setelah_tutup">Setelah TO ditutup</option><option value="langsung">Langsung setelah selesai</option><option value="tanggal">Pada tanggal tertentu</option></select></div>
           </div>
           <div class="grid grid-3">
+            <div class="jdw"><label>Dibuka (WIB) *</label><input type="datetime-local" id="toMulai"></div>
+            <div class="jdw"><label>Ditutup (WIB) *</label><input type="datetime-local" id="toSelesai"></div>
+            <div id="boxUmum"><label>Tanggal ranking dibuka (WIB)</label><input type="datetime-local" id="toUmum"></div>
+          </div>
+          <p class="small muted hidden" id="toInfoAkses" style="margin:6px 0 0"></p>
+          <div class="grid grid-3">
             <div><label>Durasi (menit)</label><input type="number" id="toDurasi" value="100" min="1" max="600"></div>
-            <div><label>Akses</label><select id="toVoucher"><option value="false">Gratis untuk semua yang login</option><option value="true">Wajib kode voucher</option></select></div>
             <div><label>Tampilkan ke peserta?</label><select id="toAktif"><option value="true">Ya</option><option value="false">Tidak (disembunyikan)</option></select></div>
           </div>
           <h3 style="margin-top:20px">Aturan penilaian</h3>
@@ -63,7 +71,7 @@
           <div class="grid grid-2">
             <div><label class="check"><input type="checkbox" id="toAcakSoal"> Acak urutan soal (dalam tiap kategori)</label>
                  <label class="check"><input type="checkbox" id="toAcakOpsi"> Acak urutan opsi jawaban</label></div>
-            <div><label>Pembahasan dibuka</label><select id="toPemb"><option value="setelah_tutup">Setelah periode tryout ditutup</option><option value="langsung">Langsung setelah peserta selesai</option></select></div>
+            <div><label>Pembahasan dibuka</label><select id="toPemb"><option value="langsung">Langsung setelah peserta selesai</option><option value="setelah_tutup">Setelah periode tryout ditutup</option></select></div>
           </div>
           <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Simpan</button><button class="btn btn-ghost" type="button" id="toReset">Kosongkan form</button></div>
         </form>
@@ -123,7 +131,7 @@
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta <span class="muted small" id="pJudul"></span></h2>
           <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh CSV</button></div></div>
-        <p class="small muted">Tombol <b>Hapus</b> menghapus hasil (mis. hasil uji coba) dan peserta itu bisa mengerjakan ulang. Setiap penghapusan tercatat di Log Audit.</p>
+        <p class="small muted">Tombol <b>Reset</b> mengarsipkan hasil (tidak dihapus, tidak masuk ranking) lalu peserta bisa mengerjakan sekali lagi. <b>+ Waktu</b> untuk gangguan teknis. Kolom <b>Pindah tab</b> bisa diklik untuk melihat rinciannya. Semua tercatat di Log Audit.</p>
         <div id="pList" class="tbl-wrap" style="margin-top:8px"></div>
       </div>
     </section>
@@ -135,15 +143,35 @@
         <p class="small muted">Menampilkan 200 pengguna terbaru. Perubahan status admin tercatat di Log Audit.</p>
         <div id="uList" class="tbl-wrap"></div>
       </div>
+      <div class="card hidden" id="aksBox">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="aksJudul">Akses peserta</h2><button class="btn btn-ghost btn-sm" id="aksTutup" type="button">Tutup</button></div>
+        <p class="small muted">Akses dari voucher, pembelian, atau pemberian admin. Mencabut akses tidak menghapus hasil TO yang sudah dikerjakan.</p>
+        <div id="aksList" class="tbl-wrap"></div>
+        <form id="fAks" class="grid grid-3" style="align-items:end;margin-top:12px">
+          <div><label>Beri akses ke TO</label><select id="aksTo"></select></div>
+          <div><label>Lama (hari)</label><input type="number" id="aksHari" min="1" max="3650" placeholder="Kosong = ikut masa aktif TO"></div>
+          <div><label>Alasan *</label><input id="aksAlasan" placeholder="mis. kompensasi gangguan"></div>
+          <div><button class="btn btn-primary" type="submit">Beri akses</button></div>
+        </form>
+      </div>
     </section>
 
     <!-- ============ AUDIT ============ -->
     <section id="tAudit" class="hidden">
-      <div class="card"><h2>Log audit</h2><p class="small muted">Catatan siapa melakukan apa: hapus hasil, import soal, ubah admin.</p><div id="aList" class="tbl-wrap"></div></div>
+      <div class="card"><h2>Log audit</h2><p class="small muted">Catatan siapa melakukan apa: reset hasil, tambah waktu, akses, pembayaran, import soal, ubah admin.</p><div id="aList" class="tbl-wrap"></div></div>
     </section>
     </div>
   </div>
 </div></main>
+
+<div class="modal-bg hidden" id="modalKej" role="dialog" aria-modal="true" aria-labelledby="kejJudul">
+  <div class="modal">
+    <h2 id="kejJudul">Riwayat pindah tab</h2>
+    <p class="small muted">Dicatat saat peserta meninggalkan halaman ujian (pindah tab, aplikasi, atau layar terkunci). Notifikasi HP juga bisa terhitung, jadi nilai bersama konteks.</p>
+    <div id="kejIsi" class="tbl-wrap" style="max-height:50vh;overflow:auto"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="kejOk" type="button">Tutup</button></div>
+  </div>
+</div>
 
 <script>
 (async () => {
@@ -182,13 +210,13 @@
     return ok ? (Object.keys(o).length ? o : null) : undefined;
   }
   async function muatTo() {
-    const { data, error } = await sb.from("tryouts").select("*").order("mulai", { ascending: false });
+    const { data, error } = await sb.from("tryouts").select("*").order("created_at", { ascending: false });
     if (error) return App.toast(App.pesanError(error));
     tryouts = data;
     $("toList").innerHTML = data.length ? `<table><thead><tr><th>Paket</th><th>Periode</th><th>Akses</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
       <td>${App.badgeJenis(t.jenis)} <b>${esc(t.judul)}</b>${t.aktif ? "" : ' <span class="badge b-bad">disembunyikan</span>'}</td>
-      <td class="small">${App.fmtTgl(t.mulai)}<br>s.d. ${App.fmtTgl(t.selesai)}${t.pengumuman ? "<br>Ranking: " + App.fmtTgl(t.pengumuman) : ""}</td>
-      <td>${t.perlu_voucher ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
+      <td class="small">${t.pakai_jadwal === false ? "Tanpa jadwal" : App.fmtTgl(t.mulai) + "<br>s.d. " + App.fmtTgl(t.selesai)}<br>Ranking: ${t.mode_ranking === "langsung" ? "langsung" : t.mode_ranking === "tanggal" ? (t.pengumuman ? App.fmtTgl(t.pengumuman) : "belum diatur") : "setelah ditutup"}</td>
+      <td>${t.mode_akses === "berbayar" ? '<span class="badge b-info">Berbayar</span>' : t.mode_akses === "voucher" ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
       <td><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket.</div>';
     $("toList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => isiFormTo(tryouts.find((t) => t.id === b.dataset.edit))));
     document.querySelectorAll(".pilihTo").forEach((sel) => {
@@ -200,7 +228,11 @@
   function isiFormTo(t) {
     $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket tryout";
     $("toId").value = t ? t.id : "";
-    $("toJenis").value = t ? t.jenis : "SKD";
+    $("toProgram").value = t ? (t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) : "SKD";
+    $("toTipe").value = t ? (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) : "FULL";
+    $("toAkses").value = t ? (t.mode_akses || (t.perlu_voucher ? "voucher" : "gratis")) : "voucher";
+    $("toJadwal").value = t ? String(t.pakai_jadwal !== false) : "true";
+    $("toModeRank").value = t ? (t.mode_ranking || "tanggal") : "setelah_tutup";
     $("toJudul").value = t ? t.judul : "";
     $("toDesk").value = (t && t.deskripsi) || "";
     $("toInstruksi").value = (t && t.instruksi) || "";
@@ -208,7 +240,6 @@
     $("toSelesai").value = t ? keLokal(t.selesai) : "";
     $("toUmum").value = t ? keLokal(t.pengumuman) : "";
     $("toDurasi").value = t ? t.durasi_menit : 100;
-    $("toVoucher").value = t ? String(t.perlu_voucher) : "false";
     $("toAktif").value = t ? String(t.aktif) : "true";
     $("toBenar").value = t ? t.nilai_benar : 5;
     $("toSalah").value = t ? t.nilai_salah : 0;
@@ -216,29 +247,49 @@
     $("toPg").value = t ? pgKeTeks(t.pg_rinci) : "TWK=65, TIU=80, TKP=166";
     $("toAcakSoal").checked = !!(t && t.acak_soal);
     $("toAcakOpsi").checked = !!(t && t.acak_opsi);
-    $("toPemb").value = t ? t.pembahasan : "setelah_tutup";
+    $("toPemb").value = t ? t.pembahasan : "langsung";
+    aturFormTo();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  $("toJenis").onchange = () => {
+  function aturFormTo() {
+    const jadwal = $("toJadwal").value === "true", akses = $("toAkses").value;
+    document.querySelectorAll(".jdw").forEach((el) => el.classList.toggle("hidden", !jadwal));
+    $("toMulai").required = $("toSelesai").required = jadwal;
+    $("boxUmum").classList.toggle("hidden", $("toModeRank").value !== "tanggal");
+    const info = akses === "berbayar" ? "Peserta membuka TO ini dengan membeli produk. Atur harga & masa aktif di produk." :
+      akses === "voucher" ? "Akses lewat voucher berlaku selama masa aktif TO." : "";
+    $("toInfoAkses").textContent = info; $("toInfoAkses").classList.toggle("hidden", !info);
+    if ($("toModeRank").value === "setelah_tutup" && !jadwal) $("toInfoAkses").textContent += (info ? " " : "") + "Ranking “setelah ditutup” butuh jadwal; tanpa jadwal ranking tidak akan terbuka.", $("toInfoAkses").classList.remove("hidden");
+  }
+  ["toJadwal", "toAkses", "toModeRank"].forEach((id) => ($(id).onchange = aturFormTo));
+  const isiDefault = () => {
     if ($("toId").value) return;
-    $("toPg").value = $("toJenis").value === "SKD" ? "TWK=65, TIU=80, TKP=166" : "";
-    $("toDurasi").value = $("toJenis").value === "SKD" ? 100 : 90;
+    const skd = $("toProgram").value === "SKD" && $("toTipe").value === "FULL";
+    $("toPg").value = skd ? "TWK=65, TIU=80, TKP=166" : "";
+    $("toDurasi").value = $("toTipe").value === "MINI" ? 15 : skd ? 100 : 90;
+    if ($("toTipe").value === "MINI" && $("toAkses").value === "voucher") { $("toAkses").value = "gratis"; aturFormTo(); }
   };
+  $("toProgram").onchange = isiDefault; $("toTipe").onchange = isiDefault;
   $("toReset").onclick = () => isiFormTo(null);
   $("fTo").onsubmit = async (e) => {
     e.preventDefault();
     const pg = teksKePg($("toPg").value);
     if (pg === undefined) return App.toast("Format nilai minimal salah. Contoh: TWK=65, TIU=80, TKP=166");
+    const program = $("toProgram").value, tipe = $("toTipe").value, akses = $("toAkses").value, jadwal = $("toJadwal").value === "true";
+    if (tipe === "MINI" && akses === "voucher") return App.toast("Mini TO tidak memakai voucher. Pilih gratis atau berbayar.");
+    if ($("toModeRank").value === "tanggal" && !$("toUmum").value) return App.toast("Isi tanggal ranking dibuka");
     const row = {
-      jenis: $("toJenis").value, judul: $("toJudul").value.trim(), deskripsi: $("toDesk").value.trim() || null,
+      program, tipe, jenis: tipe === "MINI" ? "MINI" : program, mode_akses: akses, perlu_voucher: akses === "voucher",
+      pakai_jadwal: jadwal, mode_ranking: $("toModeRank").value, judul: $("toJudul").value.trim(), deskripsi: $("toDesk").value.trim() || null,
       instruksi: $("toInstruksi").value.trim() || null,
-      mulai: keISO($("toMulai").value), selesai: keISO($("toSelesai").value), pengumuman: keISO($("toUmum").value),
-      durasi_menit: +$("toDurasi").value || 100, perlu_voucher: $("toVoucher").value === "true", aktif: $("toAktif").value === "true",
+      mulai: jadwal ? keISO($("toMulai").value) : null, selesai: jadwal ? keISO($("toSelesai").value) : null,
+      pengumuman: $("toModeRank").value === "tanggal" ? keISO($("toUmum").value) : null,
+      durasi_menit: +$("toDurasi").value || 100, aktif: $("toAktif").value === "true",
       nilai_benar: +$("toBenar").value || 0, nilai_salah: +$("toSalah").value || 0,
       pg_total: $("toPgTotal").value === "" ? null : +$("toPgTotal").value, pg_rinci: pg,
       acak_soal: $("toAcakSoal").checked, acak_opsi: $("toAcakOpsi").checked, pembahasan: $("toPemb").value,
     };
-    if (new Date(row.selesai) <= new Date(row.mulai)) return App.toast("Waktu ditutup harus setelah waktu dibuka");
+    if (jadwal && new Date(row.selesai) <= new Date(row.mulai)) return App.toast("Waktu ditutup harus setelah waktu dibuka");
     const id = $("toId").value;
     const { error } = id ? await sb.from("tryouts").update(row).eq("id", id) : await sb.from("tryouts").insert(row);
     if (error) return App.toast(App.pesanError(error));
@@ -348,12 +399,22 @@
     if (error) return App.toast(App.pesanError(error));
     vouchers = data;
     const t = tryouts.find((x) => x.id === id);
-    $("vList").innerHTML = (t && !t.perlu_voucher ? '<div class="alert alert-warn" style="margin:10px">Paket ini <b>gratis untuk semua</b>, jadi voucher tidak diperlukan. Ubah aksesnya di tab Paket Tryout jika ingin wajib voucher.</div>' : "") +
-      (data.length ? `<table><thead><tr><th>Kode</th><th class="num">Terpakai</th><th>Berlaku s.d.</th><th>Catatan</th><th></th></tr></thead><tbody>${data.map((v) => `<tr>
+    const mode = t && (t.mode_akses || (t.perlu_voucher ? "voucher" : "gratis"));
+    $("vList").innerHTML = (t && mode !== "voucher" ? `<div class="alert alert-warn" style="margin:10px">Paket ini <b>${mode === "berbayar" ? "berbayar" : "gratis untuk semua"}</b>, jadi voucher tidak dipakai. Ubah aksesnya di tab Paket Tryout jika ingin wajib voucher.</div>` : "") +
+      (data.length ? `<table><thead><tr><th>Kode</th><th class="num">Terpakai</th><th>Berlaku s.d.</th><th>Catatan</th><th>Status</th><th></th></tr></thead><tbody>${data.map((v) => `<tr>
       <td><b>${esc(v.kode)}</b></td><td class="num">${v.terpakai} / ${v.kuota == null ? "∞" : v.kuota}</td><td class="small">${v.berlaku_sampai ? App.fmtTgl(v.berlaku_sampai) : "-"}</td>
-      <td class="small">${esc(v.catatan || "")}</td><td><button class="btn btn-ghost btn-sm" data-hapus="${esc(v.kode)}">Hapus</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada voucher.</div>');
+      <td class="small">${esc(v.catatan || "")}</td>
+      <td>${v.aktif === false ? '<span class="badge b-bad">Nonaktif</span>' : '<span class="badge b-ok">Aktif</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-aktif="${esc(v.kode)}" data-v="${v.aktif === false}">${v.aktif === false ? "Aktifkan" : "Nonaktifkan"}</button>
+      ${v.terpakai > 0 ? "" : `<button class="btn btn-ghost btn-sm" data-hapus="${esc(v.kode)}">Hapus</button>`}</td></tr>`).join("")}</tbody></table>
+      <p class="small muted" style="margin:8px 10px">Voucher yang sudah dipakai tidak bisa dihapus (riwayat tetap tersimpan); nonaktifkan saja agar tidak bisa dipakai lagi.</p>` : '<div class="loading">Belum ada voucher.</div>');
+    $("vList").querySelectorAll("[data-aktif]").forEach((b) => (b.onclick = async () => {
+      const { error } = await sb.from("vouchers").update({ aktif: b.dataset.v === "true" }).eq("kode", b.dataset.aktif);
+      if (error) return App.toast(App.pesanError(error));
+      muatVoucher();
+    }));
     $("vList").querySelectorAll("[data-hapus]").forEach((b) => (b.onclick = async () => {
-      if (!confirm("Hapus voucher " + b.dataset.hapus + "? Peserta yang sudah memakainya tetap punya akses.")) return;
+      if (!confirm("Hapus voucher " + b.dataset.hapus + "? Voucher ini belum pernah dipakai.")) return;
       const { error } = await sb.from("vouchers").delete().eq("kode", b.dataset.hapus);
       if (error) return App.toast(App.pesanError(error));
       muatVoucher();
@@ -372,24 +433,49 @@
     if (error) return App.toast(/duplicate/i.test(error.message) ? "Kode sudah dipakai, coba kode lain" : App.pesanError(error));
     App.toast(rows.length + " voucher dibuat"); $("vKodeBaru").value = ""; muatVoucher();
   };
-  $("btnVcsv").onclick = () => unduh("voucher.csv", [["kode", "terpakai", "kuota", "berlaku_sampai", "catatan"], ...vouchers.map((v) => [v.kode, v.terpakai, v.kuota, v.berlaku_sampai, v.catatan])]);
+  $("btnVcsv").onclick = () => unduh("voucher.csv", [["kode", "terpakai", "kuota", "berlaku_sampai", "catatan", "aktif"], ...vouchers.map((v) => [v.kode, v.terpakai, v.kuota, v.berlaku_sampai, v.catatan, v.aktif === false ? "tidak" : "ya"])]);
 
   // ================= PESERTA =================
   let peserta = [];
   function renderPeserta() {
     const q = $("pCari").value.trim().toLowerCase();
     const list = peserta.filter((p) => !q || (p.nama || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q));
-    $("pList").innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Nama</th><th>Email / WA</th><th>Skor</th><th class="num">Total</th><th></th></tr></thead><tbody>${list.map((p, i) => `<tr>
-      <td>${i + 1}</td><td>${esc(p.nama || "-")}${p.nama_samaran ? `<div class="small muted">${esc(p.nama_samaran)}</div>` : ""}${p.selesai ? "" : ' <span class="badge b-warn">mengerjakan</span>'}</td>
+    let no = 0;
+    $("pList").innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Nama</th><th>Email / WA</th><th>Skor</th><th class="num">Total</th><th class="num">Pindah tab</th><th></th></tr></thead><tbody>${list.map((p) => {
+      const arsip = p.status === "diarsipkan", jalan = p.status === "berjalan" || (!p.status && !p.selesai);
+      const tab = p.jumlah_pindah_tab || 0;
+      return `<tr${arsip ? ' style="opacity:.55"' : ""}>
+      <td>${arsip ? "–" : ++no}</td><td>${esc(p.nama || "-")}${p.nama_samaran ? `<div class="small muted">${esc(p.nama_samaran)}</div>` : ""}${jalan ? ' <span class="badge b-warn">mengerjakan</span>' : ""}${arsip ? ` <span class="badge b-bad" title="${esc(p.alasan_arsip || "")}">di-reset</span>` : ""}${p.perpanjangan_menit ? ` <span class="badge b-info">+${p.perpanjangan_menit} mnt</span>` : ""}</td>
       <td class="small">${esc(p.email || "")}<br>${esc(p.no_wa || "")}</td><td class="small">${esc(rinciTxt(p.skor_rinci))}</td>
       <td class="num"><b>${p.total ?? "-"}</b></td>
-      <td><button class="btn btn-ghost btn-sm" data-hapus="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}">Hapus</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada peserta.</div>';
+      <td class="num">${tab ? `<button class="btn btn-ghost btn-sm" data-tab="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}" style="white-space:nowrap;${tab >= 3 ? "color:#B42318;border-color:#F3B5AE" : ""}" title="Total di luar halaman ujian">${tab}× · ${(p.detik_di_luar || 0) < 60 ? (p.detik_di_luar || 0) + " dtk" : Math.round(p.detik_di_luar / 60) + " mnt"}</button>` : '<span class="small muted">0</span>'}</td>
+      <td style="white-space:nowrap">${jalan ? `<button class="btn btn-ghost btn-sm" data-tambah="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}">+ Waktu</button> ` : ""}${arsip ? "" : `<button class="btn btn-ghost btn-sm" data-hapus="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}">Reset</button>`}</td></tr>`;
+    }).join("")}</tbody></table>` : '<div class="loading">Belum ada peserta.</div>';
     $("pList").querySelectorAll("[data-hapus]").forEach((b) => (b.onclick = async () => {
-      const alasan = prompt(`Hapus hasil "${b.dataset.nama}"? Peserta ini bisa mengerjakan ulang.\n\nTulis alasannya (wajib), mis. "uji coba admin":`);
+      const alasan = prompt(`Reset hasil "${b.dataset.nama}"? Hasil lama diarsipkan (tidak dihapus, tidak masuk ranking) dan peserta bisa mengerjakan sekali lagi.\n\nTulis alasannya (wajib), mis. "gangguan teknis":`);
       if (alasan === null) return;
       if (!alasan.trim()) return App.toast("Alasan wajib diisi");
-      try { await App.rpc("admin_hapus_hasil", { p_attempt: b.dataset.hapus, p_alasan: alasan.trim() }); App.toast("Hasil dihapus"); muatPeserta(); }
+      try { await App.rpc("admin_reset_attempt", { p_attempt: b.dataset.hapus, p_alasan: alasan.trim() }); App.toast("Hasil di-reset dan diarsipkan"); muatPeserta(); }
       catch (e) { App.toast(App.pesanError(e)); }
+    }));
+    $("pList").querySelectorAll("[data-tambah]").forEach((b) => (b.onclick = async () => {
+      const menit = prompt(`Tambah waktu untuk "${b.dataset.nama}" (menit, 1–180):`, "10");
+      if (menit === null) return;
+      const alasan = prompt("Alasan penambahan waktu (wajib), mis. \"listrik padam\":");
+      if (alasan === null) return;
+      if (!alasan.trim()) return App.toast("Alasan wajib diisi");
+      try { await App.rpc("admin_perpanjang_waktu", { p_attempt: b.dataset.tambah, p_menit: Math.round(+menit), p_alasan: alasan.trim() }); App.toast("Waktu ditambah " + Math.round(+menit) + " menit"); muatPeserta(); }
+      catch (e) { App.toast(App.pesanError(e)); }
+    }));
+    $("pList").querySelectorAll("[data-tab]").forEach((b) => (b.onclick = async () => {
+      try {
+        const ev = await App.rpc("admin_kejadian", { p_attempt: b.dataset.tab });
+        const jam = (w) => new Date(w).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $("kejJudul").textContent = "Riwayat pindah tab · " + b.dataset.nama;
+        $("kejIsi").innerHTML = ev.length ? `<table><thead><tr><th>Waktu</th><th>Kejadian</th><th class="num">Lama di luar</th></tr></thead><tbody>${ev.map((k) =>
+          `<tr><td class="small">${jam(k.waktu)}</td><td>${k.jenis === "keluar" ? "Meninggalkan halaman ujian" : "Kembali ke ujian"}</td><td class="num">${k.durasi_detik != null ? k.durasi_detik + " dtk" : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="loading">Tidak ada catatan.</div>';
+        $("modalKej").classList.remove("hidden");
+      } catch (e) { App.toast(App.pesanError(e)); }
     }));
   }
   let tokenPeserta = 0;
@@ -402,7 +488,8 @@
       const r = await App.rpc("admin_peserta", { p_tryout: id });
       if (token !== tokenPeserta || id !== $("pTo").value) return;
       peserta = r.daftar;
-      $("pStat").innerHTML = [["AKUN TERDAFTAR", r.pengguna], ["MULAI", r.mulai], ["SELESAI", r.selesai], ["MEMENUHI NILAI MIN.", r.lulus]]
+      const curiga = peserta.filter((p) => p.status !== "diarsipkan" && (p.jumlah_pindah_tab || 0) >= 3).length;
+      $("pStat").innerHTML = [["Akun terdaftar", r.pengguna], ["Mulai", r.mulai], ["Selesai", r.selesai], ["Memenuhi nilai min.", r.lulus], ["Pindah tab ≥3×", curiga]]
         .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
       const tt = tryouts.find((x) => x.id === id); $("pJudul").textContent = tt ? "— " + App.jenisLabel(tt.jenis) + " · " + tt.judul : "";
       renderPeserta();
@@ -411,8 +498,10 @@
   $("pTo").onchange = muatPeserta; $("btnPmuat").onclick = muatPeserta; $("pCari").oninput = renderPeserta;
   $("btnPcsv").onclick = () => {
     const kat = App.urutSubtes([...new Set(peserta.flatMap((p) => Object.keys(p.skor_rinci || {})))]);
-    unduh("hasil-peserta.csv", [["peringkat", "nama", "nama_samaran", "email", "no_wa", "provinsi", "instansi", ...kat, "total", "benar", "salah", "kosong", "memenuhi_nilai_min"],
-      ...peserta.map((p, i) => [i + 1, p.nama, p.nama_samaran, p.email, p.no_wa, p.provinsi, p.instansi, ...kat.map((k) => (p.skor_rinci || {})[k]), p.total, p.benar, p.salah, p.kosong, p.lulus == null ? "" : p.lulus ? "ya" : "tidak"])]);
+    let no = 0;
+    unduh("hasil-peserta.csv", [["peringkat", "nama", "nama_samaran", "email", "no_wa", "provinsi", "instansi", ...kat, "total", "benar", "salah", "kosong", "memenuhi_nilai_min", "status", "pindah_tab", "detik_di_luar", "tambahan_menit", "alasan_reset"],
+      ...peserta.map((p) => [p.status === "diarsipkan" ? "" : ++no, p.nama, p.nama_samaran, p.email, p.no_wa, p.provinsi, p.instansi, ...kat.map((k) => (p.skor_rinci || {})[k]), p.total, p.benar, p.salah, p.kosong, p.lulus == null ? "" : p.lulus ? "ya" : "tidak",
+        p.status || "", p.jumlah_pindah_tab || 0, p.detik_di_luar || 0, p.perpanjangan_menit || 0, p.alasan_arsip || ""])]);
   };
 
   // ================= PENGGUNA =================
@@ -421,8 +510,9 @@
     try {
       const list = await App.rpc("admin_pengguna", { p_cari: $("uCari").value.trim() || null });
       $("uList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>Email</th><th class="num">Tryout</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
-        <td>${esc(u.nama || "-")}</td><td class="small">${esc(u.email || "")}</td><td class="num">${u.jumlah_to}</td><td class="small">${App.fmtTgl(u.created_at)}</td>
+        <td>${esc(u.nama || "-")}</td><td class="small">${esc(u.email || "")}</td><td class="num">${u.jumlah_to} <button class="btn btn-ghost btn-sm" data-aks="${u.id}" data-nama="${esc(u.nama || u.email || "")}">Akses</button></td><td class="small">${App.fmtTgl(u.created_at)}</td>
         <td>${u.is_admin ? '<span class="badge b-info">Admin</span>' : '<span class="small muted">Peserta</span>'} ${u.id === s.user.id ? "" : `<button class="btn btn-ghost btn-sm" data-u="${u.id}" data-a="${!u.is_admin}">${u.is_admin ? "Cabut admin" : "Jadikan admin"}</button>`}</td></tr>`).join("")}</tbody></table>` : '<div class="loading">Tidak ada pengguna.</div>';
+      $("uList").querySelectorAll("[data-aks]").forEach((b) => (b.onclick = () => bukaAkses(b.dataset.aks, b.dataset.nama)));
       $("uList").querySelectorAll("[data-u]").forEach((b) => (b.onclick = async () => {
         const jadi = b.dataset.a === "true";
         const alasan = prompt((jadi ? "Jadikan admin? Admin bisa mengubah semua paket, soal, dan hasil." : "Cabut status admin?") + "\n\nTulis alasannya:");
@@ -432,16 +522,59 @@
       }));
     } catch (e) { $("uList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
   }
+  let aksUser = null;
+  const SUMBER = { pembelian: "Pembelian", voucher: "Voucher", admin: "Admin", lama: "Data lama" };
+  async function bukaAkses(id, nama) {
+    aksUser = id; $("aksBox").classList.remove("hidden"); $("aksJudul").textContent = "Akses · " + nama;
+    $("aksTo").innerHTML = tryouts.map((t) => `<option value="${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("");
+    $("aksList").innerHTML = '<div class="loading">Memuat…</div>';
+    try {
+      const list = await App.rpc("admin_akses_peserta", { p_user: id });
+      const now = new Date();
+      $("aksList").innerHTML = list.length ? `<table><thead><tr><th>Item</th><th>Sumber</th><th>Berlaku</th><th>Status</th><th></th></tr></thead><tbody>${list.map((e) => {
+        const habis = e.berakhir && new Date(e.berakhir) < now;
+        const st = e.status === "dicabut" ? `<span class="badge b-bad" title="${esc(e.alasan_cabut || "")}">Dicabut</span>` : habis ? '<span class="badge b-warn">Kedaluwarsa</span>' : '<span class="badge b-ok">Aktif</span>';
+        return `<tr><td>${esc(e.judul || "-")} <span class="small muted">${esc(e.program || "")}</span></td><td class="small">${esc(SUMBER[e.sumber] || e.sumber)}</td>
+          <td class="small">${e.berakhir ? "s.d. " + App.fmtTgl(e.berakhir) : "Ikut masa aktif TO"}</td><td>${st}</td>
+          <td>${e.status === "aktif" ? `<button class="btn btn-ghost btn-sm" data-cabut="${e.id}">Cabut</button>` : ""}</td></tr>`;
+      }).join("")}</tbody></table>` : '<div class="loading">Belum punya akses apa pun.</div>';
+      $("aksList").querySelectorAll("[data-cabut]").forEach((b) => (b.onclick = async () => {
+        const alasan = prompt("Cabut akses ini? Tulis alasannya (wajib):");
+        if (alasan === null) return;
+        if (!alasan.trim()) return App.toast("Alasan wajib diisi");
+        try { await App.rpc("admin_cabut_akses", { p_entitlement: b.dataset.cabut, p_alasan: alasan.trim() }); App.toast("Akses dicabut"); bukaAkses(aksUser, nama); }
+        catch (e) { App.toast(App.pesanError(e)); }
+      }));
+    } catch (e) { $("aksList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
+    $("aksBox").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("aksTutup").onclick = () => { aksUser = null; $("aksBox").classList.add("hidden"); };
+  $("fAks").onsubmit = async (e) => {
+    e.preventDefault();
+    if (!aksUser || !$("aksTo").value) return;
+    if (!$("aksAlasan").value.trim()) return App.toast("Alasan wajib diisi");
+    try {
+      await App.rpc("admin_beri_akses", { p_user: aksUser, p_tryout: $("aksTo").value, p_category: null,
+        p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : null, p_alasan: $("aksAlasan").value.trim() });
+      App.toast("Akses diberikan"); $("aksAlasan").value = ""; $("aksHari").value = "";
+      bukaAkses(aksUser, $("aksJudul").textContent.replace(/^Akses · /, ""));
+    } catch (e2) { App.toast(App.pesanError(e2)); }
+  };
+  $("kejOk").onclick = () => $("modalKej").classList.add("hidden");
+  $("modalKej").onclick = (e) => { if (e.target.id === "modalKej") $("modalKej").classList.add("hidden"); };
   $("uCari").oninput = () => { clearTimeout(tmrU); tmrU = setTimeout(muatUser, 400); };
 
   // ================= AUDIT =================
-  const AKSI = { hapus_hasil: "Hapus hasil", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin" };
+  const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
+    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
     if (error) { $("aList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
     $("aList").innerHTML = data.length ? `<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Rincian</th><th>Alasan</th></tr></thead><tbody>${data.map((a) => {
       const d = a.data || {};
-      const rinci = a.aksi === "hapus_hasil" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}` : a.aksi === "import_soal" ? `${d.jumlah} soal` : esc(d.email || "");
+      const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
+        : a.aksi === "import_soal" ? `${d.jumlah} soal` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
+        : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="loading">Belum ada catatan.</div>';
   }

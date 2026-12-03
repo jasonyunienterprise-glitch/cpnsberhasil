@@ -49,11 +49,14 @@
       <div class="muted small" style="margin:6px 0 12px">dari ${totalMaks} · durasi ${App.fmtDurasi(durasi)} · selesai ${App.fmtTgl(h.selesai)}</div>
       ${statusLulus}
       <div class="kpi" style="margin-top:16px"><div><b>${sk.benar ?? "-"}</b><span>Benar</span></div><div><b>${sk.salah ?? "-"}</b><span>Salah</span></div><div><b>${sk.kosong ?? "-"}</b><span>Kosong</span></div></div>
+      ${(sk.benar || 0) + (sk.salah || 0) > 0 ? `<p style="margin:10px 0 0"><b>Akurasi ${Math.round(100 * sk.benar / (sk.benar + sk.salah))}%</b> <span class="small muted">dari soal berkunci yang dijawab</span></p>` : ""}
       <p class="small muted" style="margin:8px 0 0">Benar/salah dihitung untuk soal berkunci tunggal; soal berbobot dinilai per opsi.</p>
+      ${h.ranking ? `<p style="margin:12px 0 0;font-size:18px"><b>Peringkat #${h.ranking.rnk}</b> <span class="muted small">dari ${h.ranking.dari} peserta</span></p>` : ""}
       <div class="row" style="justify-content:center;margin-top:14px">
-        ${h.pengumuman ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}
+        ${h.ranking_dibuka && h.status === "selesai" ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}
       </div>
-      ${h.pengumuman && new Date(h.pengumuman) > new Date() ? `<p class="small muted">Ranking dibuka ${App.fmtTgl(h.pengumuman)}</p>` : ""}
+      ${!h.ranking_dibuka ? `<p class="small muted">${h.mode_ranking === "setelah_tutup" && h.selesai_tryout ? "Ranking dibuka setelah try out ditutup, " + App.fmtTgl(h.selesai_tryout) : h.pengumuman ? "Ranking dibuka " + App.fmtTgl(h.pengumuman) : "Jadwal ranking menyusul"}</p>` : ""}
+      ${h.status === "diarsipkan" ? `<div class="alert alert-warn" style="margin-top:12px;text-align:left">Hasil ini sudah di-reset admin dan tidak masuk ranking.</div>` : ""}
     </div>
     <div class="card"><h3>Skor per kategori</h3>${subtes.map(bar).join("")}${h.pg_total != null ? `<p class="small muted">Nilai minimal total: ${h.pg_total}</p>` : ""}</div>
   </div>

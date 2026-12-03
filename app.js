@@ -22,6 +22,14 @@
     BELUM_DIMULAI: "Try out belum dimulai.",
     SUDAH_DITUTUP: "Periode try out sudah ditutup.",
     PERLU_VOUCHER: "Try out ini butuh kode voucher. Masukkan kodenya di kolom voucher.",
+    PERLU_BELI: "Try out ini berbayar. Beli dulu untuk membuka akses.",
+    AKSES_KEDALUWARSA: "Masa aktif akses Anda untuk try out ini sudah habis.",
+    AKSES_DICABUT: "Akses Anda untuk try out ini sudah dicabut.",
+    VOUCHER_BELUM_BERLAKU: "Kode voucher belum berlaku.",
+    TERLALU_BANYAK_PERCOBAAN: "Terlalu banyak kode salah. Coba lagi dalam 15 menit.",
+    MATERI_TERKUNCI: "Materi ini terbuka untuk pembeli paket terkait.",
+    MENIT_TIDAK_VALID: "Jumlah menit harus antara 1 dan 180.",
+    ATTEMPT_SUDAH_SELESAI: "Ujian peserta ini sudah selesai.",
     LENGKAPI_PROFIL: "Lengkapi nama dan provinsi di profil dulu.",
     SOAL_BELUM_ADA: "Soal belum tersedia.",
     TIDAK_DITEMUKAN: "Data tidak ditemukan.",
@@ -34,6 +42,7 @@
     KHUSUS_ADMIN: "Khusus admin.",
     SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan. Hapus dulu hasil peserta di tab Peserta & Hasil.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
+    TIDAK_VALID: "Data tidak valid.",
     TIDAK_BISA_DIRI_SENDIRI: "Tidak bisa mencabut status admin akun sendiri.",
     "Invalid login credentials": "Email atau password salah.",
     "Email not confirmed": "Email belum dikonfirmasi. Cek kotak masuk email Anda.",
@@ -105,7 +114,7 @@
     t._h = setTimeout(() => t.classList.remove("show"), ms || 3200);
   }
 
-  const fmtTgl = (d) =>
+  const fmtTgl = (d) => !d ? "-" :
     new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
   const fmtDurasi = (detik) => { const m = Math.floor(detik / 60), s = detik % 60; return m + "m " + String(s).padStart(2, "0") + "d"; };
 

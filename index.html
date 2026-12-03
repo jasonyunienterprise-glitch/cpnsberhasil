@@ -117,13 +117,14 @@
     if (!list.length) { box.innerHTML = '<div class="card muted">Belum ada tryout aktif' + (filter ? " untuk " + filter : "") + ". Pantau info di grup ya.</div>"; return; }
     const now = Date.now();
     box.innerHTML = list.map((t) => {
-      const buka = new Date(t.mulai) <= now, tutup = new Date(t.selesai) < now;
+      const jadwal = t.pakai_jadwal !== false;
+      const buka = !jadwal || new Date(t.mulai) <= now, tutup = jadwal && new Date(t.selesai) < now;
       const st = tutup ? '<span class="badge b-bad">Ditutup</span>' : buka ? '<span class="badge b-ok">Dibuka</span>' : '<span class="badge b-info">Segera</span>';
       return `<div class="card to-item">
         <div class="row" style="justify-content:space-between">${App.badgeJenis(t.jenis)}${st}</div>
         <h3 style="margin:0">${App.esc(t.judul)}</h3>
         ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
-        <div class="to-meta"><span>${App.ico("cal")}${App.fmtTgl(t.mulai)}</span><span>${App.ico("clock")}${t.durasi_menit} menit</span><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${t.perlu_voucher ? App.ico("ticket") + "Voucher" : App.ico("star") + "Gratis"}</span></div>
+        <div class="to-meta"><span>${App.ico("cal")}${jadwal ? App.fmtTgl(t.mulai) : "Kapan saja"}</span><span>${App.ico("clock")}${t.durasi_menit} menit</span><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${t.mode_akses === "berbayar" ? App.ico("lock") + "Berbayar" : t.perlu_voucher ? App.ico("ticket") + "Voucher" : App.ico("star") + "Gratis"}</span></div>
         <div><a class="btn ${tutup ? "btn-ghost" : "btn-primary"} btn-sm" href="${s ? "dashboard.html" : "masuk.html?daftar=1"}">${tutup ? "Lihat hasil" : s ? "Kerjakan" : "Daftar & kerjakan"}</a></div></div>`;
     }).join("");
   }

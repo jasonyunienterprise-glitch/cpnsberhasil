@@ -34,11 +34,11 @@
   if (!tid) {
     let list = [];
     try { list = s ? await App.rpc("daftar_tryout") : await App.rpc("tryout_publik"); } catch (_) {}
-    list = list.filter((t) => t.pengumuman);
+    list = list.filter((t) => t.ranking_dibuka || (t.mode_ranking === "tanggal" && t.pengumuman) || (t.mode_ranking === "setelah_tutup" && t.pakai_jadwal !== false));
     box.innerHTML = list.length ? `<div class="grid grid-2">${list.map((t) => `<a class="card to-item" style="text-decoration:none;color:inherit" href="ranking.html?t=${t.id}">
       <span style="align-self:flex-start">${App.badgeJenis(t.jenis)}</span>
       <h3 style="margin:0">${esc(t.judul)}</h3>
-      <div class="small muted">${new Date(t.pengumuman) <= new Date() ? "Ranking sudah dibuka" : "Dibuka " + App.fmtTgl(t.pengumuman)}</div></a>`).join("")}</div>`
+      <div class="small muted">${t.ranking_dibuka ? "Ranking sudah dibuka" : t.mode_ranking === "tanggal" ? "Dibuka " + App.fmtTgl(t.pengumuman) : "Dibuka setelah TO ditutup (" + App.fmtTgl(t.selesai) + ")"}</div></a>`).join("")}</div>`
       : '<div class="card empty"><div class="ico">'+App.ico("trophy")+'</div><b>Belum ada ranking</b>Ranking muncul setelah jadwal pengumuman paket.</div>';
     return;
   }
@@ -52,7 +52,7 @@
     catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
     document.getElementById("judul").textContent = "Ranking — " + r.judul;
     if (!r.dibuka) {
-      box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum dibuka</h2><p class="muted">${r.pengumuman ? "Dibuka " + App.fmtTgl(r.pengumuman) : "Jadwal menyusul."}</p></div>`;
+      box.innerHTML = `<div class="card" style="text-align:center"><h2>Ranking belum dibuka</h2><p class="muted">${r.mode_ranking === "setelah_tutup" && r.selesai_tryout ? "Dibuka setelah try out ditutup, " + App.fmtTgl(r.selesai_tryout) + "." : r.pengumuman ? "Dibuka " + App.fmtTgl(r.pengumuman) : "Jadwal menyusul."}</p></div>`;
       return;
     }
     const kat = App.urutSubtes(Object.keys((r.daftar[0] && r.daftar[0].rinci) || (r.saya && r.saya.rinci) || {}));
