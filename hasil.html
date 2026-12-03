@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hasil — CPNS Berhasil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
@@ -48,7 +48,7 @@
       <div class="bigscore">${sk.total}</div>
       <div class="muted small" style="margin:6px 0 12px">dari ${totalMaks} · durasi ${App.fmtDurasi(durasi)} · selesai ${App.fmtTgl(h.selesai)}</div>
       ${statusLulus}
-      <div class="kpi" style="margin-top:16px"><div><b>${sk.benar ?? "-"}</b><span>BENAR</span></div><div><b>${sk.salah ?? "-"}</b><span>SALAH</span></div><div><b>${sk.kosong ?? "-"}</b><span>KOSONG</span></div></div>
+      <div class="kpi" style="margin-top:16px"><div><b>${sk.benar ?? "-"}</b><span>Benar</span></div><div><b>${sk.salah ?? "-"}</b><span>Salah</span></div><div><b>${sk.kosong ?? "-"}</b><span>Kosong</span></div></div>
       <p class="small muted" style="margin:8px 0 0">Benar/salah dihitung untuk soal berkunci tunggal; soal berbobot dinilai per opsi.</p>
       <div class="row" style="justify-content:center;margin-top:14px">
         ${h.pengumuman ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}

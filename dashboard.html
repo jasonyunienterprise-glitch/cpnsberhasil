@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard — CPNS Berhasil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
@@ -137,7 +137,7 @@
   const skorMini = (t) => {
     const r = t.skor_rinci || {};
     const keys = App.urutSubtes(Object.keys(r));
-    return `<div class="kpi">${keys.map((k) => `<div><b>${r[k]}</b><span>${App.esc(k)}</span></div>`).join("")}<div><b>${t.total}</b><span>TOTAL</span></div></div>
+    return `<div class="kpi">${keys.map((k) => `<div><b>${r[k]}</b><span>${App.esc(k)}</span></div>`).join("")}<div class="tot"><b>${t.total}</b><span>Total</span></div></div>
       ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai minimal</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi nilai minimal</span>' : ""}`;
   };
 
