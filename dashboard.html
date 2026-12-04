@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -80,6 +80,7 @@
     </div>
   </div>
 </main>
+<footer class="site-foot" id="foot"></footer>
 
 <div class="modal-bg hidden" id="modal">
   <div class="modal" style="max-width:520px">
@@ -99,6 +100,7 @@
   let p = await App.profil();
   const prog = App.pasangTema(App.programAktif(p)), PG = App.PROGRAM[prog];
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog });
+  App.footer(document.getElementById("foot"));
   $("progLabel").textContent = "Program " + PG.nama;
   $("heroTeks").textContent = prog === "skb"
     ? "Latihan SKB Hukum yang terarah: try out berwaktu, materi hukum, dan pembahasan dengan rujukan peraturan."
