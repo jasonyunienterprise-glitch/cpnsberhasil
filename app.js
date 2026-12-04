@@ -189,6 +189,23 @@
   }
   const programDariKode = (kode) => (String(kode || "").toUpperCase() === "SKB" ? "skb" : "skd");
 
+
+  // ---------- WhatsApp admin ----------
+  function nomorWa() {
+    let d = String(K.WHATSAPP || "").replace(/\D/g, "");
+    if (d.startsWith("0")) d = "62" + d.slice(1); else if (d.startsWith("8")) d = "62" + d;
+    return /^628\d{7,12}$/.test(d) ? d : "";
+  }
+  function waLink(pesan) { const n = nomorWa(); return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(pesan || K.WA_PESAN || "") : ""; }
+  const WA_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16 3a13 13 0 00-11.2 19.6L3 29l6.6-1.7A13 13 0 1016 3zm0 23.6a10.6 10.6 0 01-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1116 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 01-2.6-1.6 9.6 9.6 0 01-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6.3-.5a.6.6 0 000-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 00-.9.4 3.6 3.6 0 00-1.1 2.7 6.3 6.3 0 001.3 3.3 14.3 14.3 0 005.5 4.9c2 .9 2.8.9 3.8.8a3.2 3.2 0 002.1-1.5 2.6 2.6 0 00.2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg>';
+  function pasangWa() {
+    const href = waLink(); let b = document.getElementById("waFloat");
+    if (!href || /admin\.html|ujian\.html/.test(location.pathname)) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("a"); b.id = "waFloat"; b.className = "wa-float"; b.target = "_blank"; b.rel = "noopener"; document.body.appendChild(b); }
+    b.href = href; b.setAttribute("aria-label", "Hubungi admin lewat WhatsApp");
+    b.innerHTML = WA_SVG + '<span>Tanya admin</span>';
+  }
+
   async function topbar(el, opts) {
     opts = opts || {};
     const s = opts.sesi !== undefined ? opts.sesi : await sesi();
@@ -236,6 +253,7 @@
       document.body.appendChild(bn);
       document.body.classList.add("has-bottomnav");
     }
+    pasangWa();
     el.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
@@ -254,7 +272,7 @@
         <div><div class="brand" style="color:#fff"><img class="brand-logo" src="logo-sm.png" alt="${esc(K.NAMA_SITUS)}" width="75" height="40"></div>
           <p class="small" style="margin-top:10px">Platform latihan mandiri untuk persiapan CPNS. Bukan lembaga resmi dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.</p></div>
         <div class="small"><b style="color:#fff">Tautan</b><br><a href="index.html#tryout">Tryout</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a></div>
-        <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br><a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Kontak (Instagram)</a></div>
+        <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br>${waLink() ? `<a href="${esc(waLink())}" target="_blank" rel="noopener">WhatsApp admin</a><br>` : ""}<a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a></div>
       </div>
       <p class="small" style="margin-top:20px;opacity:.7">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>
     </div>`;
@@ -371,5 +389,5 @@
   }
 
   window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
-                 pesanError, kodeError, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
+                 pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

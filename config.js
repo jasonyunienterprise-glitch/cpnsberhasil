@@ -12,4 +12,8 @@ window.KONFIG = {
   NAMA_SITUS: "Berhasil CPNS",
   INSTAGRAM: "https://instagram.com/cpnsberhasil",
   LINK_GRUP: "https://linktr.ee/Berhasilcpns",
+
+  // Nomor WhatsApp Business (format bebas, mis. 0812xxxx). Kosongkan "" untuk menyembunyikan tombol WhatsApp.
+  WHATSAPP: "",
+  WA_PESAN: "Halo admin CPNS Berhasil, saya ingin bertanya tentang try out.",
 };
