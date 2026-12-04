@@ -137,7 +137,7 @@
       wa_info: $("pWaInfo").checked, tampil_publik: $("pPublik").checked,
     };
     if (!upd.nama || !upd.provinsi || !upd.instansi || !upd.program_minat) return App.toast("Lengkapi semua kolom bertanda *");
-    if (!waOk(upd.no_wa)) { $("pWa").focus(); return App.toast(App.PESAN.WA_TIDAK_VALID); }
+    if (!waOk(upd.no_wa)) { $("pWa").focus(); return App.toast(App.pesanError(new Error("WA_TIDAK_VALID"))); }
     const { error } = await App.sb.from("profiles").update(upd).eq("id", s.user.id);
     if (error) return App.toast(App.pesanError(error));
     p = Object.assign(p || {}, (await App.profil()) || upd); isiProfil();
