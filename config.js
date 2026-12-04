@@ -14,6 +14,6 @@ window.KONFIG = {
   LINK_GRUP: "https://linktr.ee/Berhasilcpns",
 
   // Nomor WhatsApp Business (format bebas, mis. 0812xxxx). Kosongkan "" untuk menyembunyikan tombol WhatsApp.
-  WHATSAPP: "08776962430",
+  WHATSAPP: "087776962430",
   WA_PESAN: "Halo admin CPNS Berhasil, saya ingin bertanya tentang try out.",
 };
