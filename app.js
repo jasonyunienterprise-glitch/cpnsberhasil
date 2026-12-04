@@ -215,11 +215,15 @@
     const inisial = String(nama).trim().charAt(0).toUpperCase() || "?";
     const prog = keyProgram(opts.program);
     const q = prog ? "?program=" + prog : "";
+    const v = param("v") || "";
+    const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
     const items = s
       ? [
-          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html"],
+          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v],
+          ["dashboard.html" + qv("tryout"), "file", "Try Out", path === "dashboard.html" && v === "tryout"],
           ["materi.html" + q, "book", "Materi", path === "materi.html"],
           ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
+          ["dashboard.html" + qv("riwayat"), "chart", "Riwayat", path === "dashboard.html" && v === "riwayat"],
         ]
       : [
           ["index.html#program", "book", "Program", false],
@@ -229,10 +233,6 @@
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
       '<nav class="topnav" aria-label="Navigasi utama">' +
-      (s && prog && opts.switcher !== false
-        ? '<div class="prog-switch" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
-            '<a href="' + path + "?program=" + k + '" class="' + k + (k === prog ? ' on" aria-current="true"' : '"') + ' data-prog="' + k + '">' + PROGRAM[k].nama + "</a>").join("") + "</div>"
-        : "") +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
@@ -248,13 +248,26 @@
     if (s) {
       bn = document.createElement("nav");
       bn.id = "bottomnav"; bn.className = "bottomnav"; bn.setAttribute("aria-label", "Navigasi bawah");
-      bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("") +
-        '<a href="dashboard.html' + q + '#profil">' + ico("user") + "Profil</a>";
+      bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
       document.body.appendChild(bn);
       document.body.classList.add("has-bottomnav");
     }
     pasangWa();
-    el.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
+    // tab program besar di bawah navbar (halaman per program)
+    let pt = document.getElementById("progTabs");
+    if (pt) pt.remove();
+    if (s && prog && opts.switcher !== false) {
+      const sisa = new URLSearchParams(location.search); sisa.delete("m"); sisa.delete("t");
+      pt = document.createElement("nav");
+      pt.id = "progTabs"; pt.className = "prog-tabs"; pt.setAttribute("aria-label", "Pilih program");
+      pt.innerHTML = '<div class="wrap">' + ["skd", "skb"].map((k) => {
+        sisa.set("program", k);
+        return '<a href="' + path + "?" + sisa.toString() + '" class="pt-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + ' data-prog="' + k + '">' +
+          '<span class="pt-dot"></span><span><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></span></a>";
+      }).join("") + "</div>";
+      el.insertAdjacentElement("afterend", pt);
+    }
+    document.querySelectorAll("#progTabs [data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
     const av = el.querySelector("#btnAvatar"), mn = el.querySelector("#menuProfil");
