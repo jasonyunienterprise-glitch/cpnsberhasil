@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paket &amp; Pembelian — CPNS Berhasil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=12">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main>
+  <div class="wrap">
+    <div class="sec-head" style="margin-top:18px;align-items:flex-end">
+      <div><h1 style="margin:0">Paket &amp; Pembelian</h1>
+        <p class="muted" style="margin:6px 0 0" id="subJudul"></p></div>
+    </div>
+
+    <div id="sorotTo"></div>
+
+    <h2 style="margin:22px 0 12px">Full akses</h2>
+    <div class="paket-grid" id="paketGrid"></div>
+
+    <div class="grid-2s" style="margin-top:22px">
+      <section class="card" style="margin:0">
+        <div class="sec-head" style="margin:0 0 6px"><h2 style="margin:0">Beli per try out</h2><span class="harga-kecil" id="hargaTo"></span></div>
+        <p class="small muted" style="margin:0 0 12px">Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.</p>
+        <div id="daftarTo" class="to-beli"><div class="loading small">Memuat…</div></div>
+      </section>
+      <div style="display:grid;gap:18px;align-content:start">
+        <section class="card" style="margin:0"><h3>Paket saya</h3><div id="paketSaya"></div></section>
+        <section class="card" style="margin:0"><h3>Punya kode voucher?</h3>
+          <form class="row" id="fVoucher"><input class="grow" id="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber" type="submit">Pakai</button></form>
+          <p class="small muted" style="margin:10px 0 0">Kode dibagikan di grup komunitas dan promo resmi.</p></section>
+      </div>
+    </div>
+
+    <section class="card faq" style="margin-top:22px">
+      <h2>Pertanyaan umum</h2>
+      <details><summary>Cara bayarnya bagaimana?</summary><p>Pembayaran lewat Midtrans: QRIS (semua e-wallet &amp; m-banking), transfer virtual account, GoPay, dan ShopeePay. Akses terbuka otomatis begitu pembayaran berhasil.</p></details>
+      <details><summary>Apa maksud "TO Batch 1 sampai selesai"?</summary><p>Semua try out program tersebut terbuka, termasuk batch baru yang rilis selama masa aktif paket Anda.</p></details>
+      <details><summary>Kapan masa aktif dihitung?</summary><p id="faqMasa"></p></details>
+      <details><summary>Sudah beli per TO, lalu ingin upgrade ke Full Akses?</summary><p>Bisa. Hubungi admin lewat WhatsApp untuk dibantu.</p></details>
+    </section>
+  </div>
+</main>
+<footer class="site-foot" id="foot"></footer>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id), esc = App.esc, I = App.ico, K = App.K, rp = App.rupiah;
+  const s = await App.wajibLogin();
+  const p = await App.profil();
+  const prog = App.pasangTema(App.programAktif(p));
+  App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: false });
+  App.footer($("foot"));
+  const BLN = K.MASA_AKTIF_BULAN || 6;
+  $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran, cukup sampai tahap SKB.`;
+  $("faqMasa").textContent = `Sejak pembayaran berhasil, selama ${BLN} bulan. Tanggal berakhirnya tampil di "Paket saya".`;
+  $("hargaTo").textContent = rp(K.HARGA_PER_TO) + " / TO";
+
+  // ----- kartu paket -----
+  const isiPaket = (pk) => {
+    const prg = pk.program === "kombo" ? "SKD + SKB Hukum" : pk.program === "skb" ? "SKB Hukum" : "SKD";
+    return [
+      `Semua Full TO ${prg}, Batch 1 sampai selesai`,
+      `Semua Mini TO ${prg}`,
+      `Semua materi ${prg}`,
+      "Pembahasan lengkap &amp; ranking",
+      `Aktif ${BLN} bulan`,
+    ];
+  };
+  const hargaSatuan = { skd: 150000, skb: 150000 };
+  $("paketGrid").innerHTML = K.PAKET.map((pk) => {
+    const coret = pk.program === "kombo" ? hargaSatuan.skd + hargaSatuan.skb : 0;
+    const cocok = pk.program === prog;
+    return `<article class="paket pk-${pk.program}${pk.unggulan ? " unggulan" : ""}">
+      ${pk.unggulan ? `<span class="pk-pita">Paling hemat</span>` : cocok ? `<span class="pk-pita pk-pita-soft">Program Anda</span>` : ""}
+      <h3>${esc(pk.nama)}</h3>
+      <div class="pk-harga">${coret ? `<s>${rp(coret)}</s>` : ""}<b>${rp(pk.harga)}</b></div>
+      ${coret ? `<div class="pk-hemat">Hemat ${rp(coret - pk.harga)}</div>` : `<div class="pk-hemat muted">≈ ${rp(Math.round(pk.harga / BLN))} / bulan</div>`}
+      <ul>${isiPaket(pk).map((x) => `<li>${I("check")}<span>${x}</span></li>`).join("")}</ul>
+      <button class="btn ${pk.unggulan ? "btn-amber" : "btn-primary"}" data-beli="${pk.kode}">Beli paket</button>
+    </article>`;
+  }).join("");
+
+  // ----- per TO -----
+  let tryouts = [];
+  try { tryouts = await App.rpc("daftar_tryout"); } catch (e) {}
+  const terkunci = tryouts.filter((t) => !t.punya_akses && t.mode_akses !== "gratis" && t.status_akses !== "dicabut" && t.tipe !== "MINI");
+  const progTo = (t) => App.programDariKode(t.program);
+  const urut = terkunci.sort((a, b) => (progTo(a) === prog ? 0 : 1) - (progTo(b) === prog ? 0 : 1));
+  $("daftarTo").innerHTML = urut.length ? urut.map((t) => `<div class="to-beli-item">
+      <span class="badge ${progTo(t) === "skb" ? "b-skb" : "b-skd"}">${App.PROGRAM[progTo(t)].nama}</span>
+      <span class="grow"><b>${esc(t.judul)}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
+      <button class="btn btn-ghost btn-sm" data-beli-to="${t.id}">Beli ${rp(K.HARGA_PER_TO)}</button></div>`).join("")
+    : `<div class="empty" style="padding:14px 0"><b>Semua TO sudah terbuka</b>Tidak ada TO yang perlu dibeli.</div>`;
+  const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis");
+  $("paketSaya").innerHTML = dipunyai.length ? `<ul class="pk-saya">${dipunyai.map((t) => `<li>${I("check")}<span><b>${esc(t.judul)}</b><span class="small muted">${t.akses_berakhir ? "Aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Aktif"}</span></span></li>`).join("")}</ul>`
+    : `<p class="small muted" style="margin:0">Belum ada paket aktif.</p>`;
+
+  // TO yang diklik dari dashboard: tampilkan pilihan beli satuan vs full akses
+  const toId = App.param("to"), toSorot = tryouts.find((t) => t.id === toId);
+  if (toSorot) {
+    const pg = progTo(toSorot), full = K.PAKET.find((x) => x.program === pg);
+    $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Anda memilih</span><h2 style="margin:2px 0 4px">${esc(toSorot.judul)}</h2>
+      <p class="small muted" style="margin:0">Beli satuan ${rp(K.HARGA_PER_TO)}, atau ambil <b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua TO, Mini TO, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.</p></div>
+      <div class="row"><button class="btn btn-ghost" data-beli-to="${toSorot.id}">Beli TO ini ${rp(K.HARGA_PER_TO)}</button><button class="btn btn-amber" data-beli="${full.kode}">Ambil ${esc(full.nama)}</button></div></section>`;
+  }
+
+  // ----- checkout -----
+  // Sementara Midtrans belum aktif: ringkasan pesanan + pesan lewat WhatsApp admin.
+  function checkout(nama, harga, rincian) {
+    const email = (s.user && s.user.email) || "";
+    const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${nama} (${rp(harga)})\nEmail akun: ${email}`;
+    const wa = App.waLink(pesan);
+    const bg = document.createElement("div");
+    bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "ckJudul");
+    bg.innerHTML = `<div class="modal">
+      <h2 id="ckJudul" style="margin:0 0 14px">Ringkasan pesanan</h2>
+      <div class="ck-baris"><span>${esc(nama)}</span><b>${rp(harga)}</b></div>
+      <div class="small muted" style="margin:4px 0 14px">${esc(rincian)}</div>
+      <div class="ck-baris ck-total"><span>Total</span><b>${rp(harga)}</b></div>
+      <div class="ck-cara">${["QRIS", "Virtual Account", "GoPay", "ShopeePay"].map((x) => `<span>${x}</span>`).join("")}</div>
+      <button class="btn btn-primary" style="width:100%" disabled>Bayar sekarang (segera tersedia)</button>
+      ${wa ? `<a class="btn btn-ghost" style="width:100%;margin-top:8px" href="${esc(wa)}" target="_blank" rel="noopener">Pesan lewat WhatsApp admin</a>` : ""}
+      <p class="small muted" style="margin:12px 0 0">Akun: ${esc(email)}. Akses dibuka ke akun ini.</p>
+      <button class="btn btn-ghost btn-sm" id="ckTutup" style="margin-top:6px">Batal</button></div>`;
+    document.body.appendChild(bg);
+    const tutup = () => bg.remove();
+    bg.querySelector("#ckTutup").onclick = tutup;
+    bg.addEventListener("click", (e) => { if (e.target === bg) tutup(); });
+    document.addEventListener("keydown", function esc1(e) { if (e.key === "Escape") { tutup(); document.removeEventListener("keydown", esc1); } });
+    bg.querySelector("button[disabled]").focus();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-beli],[data-beli-to]"); if (!b) return;
+    if (b.dataset.beli) { const pk = K.PAKET.find((x) => x.kode === b.dataset.beli); checkout(pk.nama, pk.harga, isiPaket(pk).join(" · ").replace(/&amp;/g, "&")); }
+    else { const t = tryouts.find((x) => x.id === b.dataset.beliTo); checkout(t.judul, K.HARGA_PER_TO, `1 try out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`); }
+  });
+
+  $("fVoucher").onsubmit = async (e) => {
+    e.preventDefault();
+    const kode = $("vKode").value.trim(); if (!kode) return;
+    try {
+      const r = await App.rpc("tukar_voucher", { p_kode: kode });
+      if (r.gagal) return App.toast(App.pesanError(new Error(r.gagal)));
+      App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
+      $("vKode").value = "";
+    } catch (err) { App.toast(App.pesanError(err)); }
+  };
+})();
+</script>
+</body>
+</html>

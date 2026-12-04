@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -196,11 +196,9 @@
       status = st("st-closed", "clock", "Akses kedaluwarsa");
     } else if (t.status_akses === "dicabut") {
       status = st("st-closed", "lock", "Akses dicabut");
-    } else if (!t.punya_akses && t.mode_akses === "berbayar") {
-      status = st("st-lock", "lock", "Berbayar");
     } else if (!t.punya_akses) {
-      status = st("st-lock", "lock", "Perlu voucher");
-      aksi = `<button class="btn btn-ghost btn-sm" data-voucher>Gunakan voucher</button>`;
+      status = st("st-lock", "lock", "Terkunci");
+      aksi = `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a><button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
       aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai kerjakan</button>`;
@@ -242,7 +240,7 @@
     const selesai = semua.filter((t) => t.attempt_selesai).sort((a, b) => new Date(b.attempt_selesai) - new Date(a.attempt_selesai));
     const terbuka = (t) => t.pakai_jadwal === false || (new Date(t.mulai) <= now && new Date(t.selesai) > now);
     const siap = semua.filter((t) => !t.attempt_id && t.punya_akses && terbuka(t));
-    const perluAkses = semua.filter((t) => !t.attempt_id && !t.punya_akses && t.status_akses === "terkunci" && t.mode_akses === "voucher" && terbuka(t));
+    const perluAkses = semua.filter((t) => !t.attempt_id && !t.punya_akses && t.status_akses === "terkunci" && t.mode_akses !== "gratis" && terbuka(t));
     const skor = selesai.map((t) => Number(t.total) || 0);
     const rata = skor.length ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length) : "–";
     const maks = skor.length ? Math.max(...skor) : "–";

@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -235,7 +235,7 @@
 (async () => {
   const s = await App.wajibLogin();
   const prof = await App.profil();
-  App.topbar(document.getElementById("top"), { sesi: s, admin: prof && prof.is_admin });
+  App.topbar(document.getElementById("top"), { sesi: s, admin: prof && prof.is_admin, sidebar: false });
   if (!prof || !prof.is_admin) { document.getElementById("noAdmin").classList.remove("hidden"); return; }
   document.getElementById("panel").classList.remove("hidden");
   const $ = (id) => document.getElementById(id), sb = App.sb, esc = App.esc;

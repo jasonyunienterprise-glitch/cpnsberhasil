@@ -232,12 +232,14 @@
         ];
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
+      (s && prog ? '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>" : "") +
       '<nav class="topnav" aria-label="Navigasi utama">' +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
           '<div class="menu hidden" id="menuProfil" role="menu"><div class="who">' + esc(nama) + "</div>" +
           '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
+          '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
         : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
@@ -253,6 +255,33 @@
       document.body.classList.add("has-bottomnav");
     }
     pasangWa();
+    // sidebar kiri untuk laptop/desktop (setelah masuk). Di HP disembunyikan lewat CSS.
+    let sb = document.getElementById("sidebar");
+    if (sb) sb.remove();
+    document.body.classList.remove("has-sidebar");
+    if (s && opts.sidebar !== false) {
+      const pg = prog || programAktif(null);
+      const link = (k) => { const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.set("program", k); return (opts.switcher === false ? "dashboard.html" : path) + "?" + u.toString(); };
+      const sbItem = (i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + "<span>" + i[2] + "</span></a>";
+      sb = document.createElement("aside");
+      sb.id = "sidebar"; sb.className = "sidebar"; sb.setAttribute("aria-label", "Navigasi samping");
+      sb.innerHTML =
+        '<a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
+        '<div class="sb-label">Program</div>' +
+        '<div class="sb-prog" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
+          '<a href="' + link(k) + '" data-prog="' + k + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + "><b>" + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></a>").join("") + "</div>" +
+        '<div class="sb-label">Menu</div><nav class="sb-nav">' + items.map(sbItem).join("") + "</nav>" +
+        '<div class="sb-label">Akun</div><nav class="sb-nav">' +
+        sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
+        sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
+        (opts.admin ? sbItem(["admin.html", "shield", "Admin", path === "admin.html"]) : "") + "</nav>" +
+        '<div class="sb-foot">' + (waLink() ? '<a class="sb-help" href="' + esc(waLink()) + '" target="_blank" rel="noopener">' + WA_SVG + "<span><b>Butuh bantuan?</b><small>Chat admin via WhatsApp</small></span></a>" : "") +
+        '<button class="sb-out" id="sbKeluar">' + ico("out") + "Keluar</button></div>";
+      document.body.appendChild(sb);
+      document.body.classList.add("has-sidebar");
+      sb.querySelector("#sbKeluar").onclick = keluar;
+      sb.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
+    }
     // tab program besar di bawah navbar (halaman per program)
     let pt = document.getElementById("progTabs");
     if (pt) pt.remove();
@@ -401,6 +430,7 @@
     return out.join("");
   }
 
-  window.App = { sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
+  const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+  window.App = { rupiah, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();
