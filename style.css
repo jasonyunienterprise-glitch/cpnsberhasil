@@ -585,3 +585,108 @@ body.has-bottomnav .wa-float{bottom:calc(84px + env(safe-area-inset-bottom))}
 .ck-cara{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .ck-cara span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .to-beli-item .badge{min-width:88px;text-align:center;justify-content:center}
+
+/* =====================================================================
+   DASHBOARD SKD — penyempurnaan tampilan (hanya berlaku di body.dash-skd)
+   ===================================================================== */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+body.dash-skd{--ds-line:#E5E8EE;--ds-ink:#0F1B33;--ds-muted:#5A6477}
+
+/* sidebar */
+body.dash-skd .sb-label{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:#7A8497;padding:18px 12px 6px}
+body.dash-skd .sb-nav{gap:4px}
+body.dash-skd .sb-nav a{min-height:44px;padding:10px 12px;font-size:15px;color:#2A3550}
+body.dash-skd .sb-nav a:hover{background:#F1F4F9}
+body.dash-skd .sb-nav a[aria-current=page]{background:var(--sky);color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+body.dash-skd .sb-nav a[aria-current=page] svg{color:var(--navy)}
+body.dash-skd .sb-prog a{border-width:1px;padding:10px 12px 10px 36px;position:relative}
+body.dash-skd .sb-prog a::before{content:"";position:absolute;left:13px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #B9C2D3;background:#fff}
+body.dash-skd .sb-prog a.on{background:#fff;border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset}
+body.dash-skd .sb-prog a.on::before{box-shadow:inset 0 0 0 4px var(--navy)}
+body.dash-skd .tb-ctx{font-size:14px;color:var(--ds-muted);font-weight:600}
+
+/* header & sapaan */
+body.dash-skd .dash-head{background:transparent;color:var(--ds-ink);padding:8px 0 4px;margin:14px 0 6px;border-radius:0;align-items:flex-end}
+body.dash-skd .dash-head .prog-label{display:none}
+body.dash-skd .dash-head h1{color:var(--navy-900);font-size:28px;letter-spacing:-.025em;margin:0 0 6px}
+body.dash-skd .dash-head p{color:var(--ds-muted);font-size:15px;max-width:52ch}
+body.dash-skd .dash-head .mini-stat{gap:0;background:#fff;border:1px solid var(--ds-line);border-radius:14px;overflow:hidden}
+body.dash-skd .dash-head .mini-stat div{background:none;border:0;border-radius:0;padding:12px 20px;min-width:0;text-align:left}
+body.dash-skd .dash-head .mini-stat div+div{border-left:1px solid var(--ds-line)}
+body.dash-skd .dash-head .mini-stat b{color:var(--navy-900);font-size:22px;line-height:1.2}
+body.dash-skd .dash-head .mini-stat span{color:var(--ds-muted);font-size:13px;white-space:nowrap}
+
+/* judul bagian */
+body.dash-skd .sec-head{margin:26px 0 12px}
+body.dash-skd .sec-head h2{font-size:20px}
+
+/* kartu Try Out */
+body.dash-skd .card{border-color:var(--ds-line);box-shadow:none}
+.ds-to{display:flex;flex-direction:column;gap:12px;margin:0;padding:22px}
+.ds-to h3{font-size:18px;margin:0;color:var(--ds-ink)}
+.ds-to-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ds-tag{display:flex;align-items:center;gap:8px}
+.ds-akses{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;line-height:1.5}
+.ds-akses svg{width:12px;height:12px}
+.ds-gratis{background:#EAF6EF;color:#0D6B40}
+.ds-premium{background:#FFF4D1;color:#7A4E00}
+.ds-premium svg{fill:currentColor}
+.ds-tipe{font-size:13px;font-weight:600;color:var(--ds-muted)}
+.ds-meta{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ds-muted)}
+.ds-meta li{display:inline-flex;align-items:center;gap:6px}
+.ds-meta svg{width:16px;height:16px;color:#8590A6}
+.ds-catatan{margin:0;font-size:13px;color:var(--ds-muted);padding:10px 12px;background:#F6F8FB;border-radius:10px}
+.ds-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.ds-to.is-kunci{background:#FCFCFB}
+body.dash-skd .ds-to .kpi{margin:0}
+
+/* hasil & belajar */
+body.dash-skd .grid-3s{grid-template-columns:1fr}
+@media(min-width:900px){body.dash-skd .grid-3s{grid-template-columns:1fr 1fr}body.dash-skd #cardVoucher{grid-column:1/-1}}
+body.dash-skd #cardTerakhir,body.dash-skd #cardBelajar{display:flex;flex-direction:column;padding:22px}
+.ds-kartu-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.ds-kartu-head h3{margin:0}
+.ds-sub{margin:0 0 12px;font-size:14px;color:var(--ds-muted)}
+.ds-nilai{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.ds-nilai b{font-size:40px;line-height:1;font-weight:800;color:var(--navy-900);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ds-nilai span{font-size:14px;color:var(--ds-muted)}
+.ds-subtes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.ds-subtes div{border:1px solid var(--ds-line);border-radius:10px;padding:8px 12px}
+.ds-subtes dt{font-size:12px;font-weight:600;color:var(--ds-muted)}
+.ds-subtes dd{margin:0;font-size:18px;font-weight:800;color:var(--ds-ink);font-variant-numeric:tabular-nums}
+.ds-pct{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.ds-progress{height:8px;margin:8px 0 8px;background:#E8EDF5}
+.ds-progress i{background:var(--blue)}
+.ds-next{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--ds-line);border-radius:12px;margin-bottom:14px}
+.ds-next-ico{width:38px;height:38px;border-radius:10px;background:var(--sky);color:var(--navy);display:grid;place-items:center;flex:none}
+.ds-next-ico svg{width:18px;height:18px}
+.ds-next span:last-child{display:flex;flex-direction:column;min-width:0}
+.ds-next small{font-size:12px;color:var(--ds-muted)}
+.ds-next b{font-size:15px;color:var(--ds-ink);line-height:1.35;margin:1px 0}
+.ds-kosong{display:flex;gap:12px;align-items:flex-start;color:var(--ds-muted);font-size:14px;padding:8px 0}
+.ds-kosong svg{width:22px;height:22px;flex:none;color:#8590A6;margin-top:2px}
+.ds-kosong p{margin:0}.ds-kosong b{display:block;color:var(--ds-ink);font-size:15px}
+
+/* kode akses */
+body.dash-skd #cardVoucher{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 22px;background:#fff}
+.dv-ico{width:42px;height:42px;border-radius:12px;background:var(--sky);color:var(--navy);display:grid;place-items:center;flex:none}
+.dv-ico svg{width:20px;height:20px}
+.dv-teks{flex:1 1 260px;min-width:0}
+.dv-teks h3{margin:0 0 2px;font-size:16px}
+.dv-teks p{margin:0;font-size:14px;color:var(--ds-muted)}
+.dv-form{display:flex;gap:8px;flex:1 1 320px}
+.dv-form input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.04em}
+.dv-form input::placeholder{text-transform:none;letter-spacing:0}
+
+/* HP & tablet */
+@media(max-width:760px){
+  body.dash-skd .dash-head{margin-top:10px}
+  body.dash-skd .dash-head h1{font-size:23px}
+  body.dash-skd .dash-head .mini-stat div{flex:1;padding:10px 12px}
+  body.dash-skd .dash-head .mini-stat b{font-size:19px}
+  body.dash-skd .dash-head .mini-stat span{font-size:12px;white-space:normal}
+  .ds-to,body.dash-skd #cardTerakhir,body.dash-skd #cardBelajar{padding:18px}
+  .ds-aksi .btn{flex:1 1 auto}
+  .dv-form{flex-basis:100%}
+}
+@media(max-width:760px){.dv-ico{display:none}}

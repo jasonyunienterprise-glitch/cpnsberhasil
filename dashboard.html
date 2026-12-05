@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -50,7 +50,7 @@
 
     <!-- ===== DASHBOARD ===== -->
     <div data-view="beranda">
-      <div class="sec-head"><h2>Bisa dikerjakan sekarang</h2><a id="lnkSemua" href="#" style="white-space:nowrap">Lihat semua ›</a></div>
+      <div class="sec-head"><h2 id="judulSiap">Bisa dikerjakan sekarang</h2><a id="lnkSemua" href="#" style="white-space:nowrap">Lihat semua ›</a></div>
       <div class="grid grid-2" id="siap" aria-live="polite">
         <div class="sk-card"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-btn"></div></div>
         <div class="sk-card"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-btn"></div></div>
@@ -59,7 +59,7 @@
         <div class="card" id="cardTerakhir" style="margin:0"><h3>Hasil terakhir</h3>
           <div class="empty" style="padding:14px 0"><b>Belum ada hasil</b>Hasil try out yang selesai tampil di sini.</div></div>
         <div class="card" id="cardBelajar" style="margin:0"><h3>Lanjut belajar</h3><div class="loading small">Memuat…</div></div>
-        <div class="card" style="margin:0"><h3>Punya kode voucher?</h3>
+        <div class="card" id="cardVoucher" style="margin:0"><h3>Punya kode voucher?</h3>
           <form class="row fVoucher"><input class="grow vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber" type="submit">Pakai</button></form>
           <p class="small muted" style="margin:10px 0 0">Kode dibagikan di grup komunitas dan promo resmi.</p></div>
       </div>
@@ -109,6 +109,16 @@
   $("progLabel").textContent = "Program " + PG.nama;
   $("heroTeks").textContent = prog === "skb" ? "Persiapan SKB Hukum: try out, materi hukum, dan pembahasan dengan rujukan peraturan." : "Persiapan SKD: try out TWK, TIU, TKP, materi, dan pembahasan.";
   $("lnkSemua").href = "dashboard.html?program=" + prog + "&v=tryout";
+  // Penyempurnaan tampilan khusus Dashboard SKD (halaman lain tidak terpengaruh)
+  const DS = VIEW === "beranda" && prog === "skd";
+  document.body.classList.toggle("dash-skd", DS);
+  if (DS) {
+    $("judulSiap").textContent = "Try Out tersedia";
+    $("lnkSemua").textContent = "Lihat semua Try Out";
+    $("cardVoucher").innerHTML = `<div class="dv-ico">${App.ico("ticket")}</div>
+      <div class="dv-teks"><h3>Punya kode akses?</h3><p>Masukkan kode voucher dari promo resmi atau grup komunitas untuk membuka Try Out.</p></div>
+      <form class="fVoucher dv-form"><label class="sr-only" for="dvKode">Kode akses</label><input class="vKode" id="dvKode" placeholder="Masukkan kode" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn btn-primary" type="submit">Gunakan kode</button></form>`;
+  }
   document.title = JUDUL[VIEW] + " " + PG.nama + " — CPNS Berhasil";
   App.PROVINSI.forEach((x) => $("pProv").insertAdjacentHTML("beforeend", `<option>${x}</option>`));
 
@@ -121,7 +131,9 @@
     $("pMinat").value = (p && p.program_minat) || "";
     $("pWaInfo").checked = !!(p && p.wa_info);
     $("pPublik").checked = !p || p.tampil_publik !== false;
-    $("sapa").textContent = p && p.nama ? "Halo, " + p.nama.split(" ")[0] + "!" : "Halo, Pejuang CPNS!";
+    const depan = p && p.nama ? p.nama.trim().split(" ")[0] : "";
+    if (DS) { const j = new Date().getHours(); $("sapa").textContent = (j < 11 ? "Selamat pagi" : j < 15 ? "Selamat siang" : j < 18 ? "Selamat sore" : "Selamat malam") + (depan ? ", " + depan : ""); }
+    else $("sapa").textContent = depan ? "Halo, " + depan + "!" : "Halo, Pejuang CPNS!";
   }
   const waOk = (w) => /^(\+?62|0)?8\d{7,12}$/.test(String(w || "").replace(/[\s.\-()]/g, ""));
   const lengkap = () => !!(p && p.nama && p.provinsi && waOk(p.no_wa) && p.instansi && p.program_minat);
@@ -178,6 +190,7 @@
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
   function kartu(t) {
+    if (DS) return kartuDS(t);
     const now = Date.now(), jadwal = t.pakai_jadwal !== false;
     const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
     let status, aksi = "";
@@ -198,7 +211,9 @@
       status = st("st-closed", "lock", "Akses dicabut");
     } else if (!t.punya_akses) {
       status = st("st-lock", "lock", "Terkunci");
-      aksi = `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a><button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
+      // Mini TO terkunci hanya terbuka lewat paket Full Akses; Full TO bisa dibeli satuan
+      aksi = (tipeTO(t) === "MINI" ? `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`
+        : `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a>`) + `<button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
       aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai kerjakan</button>`;
@@ -212,6 +227,52 @@
       <div class="to-meta"><span>${I("cal")}${periode}</span><span>${I("clock")}${t.durasi_menit} menit</span><span>${I("list")}${t.jumlah_soal} soal</span>${t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<span>${I("trophy")}Ranking ${App.fmtTgl(t.pengumuman)}</span>` : ""}</div>
       ${t.attempt_selesai ? skorMini(t) : ""}
       <div class="row">${aksi}${rank}</div></article>`;
+  }
+
+  // ----- Kartu Try Out versi Dashboard SKD -----
+  const tglPendek = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  function kartuDS(t) {
+    const now = Date.now(), jadwal = t.pakai_jadwal !== false;
+    const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
+    const mini = tipeTO(t) === "MINI", gratis = t.mode_akses === "gratis";
+    let status, aksi = "", kunci = false;
+    if (t.attempt_id && t.attempt_selesai) {
+      status = st("st-done", "check", "Selesai");
+      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Lihat hasil &amp; pembahasan</a>`;
+    } else if (t.attempt_id) {
+      status = st("st-run", "clock", "Sedang dikerjakan");
+      aksi = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${t.attempt_id}">Lanjutkan Try Out</a>`;
+    } else if (now < mulai) {
+      status = st("st-soon", "cal", "Segera dibuka");
+      aksi = `<button class="btn btn-ghost btn-sm" disabled>Dibuka ${tglPendek(t.mulai)}</button>`;
+    } else if (now > tutup) {
+      status = st("st-closed", "lock", "Sudah ditutup");
+    } else if (t.status_akses === "kedaluwarsa") {
+      status = st("st-closed", "clock", "Akses berakhir");
+    } else if (t.status_akses === "dicabut") {
+      status = st("st-closed", "lock", "Akses dicabut");
+    } else if (!t.punya_akses) {
+      kunci = true;
+      status = st("st-lock", "lock", "Terkunci");
+      aksi = (mini ? `<a class="btn btn-primary btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`
+        : `<a class="btn btn-primary btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a>`) +
+        `<button class="btn btn-ghost btn-sm" data-voucher>Pakai kode akses</button>`;
+    } else {
+      status = st("st-todo", "play", "Belum dimulai");
+      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai Try Out</button>`;
+    }
+    const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
+    const waktu = jadwal ? (now < mulai ? "Dibuka " + tglPendek(t.mulai) : "Tutup " + tglPendek(t.selesai))
+      : t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu";
+    const akses = gratis ? `<span class="ds-akses ds-gratis">Gratis</span>`
+      : `<span class="ds-akses ds-premium">${I("star")}Premium</span>`;
+    const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini TO ini terbuka untuk pemilik paket Full Akses SKD." : `Beli satuan ${App.rupiah(App.K.HARGA_PER_TO)}, atau buka semua Try Out SKD dengan paket Full Akses.`}</p>` : "";
+    return `<article class="card ds-to${kunci ? " is-kunci" : ""}">
+      <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini TO" : "Full TO"}</span></div>${status}</div>
+      <h3>${App.esc(t.judul)}</h3>
+      <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li></ul>
+      ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
+      ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
   }
   const vouc = () => { const el = document.querySelector('[data-view]:not(.hidden) .vKode'); if (el) { el.focus(); el.scrollIntoView({ behavior: "smooth", block: "center" }); } };
   function pasangAksi(box) {
@@ -244,7 +305,9 @@
     const skor = selesai.map((t) => Number(t.total) || 0);
     const rata = skor.length ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length) : "–";
     const maks = skor.length ? Math.max(...skor) : "–";
-    $("miniStat").innerHTML = [[selesai.length, "TO selesai"], [rata, "Rata-rata"], [maks, "Tertinggi"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+    $("miniStat").innerHTML = (DS ? [[selesai.length, "Try Out selesai"], [rata, "Rata-rata nilai"], [maks, "Nilai tertinggi"]] : [[selesai.length, "TO selesai"], [rata, "Rata-rata"], [maks, "Tertinggi"]]).map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+    if (DS) $("heroTeks").textContent = siap.length ? `${siap.length} Try Out siap kamu kerjakan. Kerjakan satu hari ini untuk menjaga ritme belajar.`
+      : selesai.length ? "Semua Try Out yang tersedia sudah kamu kerjakan. Pelajari pembahasannya sambil menunggu batch berikutnya." : "Mulai dari Try Out gratis untuk mengukur kemampuan awal SKD-mu.";
     const sc = (cls, ic, v, l) => `<div class="stat-card ${cls}"><div class="si">${I(ic)}</div><div><b>${v}</b><span>${l}</span></div></div>`;
     $("stats").innerHTML = sc("", "check", selesai.length, "Try out selesai") + sc("y", "chart", rata, "Rata-rata skor") + sc("", "star", maks, "Skor tertinggi") + sc("y", "play", siap.length, "Siap dikerjakan");
 
@@ -254,12 +317,28 @@
       `<div class="card empty" style="grid-column:1/-1"><div class="ico">${I("check")}</div><b>${selesai.length ? "Semua try out yang terbuka sudah kamu kerjakan" : "Belum ada try out " + App.esc(PG.nama) + " yang terbuka"}</b>${selesai.length ? `<a href="dashboard.html?program=${prog}&v=riwayat">Lihat hasil dan pembahasan ›</a>` : "Pantau info terbaru di grup komunitas."}</div>`;
     pasangAksi($("siap"));
 
-    if (selesai.length) {
+    if (DS) {
+      if (selesai.length) {
+        const t = selesai[0], r = t.skor_rinci || {}, keys = App.urutSubtes(Object.keys(r));
+        const lulus = t.lulus === true ? `<span class="status st-done">${I("check")}Lolos passing grade</span>` : t.lulus === false ? `<span class="status st-closed">${I("info")}Belum lolos passing grade</span>` : "";
+        $("cardTerakhir").innerHTML = `<div class="ds-kartu-head"><h3>Hasil terakhir</h3>${lulus}</div>
+          <p class="ds-sub">${App.esc(t.judul)}${t.attempt_selesai ? " · " + tglPendek(t.attempt_selesai) : ""}</p>
+          <div class="ds-nilai"><b>${t.total}</b><span>nilai total</span></div>
+          ${keys.length > 1 ? `<dl class="ds-subtes">${keys.map((k) => `<div><dt>${App.esc(k)}</dt><dd>${r[k]}</dd></div>`).join("")}</dl>` : ""}
+          <div class="ds-aksi"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a>${t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.tryout_id || t.id}">Lihat ranking</a>` : ""}</div>`;
+      } else {
+        $("cardTerakhir").innerHTML = `<div class="ds-kartu-head"><h3>Hasil terakhir</h3></div>
+          <div class="ds-kosong">${I("chart")}<p><b>Belum ada nilai</b>Selesaikan Try Out pertamamu untuk melihat nilai, pembahasan, dan posisi di ranking.</p></div>`;
+      }
+    }
+    if (selesai.length && !DS) {
       const t = selesai[0];
       $("cardTerakhir").innerHTML = `<h3>Hasil terakhir</h3><div class="small muted" style="margin-bottom:8px">${App.esc(t.judul)}</div>
         <div class="row" style="align-items:baseline;gap:8px"><b style="font-size:30px;color:var(--navy);font-variant-numeric:tabular-nums">${t.total}</b><span class="small muted">poin</span>
         ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai min.</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi</span>' : ""}</div>
         <div class="row" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Pembahasan</a>${t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.tryout_id || t.id}">Ranking</a>` : ""}</div>`;
+    }
+    if (selesai.length) {
       $("riwayat").innerHTML = `<table><thead><tr><th>Tryout</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
         <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
         <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b></td>
@@ -272,6 +351,17 @@
       const kat = await App.rpc("daftar_materi", { p_program: PG.kode });
       const semuaM = kat.flatMap((c) => c.materi.map((m) => ({ ...m, buka: c.terbuka || m.gratis, kat: c.nama })));
       const bisa = semuaM.filter((m) => m.buka), sudah = bisa.filter((m) => m.selesai).length, next = bisa.find((m) => !m.selesai);
+      if (DS) {
+        const pct = bisa.length ? Math.round(100 * sudah / bisa.length) : 0;
+        const TIPE = { artikel: "Artikel", pdf: "PDF", video: "Video" };
+        $("cardBelajar").innerHTML = `<div class="ds-kartu-head"><h3>Lanjutkan belajar</h3>${bisa.length ? `<span class="ds-pct">${pct}%</span>` : ""}</div>` + (!semuaM.length
+          ? `<div class="ds-kosong">${I("book")}<p><b>Materi sedang disiapkan</b>Materi SKD akan tampil di sini begitu tersedia.</p></div>`
+          : `${bisa.length ? `<div class="progress ds-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres materi"><i style="width:${pct}%"></i></div><p class="ds-sub">${sudah} dari ${bisa.length} materi selesai dipelajari</p>` : ""}
+            ${next ? `<div class="ds-next"><span class="ds-next-ico">${I(next.tipe === "video" ? "video" : next.tipe === "pdf" ? "file" : "text")}</span><span><small>${App.esc(next.kat)}</small><b>${App.esc(next.judul)}</b><small>${[TIPE[next.tipe], next.durasi_menit ? next.durasi_menit + " menit" : ""].filter(Boolean).join(", ")}</small></span></div>
+              <div class="ds-aksi"><a class="btn btn-primary btn-sm" href="materi.html?program=${prog}&m=${next.id}">${sudah ? "Lanjutkan materi" : "Mulai belajar"}</a><a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}">Semua materi</a></div>`
+            : `<p class="ds-sub">${bisa.length ? "Semua materi yang terbuka sudah kamu pelajari." : "Materi SKD terbuka untuk pemilik paket Full Akses."}</p><div class="ds-aksi"><a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}">Lihat materi</a></div>`}`);
+        return;
+      }
       $("cardBelajar").innerHTML = `<h3>Lanjut belajar</h3>` + (!semuaM.length ? `<div class="small muted">Materi ${App.esc(PG.nama)} sedang disiapkan.</div>` :
         `${bisa.length ? `<div class="mat-progress" style="min-width:0;margin-bottom:10px"><div class="progress"><i style="width:${Math.round(100 * sudah / bisa.length)}%"></i></div><span class="small muted">${sudah}/${bisa.length}</span></div>` : ""}
         ${next ? `<div class="small muted">${App.esc(next.kat)}</div><b style="display:block;margin-bottom:10px">${App.esc(next.judul)}</b><a class="btn btn-primary btn-sm" href="materi.html?program=${prog}&m=${next.id}">Buka materi</a>`
