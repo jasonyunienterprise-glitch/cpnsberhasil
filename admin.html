@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -385,13 +385,16 @@
     for (let i = 0; i < teks.length; i++) {
       const c = teks[i];
       if (q) { if (c === '"') { if (teks[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-      else if (c === '"' && cell === "") q = true;
+      else if (c === '"' && cell.trim() === "") { q = true; cell = ""; }
       else if (c === d) { row.push(cell); cell = ""; }
       else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
       else cell += c;
     }
     row.push(cell); rows.push(row);
-    return rows.filter((r) => r.some((c) => c.trim() !== ""));
+    // Baris yang seluruhnya terbungkus tanda kutip (sering terjadi bila CSV dibuka lalu disimpan ulang di Excel
+    // dengan semua data di satu kolom): urai ulang isinya supaya kolomnya terbaca.
+    const urai = (r) => (r.length === 1 && r[0].includes(d) ? parseTabel(r[0]).flatMap((x) => x) : r);
+    return rows.map(urai).filter((r) => r.some((c) => c.trim() !== ""));
   }
 
   let siapImport = null;
@@ -405,7 +408,7 @@
       const [sub0, soal, A, B, C, D, E, kunci0, pemb, gbr] = c;
       const sub = (sub0 || "").toUpperCase().replace(/\s+/g, " ");
       if (!sub) return err.push(`Baris ${no}: kategori kosong`);
-      if (sub.length > 40) return err.push(`Baris ${no}: kategori terlalu panjang (maks. 40 huruf)`);
+      if (sub.length > 40) return err.push(`Baris ${no}: kolom tidak terpisah dengan benar (kategori terbaca "${sub.slice(0, 30)}…"). Pastikan kategori, soal, A–E, kunci ada di kolom masing-masing.`);
       if (!soal) return err.push(`Baris ${no}: teks soal kosong`);
       const opsi = { A, B, C, D, E };
       Object.keys(opsi).forEach((k) => { if (!opsi[k]) delete opsi[k]; });
