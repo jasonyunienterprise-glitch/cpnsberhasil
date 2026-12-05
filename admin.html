@@ -429,6 +429,7 @@
         item.kunci = kunci;
       }
       if (!pemb) warn.push(`Baris ${no}: belum ada pembahasan`);
+      if (c.some((x) => x.includes("\uFFFD"))) return err.push(`Baris ${no}: ada karakter yang tidak terbaca (�). Simpan ulang file dari Excel dengan pilihan "CSV UTF-8 (Comma delimited)".`);
       hasil.push(item);
     });
     const urut = App.urutSubtes([...new Set(hasil.map((q) => q.subtes))]);
@@ -443,7 +444,14 @@
   }
   $("btnCek").onclick = periksa;
   $("soalTeks").oninput = () => { siapImport = null; $("btnImport").disabled = true; };
-  $("fileCsv").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $("soalTeks").value = await f.text(); periksa(); };
+  // File CSV dari Excel ("CSV (Comma delimited)") tersimpan dalam Windows-1252, bukan UTF-8.
+  // Jika bukan UTF-8 yang sah, baca ulang sebagai Windows-1252 supaya “ ” – × • tidak berubah jadi tanda tanya.
+  async function bacaTeks(f) {
+    const buf = await f.arrayBuffer();
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch (_) { return new TextDecoder("windows-1252").decode(buf); }
+  }
+  $("fileCsv").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $("soalTeks").value = await bacaTeks(f); e.target.value = ""; periksa(); };
   $("btnImport").onclick = async () => {
     const id = $("soalTo").value;
     if (!id || !siapImport) return;
