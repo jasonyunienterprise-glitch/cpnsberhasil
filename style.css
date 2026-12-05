@@ -807,3 +807,7 @@ html.gelap .qnav button.ragu{background:var(--yellow);border-color:var(--yellow)
 html.gelap .opt.sel{background:var(--sky)}
 html.gelap .tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 html.gelap a.mat-item:hover,html.gelap .sb-toggle:hover{background:var(--sky)}
+
+/* teks soal, pilihan, dan pembahasan rata kanan-kiri agar nyaman dibaca */
+.qtext,.opt .t,.rsoal,.ropt,.pemb{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto}
+.opt .t{flex:1;min-width:0}

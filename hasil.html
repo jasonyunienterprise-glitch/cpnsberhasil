@@ -94,7 +94,7 @@
       return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${esc(q.subtes)}">
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span></b><span class="small">${ket}</span></div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="" style="margin-bottom:10px;border-radius:8px">` : ""}
-        <div style="white-space:pre-wrap;margin-bottom:8px">${esc(q.soal)}</div>${opsi}${kunciTxt}
+        <div class="rsoal" style="white-space:pre-wrap;margin-bottom:8px">${esc(q.soal)}</div>${opsi}${kunciTxt}
         ${q.pembahasan ? `<div class="pemb"><b>Pembahasan:</b>\n${esc(q.pembahasan)}</div>` : ""}</div>`;
     }).join("");
     html += `<div class="row" style="margin-bottom:12px">
