@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=16">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </head>
 <body>
 <header class="exam-top">
@@ -20,14 +20,22 @@
       <div id="judul" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Memuat…</div>
       <div class="savestat"><span id="saveStat">&nbsp;</span> <span class="tab-warn hidden" id="tabInfo"></span></div>
     </div>
-    <div class="timer" id="timer">--:--</div>
+    <div class="exam-alat">
+      <div class="fs-ctl" role="group" aria-label="Ukuran huruf soal">
+        <button type="button" id="fsKecil" aria-label="Perkecil huruf soal"><span aria-hidden="true">A</span>−</button>
+        <span id="fsLvl" class="fs-lvl" aria-live="polite"></span>
+        <button type="button" id="fsBesar" aria-label="Perbesar huruf soal"><span aria-hidden="true">A</span>+</button>
+      </div>
+      <button type="button" class="exam-ikon" data-tema-btn><span class="tm-ico"></span></button>
+      <div class="timer" id="timer">--:--</div>
+    </div>
   </div>
 </header>
 
 <div class="wrap">
   <div id="loading" class="loading">Menyiapkan soal…</div>
   <div class="exam hidden" id="exam">
-    <section class="card" id="qcard">
+    <section class="card tanpa-salin" id="qcard">
       <div class="qhead">
         <div><b id="qNo">Soal 1</b> <span class="badge b-info" id="qSub">TWK</span></div>
         <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Tandai</label>
@@ -130,6 +138,25 @@
       b.className = (ragu.has(q.id) ? "ragu" : jawaban[q.id] ? "ans" : "") + (+b.dataset.i === cur ? " cur" : "");
     });
   }
+  // ukuran huruf soal: 5 tingkat, bawaan tingkat 3 (tengah); diingat di perangkat ini
+  const FS = [[15, 14.5], [16.5, 15.5], [18, 17], [20.5, 19], [23, 21.5]];
+  let fsTingkat = 3;
+  try { const x = +localStorage.getItem("cb_font_soal"); if (x >= 1 && x <= 5) fsTingkat = x; } catch (e) {}
+  function aturFs(n, simpan) {
+    fsTingkat = Math.min(5, Math.max(1, n));
+    const kartu = $("qcard");
+    kartu.style.setProperty("--fs-soal", FS[fsTingkat - 1][0] + "px");
+    kartu.style.setProperty("--fs-opsi", FS[fsTingkat - 1][1] + "px");
+    $("fsLvl").textContent = fsTingkat + "/5";
+    $("fsLvl").setAttribute("aria-label", "Ukuran huruf tingkat " + fsTingkat + " dari 5");
+    $("fsKecil").disabled = fsTingkat === 1;
+    $("fsBesar").disabled = fsTingkat === 5;
+    if (simpan) try { localStorage.setItem("cb_font_soal", fsTingkat); } catch (e) {}
+  }
+  $("fsKecil").onclick = () => aturFs(fsTingkat - 1, true);
+  $("fsBesar").onclick = () => aturFs(fsTingkat + 1, true);
+  aturFs(fsTingkat, false);
+
   function render() {
     const q = soal[cur];
     $("qNo").textContent = "Soal " + (cur + 1);

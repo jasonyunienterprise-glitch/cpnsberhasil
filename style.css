@@ -670,3 +670,140 @@ body.has-bottomnav .wa-float{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 .vKode::placeholder,#vKode::placeholder{text-transform:none}
 .to-beli-item .b-skd{background:#0B3B8C;color:#fff}.to-beli-item .b-skb{background:#D4AF37;color:#0F3D33}
+
+/* =====================================================================
+   PERLINDUNGAN SOAL — soal, jawaban, dan pembahasan tidak bisa diblok/disalin/dicetak
+   ===================================================================== */
+.tanpa-salin{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tanpa-salin img{pointer-events:none;-webkit-user-drag:none}
+@media print{.tanpa-salin{display:none!important}}
+
+/* =====================================================================
+   UJIAN — ukuran huruf soal (5 tingkat) dan alat di bilah atas
+   ===================================================================== */
+.qtext{font-size:var(--fs-soal,18px)}
+.opt{font-size:var(--fs-opsi,17px)}
+.exam-alat{display:flex;align-items:center;gap:8px;flex:none}
+.fs-ctl{display:inline-flex;align-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:2px}
+.fs-ctl button,.exam-ikon{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:38px;height:38px;border:0;background:none;color:#fff;font:800 15px var(--font);cursor:pointer;border-radius:10px;padding:0 6px}
+.fs-ctl button span{font-size:16px}
+.fs-ctl button:first-child span{font-size:13px}
+.fs-ctl button:hover:not(:disabled),.exam-ikon:hover{background:rgba(255,255,255,.14)}
+.fs-ctl button:disabled{opacity:.35;cursor:not-allowed}
+.fs-lvl{font-size:12px;font-weight:700;color:#C3D0EA;min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.exam-ikon{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.exam-ikon svg,.tema-ikon svg{width:19px;height:19px}
+@media(max-width:560px){
+  .exam-top .wrap{padding:0 12px;gap:8px}
+  .exam-alat{gap:6px}
+  .fs-lvl{display:none}
+  .fs-ctl button,.exam-ikon{min-width:34px;height:34px}
+  .timer{font-size:18px;min-width:78px;padding:5px 10px}
+}
+
+/* tombol mode malam/siang */
+.tema-ikon{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;cursor:pointer;margin-right:6px;padding:0}
+.tema-ikon:hover{color:var(--ink);border-color:var(--line-2)}
+.sb-tema .tm-ico{display:grid}
+.sb-tema .tm-ico svg,.menu-tema .tm-ico svg{width:20px;height:20px}
+.menu-tema .tm-ico{display:grid;color:var(--muted)}
+
+/* =====================================================================
+   MODE MALAM — dipasang lewat class "gelap" di <html>
+   Warna merek tetap (biru SKD, hijau-emas SKB), permukaan menjadi gelap.
+   --navy dipakai sebagai latar tombol/label (teks putih); teks yang semula
+   ber-warna navy memakai --aksen supaya tetap terbaca di latar gelap.
+   ===================================================================== */
+html.gelap{color-scheme:dark}
+html.gelap body,html.gelap body.tema-skd{
+  --navy:#2D5BC4; --navy-700:#2650AE; --navy-900:#0F1A33;
+  --blue:#8DB0FF; --blue-700:#B3CBFF; --aksen:#A9C4FF;
+  --sky:#18243D; --sky-2:#25365A;
+  --yellow:#FBBF24; --yellow-300:#FCD34D; --yellow-700:#F5C451; --yellow-50:#262111;
+  --bg:#0B1220; --card:#131C2E; --ink:#E4EAF5; --muted:#9BA8C0; --line:#25314A; --line-2:#36445F;
+  --ok:#4CC38A; --ok-bg:#11291E; --warn:#F2C25B; --warn-bg:#2C230E; --bad:#F27B72; --bad-bg:#33171A;
+  --shadow-sm:none; --shadow:0 12px 28px -12px rgba(0,0,0,.6); --shadow-lg:0 24px 60px -20px rgba(0,0,0,.75);
+}
+html.gelap body.tema-skb{
+  --navy:#1F7A63; --navy-700:#1A6854; --navy-900:#0D1F1A;
+  --blue:#7FD4B6; --blue-700:#A6E4CD; --aksen:#93DCC2;
+  --sky:#13261F; --sky-2:#1E3A2F;
+  --yellow:#D4AF37; --yellow-300:#E3C766; --yellow-700:#E3C766; --yellow-50:#25200F;
+  --bg:#0A1310; --card:#111D19; --line:#22342D; --line-2:#33493F;
+}
+/* judul & angka besar: navy gelap tidak terbaca di latar gelap */
+html.gelap h1,html.gelap h2,html.gelap h3,html.gelap .brand,html.gelap .brand:hover,html.gelap .stat-card b,html.gelap .kpi b,
+html.gelap .bigscore,html.gelap .qhead b,html.gelap .harga-kecil,html.gelap .pk-harga b,html.gelap .ds-subtes dd,html.gelap .paket h3,
+html.gelap .tb-ctx,html.gelap .ljk-head b{color:var(--ink)}
+/* teks/ikon yang semula navy */
+html.gelap .topnav a:hover,html.gelap .topnav button:hover,html.gelap .menu a:hover,html.gelap .menu button:hover,html.gelap .b-info,html.gelap .alert-info,
+html.gelap .to-meta svg,html.gelap .ds-meta svg,html.gelap .subhead,html.gelap .seg button.on,html.gelap .seg button:hover,html.gelap .prog .btn,html.gelap .prog .btn:hover,
+html.gelap .btn-ghost,html.gelap .btn-ghost:hover:not(:disabled),html.gelap .empty .ico,html.gelap .stat-card .si,html.gelap .mat-item .mi,html.gelap .ds-nilai b,
+html.gelap .ds-pct,html.gelap .ds-next-ico,html.gelap .ds-kosong svg,html.gelap .st-soon,html.gelap .qnav button:hover,html.gelap .tabs button:hover,
+html.gelap .bottomnav a[aria-current=page],html.gelap .pw-btn:hover,html.gelap .ljk-head span,html.gelap .prog-switch a:not(.on):hover,html.gelap .sb-toggle:hover{color:var(--aksen)!important}
+html.gelap .btn-ghost:hover:not(:disabled),html.gelap .prog .btn:hover,html.gelap .qnav button:hover{border-color:var(--aksen)}
+html.gelap .quick a:hover,html.gelap a.mat-item:hover{border-color:var(--aksen)}
+html.gelap .opt.sel{border-color:var(--aksen)}
+html.gelap .qnav button.ragu::after{border-color:var(--card)}
+/* permukaan putih */
+html.gelap .menu,html.gelap .btn-ghost,html.gelap .btn-ghost:hover:not(:disabled),html.gelap input,html.gelap select,html.gelap textarea,html.gelap .tbl-wrap,
+html.gelap .disclaimer,html.gelap .sk-card,html.gelap .ljk,html.gelap .gbtn,html.gelap .prog .btn,html.gelap .stat-card,html.gelap .quick a,html.gelap .opt,
+html.gelap .qnav button,html.gelap .modal,html.gelap .podium .p,html.gelap .tabs button,html.gelap .mat-item,html.gelap .prog-tabs,html.gelap .sidebar,
+html.gelap .paket,html.gelap .sb-toggle,html.gelap #btnSelesai,html.gelap .skip{background:var(--card)}
+html.gelap .gbtn{color:var(--ink)}
+html.gelap .gbtn:hover{background:var(--sky)}
+html.gelap .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+html.gelap .prog-switch a:not(.on):hover{background:var(--card)!important}
+html.gelap .topbar{background:rgba(19,28,46,.9)}
+html.gelap body.tema-skb .topbar{background:rgba(17,29,25,.9)}
+html.gelap .bottomnav,html.gelap .exam-bottom{background:rgba(19,28,46,.96)}
+html.gelap body.tema-skb .bottomnav,html.gelap body.tema-skb .exam-bottom{background:rgba(17,29,25,.96)}
+html.gelap th,html.gelap body.tema-skb th{background:var(--sky)}
+html.gelap tbody tr:hover td,html.gelap body.tema-skb tbody tr:hover td{background:rgba(255,255,255,.03)}
+html.gelap .opt:hover,html.gelap body.tema-skb .opt:hover{background:var(--sky)}
+html.gelap .seg,html.gelap body.tema-skb .seg{background:#0A101C}
+html.gelap .progress,html.gelap .bar,html.gelap .stack{background:var(--line)}
+html.gelap .skeleton{background:linear-gradient(90deg,#1A2438 25%,#222E46 37%,#1A2438 63%);background-size:400% 100%}
+html.gelap .st-todo,html.gelap body.tema-skb .st-todo{background:var(--sky);color:var(--muted)}
+html.gelap .alert-warn{color:var(--warn);border-color:#4A3A12}
+html.gelap .alert-bad{color:var(--bad);border-color:#5A2226}
+html.gelap .pemb,html.gelap body.tema-skb .pemb,html.gelap .ljk-head span{border-color:#4A3E17}
+html.gelap .ropt.kunci{border-color:#1F5A3C}
+html.gelap .ropt.salah{border-color:#6A2A2D}
+html.gelap input::placeholder{color:#6F7C94}
+html.gelap input:hover,html.gelap select:hover,html.gelap textarea:hover{border-color:#4A5A7A}
+html.gelap #btnSelesai{border-color:#6A2A2D}
+html.gelap .btn-danger,html.gelap #btnSelesai:hover:not(:disabled),html.gelap .timer.low{background:#C62828;border-color:#C62828;color:#fff}
+html.gelap .pk-diskon{background:#C62828}
+html.gelap .pk-harga s{color:var(--muted);text-decoration-color:var(--bad)}
+html.gelap .pk-promo{color:#FFB4A8;background:var(--bad-bg)}
+html.gelap .pk-prog-skd{background:#18243D;color:#A9C4FF}
+html.gelap .pk-prog-skb{background:#13261F;color:#93DCC2}
+html.gelap .sb-prog a.sp-skd.on{border-color:#5B85E0;background:#18243D}
+html.gelap .sb-prog a.sp-skd.on b{color:#A9C4FF}
+html.gelap .sb-prog a.sp-skb.on{border-color:#D4AF37;background:#25200F}
+html.gelap .sb-prog a.sp-skb.on b{color:#E3C766}
+html.gelap .tema-skb .sb-nav a[aria-current=page]{background:var(--navy)}
+html.gelap .sb-help{background:#10291C;color:#8EE0B2}
+html.gelap .prog-tabs a.pt-skd.on{color:#A9C4FF;border-bottom-color:#5B85E0}
+html.gelap .prog-tabs a.pt-skb.on{color:#93DCC2}
+html.gelap .community{background:var(--sky)}
+html.gelap .to-beli-item .b-skd,html.gelap .prog-switch a.on.skd{background:#2D5BC4!important}
+html.gelap .prog-switch a.on.skb{background:#1F7A63!important}
+html.gelap .tb-dot{background:var(--aksen)}
+html.gelap .site-foot{background:#070C16}
+html.gelap .faq summary::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1 6h10' stroke='%23A9C4FF' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+html.gelap .faq details[open] summary::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1 6h10' stroke='%230A2A66' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+html.gelap .modal-bg{background:rgba(0,0,0,.6)}
+html.gelap .hero,html.gelap .dash-hero,html.gelap .dash-head,html.gelap .exam-top,html.gelap .me-card{border:1px solid var(--line)}
+html.gelap .hero{border-width:0 0 1px}
+html.gelap .exam-top{border-width:0 0 1px}
+html.gelap #toast{background:#E4EAF5;color:#0B1220}
+html.gelap .brand-logo,html.gelap .sb-brand img{background:#fff;border-radius:8px;padding:2px 6px}
+html.gelap .pdf-box{background:#fff}
+/* status aktif tetap menang atas permukaan gelap */
+html.gelap .qnav button.ans{background:var(--navy);border-color:var(--navy);color:#fff}
+html.gelap .qnav button.ragu{background:var(--yellow);border-color:var(--yellow);color:#111}
+html.gelap .opt.sel{background:var(--sky)}
+html.gelap .tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+html.gelap a.mat-item:hover,html.gelap .sb-toggle:hover{background:var(--sky)}

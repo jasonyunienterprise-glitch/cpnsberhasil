@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=16">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -70,7 +70,7 @@
       <div class="voucher-bar"><b>Punya kode voucher?</b>
         <form class="fVoucher"><input class="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber btn-sm" type="submit">Pakai</button></form></div>
       <div class="sec-head" style="margin-top:6px"><span class="small muted" id="infoJumlah"></span>
-        <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Full TO</button><button data-j="MINI">Mini TO</button></div></div>
+        <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Try Out</button><button data-j="MINI">Mini TO</button></div></div>
       <div class="grid grid-2" id="daftar" aria-live="polite"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -197,11 +197,11 @@
 
   let semua = [], semuaProgram = [], filter = App.param("jenis") === "MINI" || App.param("tipe") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : "";
   const tipeTO = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
-  const badgeTipe = (t) => tipeTO(t) === "MINI" ? '<span class="badge b-info">Mini TO</span>' : `<span class="badge" style="background:var(--navy);color:#fff">Full TO ${App.esc(PG.nama)}</span>`;
+  const badgeTipe = (t) => tipeTO(t) === "MINI" ? '<span class="badge b-info">Mini TO</span>' : `<span class="badge" style="background:var(--navy);color:#fff">Try Out ${App.esc(PG.nama)}</span>`;
   document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === filter));
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
-  // tombol beli: Mini TO terkunci hanya lewat Full Akses; Full TO bisa dibeli satuan (harga dari admin)
+  // tombol beli: Mini TO terkunci hanya lewat Full Akses; Try Out bisa dibeli satuan (harga dari admin)
   let hargaTo = null;
   function tombolBeli(t, mini) {
     if (mini || !hargaTo) return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`;
@@ -230,7 +230,7 @@
       status = st("st-closed", "lock", "Akses dicabut");
     } else if (!t.punya_akses) {
       status = st("st-lock", "lock", "Terkunci");
-      // Mini TO terkunci hanya terbuka lewat paket Full Akses; Full TO bisa dibeli satuan
+      // Mini TO terkunci hanya terbuka lewat paket Full Akses; Try Out bisa dibeli satuan
       aksi = tombolBeli(t, tipeTO(t) === "MINI") + `<button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
@@ -285,7 +285,7 @@
       : `<span class="ds-akses ds-premium">${I("star")}Premium</span>`;
     const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini TO ini terbuka untuk pemilik paket Full Akses SKD." : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out SKD dengan paket Full Akses.` : "Buka semua Try Out SKD dengan paket Full Akses."}</p>` : "";
     return `<article class="card ds-to${kunci ? " is-kunci" : ""}">
-      <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini TO" : "Full TO"}</span></div>${status}</div>
+      <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini TO" : "Try Out"}</span></div>${status}</div>
       <h3>${App.esc(t.judul)}</h3>
       <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li></ul>
       ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
@@ -299,7 +299,7 @@
   function render() {
     const list = semua.filter((t) => !filter || tipeTO(t) === filter);
     $("infoJumlah").textContent = list.length + " try out";
-    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini TO" : filter === "FULL" ? "Full TO" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
+    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini TO" : filter === "FULL" ? "Try Out" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
     pasangAksi($("daftar"));
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => {
@@ -352,7 +352,7 @@
     if (selesai.length && !DS) {
       const t = selesai[0];
       $("cardTerakhir").innerHTML = `<h3>Hasil terakhir</h3><div class="small muted" style="margin-bottom:8px">${App.esc(t.judul)}</div>
-        <div class="row" style="align-items:baseline;gap:8px"><b style="font-size:30px;color:var(--navy);font-variant-numeric:tabular-nums">${t.total}</b><span class="small muted">poin</span>
+        <div class="row" style="align-items:baseline;gap:8px"><b style="font-size:30px;color:var(--aksen,var(--navy));font-variant-numeric:tabular-nums">${t.total}</b><span class="small muted">poin</span>
         ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai min.</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi</span>' : ""}</div>
         <div class="row" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Pembahasan</a>${t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.tryout_id || t.id}">Ranking</a>` : ""}</div>`;
     }

@@ -20,7 +20,7 @@ window.KONFIG = {
   // Harga CADANGAN (Rupiah). Harga yang tampil diatur admin di menu Admin > Harga Paket.
   // Nilai di bawah hanya dipakai bila database belum siap. Masa aktif dihitung sejak pembayaran berhasil.
   HARGA_PER_TO: 25000,
-  MASA_AKTIF_BULAN: 6,
+  MASA_AKTIF_BULAN: 12,
   PAKET: [
     { kode: "FULL_SKD", nama: "Full Akses SKD", program: "skd", harga: 150000 },
     { kode: "FULL_SKB", nama: "Full Akses SKB Hukum", program: "skb", harga: 150000 },

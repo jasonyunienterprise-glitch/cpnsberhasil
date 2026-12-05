@@ -1,4 +1,6 @@
 // Fungsi bersama untuk semua halaman
+// Mode malam/siang: dipasang sebelum halaman tampil supaya tidak berkedip.
+try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.classList.add("gelap"); } catch (e) {}
 (function () {
   const K = window.KONFIG;
   if (!K || K.SUPABASE_URL.includes("XXXX")) {
@@ -164,8 +166,54 @@
     video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',
     text: '<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   };
   const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IK[n] || "") + "</svg>";
+
+  // ---------- Mode malam / siang ----------
+  // Tombol apa pun dengan atribut data-tema-btn menjadi pengalih. Isinya: ikon (.tm-ico) dan teks (.tm-teks, boleh tidak ada).
+  const temaGelap = () => document.documentElement.classList.contains("gelap");
+  function segarkanTombolTema() {
+    const g = temaGelap();
+    document.querySelectorAll("[data-tema-btn]").forEach((b) => {
+      const label = g ? "Mode siang" : "Mode malam";
+      b.setAttribute("aria-label", "Ganti ke " + label.toLowerCase());
+      b.setAttribute("aria-pressed", String(g));
+      if (b.hasAttribute("data-tip")) b.setAttribute("data-tip", label);
+      const i = b.querySelector(".tm-ico"), t = b.querySelector(".tm-teks");
+      if (i) i.innerHTML = ico(g ? "sun" : "moon");
+      if (t) t.textContent = label;
+    });
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", g ? "#0B1220" : "#ffffff");
+  }
+  function aturTema(gelap) {
+    document.documentElement.classList.toggle("gelap", gelap);
+    try { localStorage.setItem("cb_tema", gelap ? "gelap" : "terang"); } catch (e) {}
+    segarkanTombolTema();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-tema-btn]");
+    if (b) { e.preventDefault(); aturTema(!temaGelap()); }
+  });
+  document.addEventListener("DOMContentLoaded", segarkanTombolTema);
+  // ---------- Perlindungan soal: tidak bisa diblok, disalin, klik kanan, atau dicetak ----------
+  // Berlaku untuk elemen dengan class "tanpa-salin" (soal ujian dan halaman pembahasan).
+  const diLindungi = (n) => !!(n && (n.nodeType === 1 ? n : n.parentElement) && (n.nodeType === 1 ? n : n.parentElement).closest(".tanpa-salin"));
+  ["copy", "cut"].forEach((jenis) => document.addEventListener(jenis, (e) => {
+    const sel = document.getSelection && document.getSelection();
+    if (diLindungi(e.target) || (sel && (diLindungi(sel.anchorNode) || diLindungi(sel.focusNode)))) {
+      e.preventDefault();
+      if (window.App && App.toast) App.toast("Soal dan pembahasan tidak dapat disalin");
+    }
+  }, true));
+  ["contextmenu", "dragstart", "selectstart"].forEach((jenis) => document.addEventListener(jenis, (e) => {
+    if (diLindungi(e.target)) e.preventDefault();
+  }, true));
+
+  const tombolTema = (kelas, teks) => '<button type="button" class="' + kelas + '" data-tema-btn' + (teks === "tip" ? ' data-tip=""' : "") + '><span class="tm-ico"></span>' +
+    (teks ? '<span class="tm-teks' + (teks === "tip" ? " sb-teks" : "") + '"></span>' : "") + "</button>";
 
   const jenisLabel = (j) => (j === "MINI" ? "Mini Test" : j);
   const badgeJenis = (j) => '<span class="badge ' + (j === "SKB" ? "b-skb" : j === "MINI" ? "b-mini" : "b-skd") + '">' + esc(jenisLabel(j)) + "</span>";
@@ -247,8 +295,9 @@
           '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
           '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
+          tombolTema("menu-tema", true).replace("<button", '<button role="menuitem"') +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
-        : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
+        : tombolTema("tema-ikon", false) + '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
       "</nav></div>";
     // navigasi bawah untuk HP (hanya bila sudah masuk)
     let bn = document.getElementById("bottomnav");
@@ -277,13 +326,14 @@
         '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
         '<div class="sb-label">Program</div>' +
         '<div class="sb-prog" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
-          '<a href="' + link(k) + '" data-prog="' + k + '" data-tip="Program ' + PROGRAM[k].nama + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + '><i class="sp-abbr" aria-hidden="true">' + k.toUpperCase() + '</i><span class="sb-teks"><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></span></a>").join("") + "</div>" +
+          '<a href="' + link(k) + '" data-prog="' + k + '" data-tip="Program ' + PROGRAM[k].nama + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + '><i class="sp-abbr" aria-hidden="true">' + k.toUpperCase() + '</i><span class="sb-teks"><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Hukum") + "</small></span></a>").join("") + "</div>" +
         '<div class="sb-label">Menu</div><nav class="sb-nav">' + items.map(sbItem).join("") + "</nav>" +
         '<div class="sb-label">Akun</div><nav class="sb-nav">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
         (opts.admin ? sbItem(["admin.html", "shield", "Admin", path === "admin.html"]) : "") + "</nav>" +
         '<div class="sb-foot">' + (waLink() ? '<a class="sb-help" href="' + esc(waLink()) + '" target="_blank" rel="noopener" data-tip="Chat admin via WhatsApp">' + WA_SVG + '<span class="sb-teks"><b>Butuh bantuan?</b><small>Chat admin via WhatsApp</small></span></a>' : "") +
+        tombolTema("sb-out sb-tema", "tip") +
         '<button class="sb-out" id="sbKeluar" data-tip="Keluar">' + ico("out") + '<span class="sb-teks">Keluar</span></button></div>';
       document.body.appendChild(sb);
       document.body.classList.add("has-sidebar");
@@ -313,11 +363,12 @@
       pt.innerHTML = '<div class="wrap">' + ["skd", "skb"].map((k) => {
         sisa.set("program", k);
         return '<a href="' + path + "?" + sisa.toString() + '" class="pt-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + ' data-prog="' + k + '">' +
-          '<span class="pt-dot"></span><span><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></span></a>";
+          '<span class="pt-dot"></span><span><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Hukum") + "</small></span></a>";
       }).join("") + "</div>";
       el.insertAdjacentElement("afterend", pt);
     }
     document.querySelectorAll("#progTabs [data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
+    segarkanTombolTema();
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
     const av = el.querySelector("#btnAvatar"), mn = el.querySelector("#menuProfil");
@@ -468,6 +519,6 @@
     return _harga;
   }
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
-  window.App = { rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
+  window.App = { tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();
