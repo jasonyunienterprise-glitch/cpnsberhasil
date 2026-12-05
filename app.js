@@ -40,7 +40,7 @@
     VOUCHER_KEDALUWARSA: "Kode voucher sudah kedaluwarsa.",
     VOUCHER_HABIS: "Kuota voucher sudah habis.",
     KHUSUS_ADMIN: "Khusus admin.",
-    SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan. Hapus dulu hasil peserta di tab Peserta & Hasil.",
+    SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena masih ada peserta yang sedang mengerjakan atau sudah selesai. Reset dulu hasil mereka di tab Peserta & Hasil.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
     HARGA_TIDAK_VALID: "Harga normal tidak valid.",
     HARGA_PROMO_TIDAK_VALID: "Harga promo harus lebih murah dari harga normal.",

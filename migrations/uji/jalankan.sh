@@ -16,3 +16,6 @@ $P -d uji_cpns -f ../v3_1_profil.sql      # harus aman dijalankan ulang
 $P -d uji_cpns -f 03_uji_v3_1.sql | grep -E '^[0-9]+\.|SEMUA'
 $P -d uji_cpns -f ../v3_2_harga_profil.sql
 $P -d uji_cpns -f 04_uji_v3_2.sql | grep -E '^[0-9]+\.|SEMUA'
+$P -d uji_cpns -f ../v3_3_import_soal.sql
+$P -d uji_cpns -f ../v3_3_import_soal.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 05_uji_v3_3.sql | grep -E '^[0-9]+\.|SEMUA'
