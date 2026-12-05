@@ -17,12 +17,13 @@ window.KONFIG = {
   WHATSAPP: "087776962430",
   WA_PESAN: "Halo admin CPNS Berhasil, saya ingin bertanya tentang try out.",
 
-  // Paket & harga (Rupiah). Masa aktif dalam bulan, dihitung sejak pembayaran berhasil.
+  // Harga CADANGAN (Rupiah). Harga yang tampil diatur admin di menu Admin > Harga Paket.
+  // Nilai di bawah hanya dipakai bila database belum siap. Masa aktif dihitung sejak pembayaran berhasil.
   HARGA_PER_TO: 25000,
   MASA_AKTIF_BULAN: 6,
   PAKET: [
     { kode: "FULL_SKD", nama: "Full Akses SKD", program: "skd", harga: 150000 },
     { kode: "FULL_SKB", nama: "Full Akses SKB Hukum", program: "skb", harga: 150000 },
-    { kode: "FULL_KOMBO", nama: "Full Akses SKD + SKB Hukum", program: "kombo", harga: 250000, unggulan: true },
+    { kode: "FULL_KOMBO", nama: "Full Akses SKD + SKB Hukum", program: "kombo", harga_dasar: 300000, harga: 250000 },
   ],
 };

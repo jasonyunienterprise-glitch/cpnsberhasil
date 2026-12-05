@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -28,8 +28,8 @@
     <div class="paket-grid" id="paketGrid"></div>
 
     <div class="grid-2s" style="margin-top:22px">
-      <section class="card" style="margin:0">
-        <div class="sec-head" style="margin:0 0 6px"><h2 style="margin:0">Beli per try out</h2><span class="harga-kecil" id="hargaTo"></span></div>
+      <section class="card" style="margin:0" id="kartuPerTo">
+        <div class="sec-head" style="margin:0 0 6px"><h2 style="margin:0">Beli per Try Out</h2><span class="harga-kecil" id="hargaTo"></span></div>
         <p class="small muted" style="margin:0 0 12px">Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.</p>
         <div id="daftarTo" class="to-beli"><div class="loading small">Memuat…</div></div>
       </section>
@@ -63,32 +63,45 @@
   const BLN = K.MASA_AKTIF_BULAN || 6;
   $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran, cukup sampai tahap SKB.`;
   $("faqMasa").textContent = `Sejak pembayaran berhasil, selama ${BLN} bulan. Tanggal berakhirnya tampil di "Paket saya".`;
-  $("hargaTo").textContent = rp(K.HARGA_PER_TO) + " / TO";
+  const H = await App.harga();
+  const PAKET = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].map((k) => H[k]).filter(Boolean);
+  const PER_TO = H.PER_TO || null;
+  const keyCakupan = (c) => ({ SKD: "skd", SKB: "skb", KOMBO: "kombo" })[c] || "skd";
+  const namaCakupan = (c) => ({ SKD: "SKD", SKB: "SKB Hukum", KOMBO: "SKD + SKB Hukum" })[c] || c;
+  const tglJam = (d) => new Date(d).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB";
+  const persen = (h) => Math.round(100 * (h.harga_dasar - h.harga) / h.harga_dasar);
+  // blok harga: harga coret + persen hemat + info promo
+  const blokHarga = (h, besar) => `<div class="pk-harga${besar ? "" : " pk-harga-kecil"}">
+      ${h.promo_aktif ? `<s aria-label="Harga normal">${rp(h.harga_dasar)}</s>` : ""}
+      <b>${rp(h.harga)}</b>${h.promo_aktif ? `<span class="pk-diskon">Hemat ${persen(h)}%</span>` : ""}</div>
+    ${h.promo_aktif && (h.promo_label || h.promo_berakhir) ? `<div class="pk-promo">${I("clock")}<span>${h.promo_label ? `<b>${esc(h.promo_label)}</b>` : ""}${h.promo_berakhir ? ` berakhir ${tglJam(h.promo_berakhir)}` : ""}</span></div>` : ""}`;
+
+  if (PER_TO) $("hargaTo").innerHTML = `${PER_TO.promo_aktif ? `<s class="coret-kecil">${rp(PER_TO.harga_dasar)}</s> ` : ""}${rp(PER_TO.harga)} / TO`;
+  else $("kartuPerTo").classList.add("hidden");
 
   // ----- kartu paket -----
   const isiPaket = (pk) => {
-    const prg = pk.program === "kombo" ? "SKD + SKB Hukum" : pk.program === "skb" ? "SKB Hukum" : "SKD";
-    return [
-      `Semua Full TO ${prg}, Batch 1 sampai selesai`,
-      `Semua Mini TO ${prg}`,
-      `Semua materi ${prg}`,
-      "Pembahasan lengkap &amp; ranking",
-      `Aktif ${BLN} bulan`,
-    ];
+    const prg = namaCakupan(pk.cakupan);
+    return [`Semua Full TO ${prg}, Batch 1 sampai selesai`, `Semua Mini TO ${prg}`, `Semua materi ${prg}`, "Pembahasan lengkap &amp; ranking", `Aktif ${BLN} bulan`];
   };
-  const hargaSatuan = { skd: 150000, skb: 150000 };
-  $("paketGrid").innerHTML = K.PAKET.map((pk) => {
-    const coret = pk.program === "kombo" ? hargaSatuan.skd + hargaSatuan.skb : 0;
-    const cocok = pk.program === prog;
-    return `<article class="paket pk-${pk.program}${pk.unggulan ? " unggulan" : ""}">
-      ${pk.unggulan ? `<span class="pk-pita">Paling hemat</span>` : cocok ? `<span class="pk-pita pk-pita-soft">Program Anda</span>` : ""}
+  const hemat = (pk) => {
+    if (pk.cakupan !== "KOMBO") return 0;
+    const satu = (H.FULL_SKD ? H.FULL_SKD.harga : 0) + (H.FULL_SKB ? H.FULL_SKB.harga : 0);
+    return satu > pk.harga ? satu - pk.harga : 0;
+  };
+  $("paketGrid").innerHTML = PAKET.length ? PAKET.map((pk) => {
+    const k = keyCakupan(pk.cakupan), kombo = k === "kombo", rekom = k === prog;
+    const chip = kombo ? `<span class="pk-chip pk-chip-hemat">${I("star")}Paling hemat</span>` : rekom ? `<span class="pk-chip pk-chip-rekom">Program yang kamu buka</span>` : "";
+    const h2 = hemat(pk);
+    return `<article class="paket pk-${k}${kombo ? " unggulan" : ""}">
+      <div class="pk-atas"><span class="pk-prog pk-prog-${k}">${namaCakupan(pk.cakupan)}</span>${chip}</div>
       <h3>${esc(pk.nama)}</h3>
-      <div class="pk-harga">${coret ? `<s>${rp(coret)}</s>` : ""}<b>${rp(pk.harga)}</b></div>
-      ${coret ? `<div class="pk-hemat">Hemat ${rp(coret - pk.harga)}</div>` : `<div class="pk-hemat muted">≈ ${rp(Math.round(pk.harga / BLN))} / bulan</div>`}
+      ${blokHarga(pk, true)}
+      <div class="pk-ket">${h2 ? `Lebih hemat ${rp(h2)} dibanding beli SKD dan SKB terpisah` : `Setara ${rp(Math.round(pk.harga / BLN))} per bulan`}</div>
       <ul>${isiPaket(pk).map((x) => `<li>${I("check")}<span>${x}</span></li>`).join("")}</ul>
-      <button class="btn ${pk.unggulan ? "btn-amber" : "btn-primary"}" data-beli="${pk.kode}">Beli paket</button>
+      <button class="btn ${kombo ? "btn-amber" : rekom ? "btn-primary" : "btn-ghost"}" data-beli="${pk.kode}">Beli ${esc(pk.nama)}</button>
     </article>`;
-  }).join("");
+  }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
 
   // ----- per TO -----
   let tryouts = [];
@@ -96,27 +109,27 @@
   const terkunci = tryouts.filter((t) => !t.punya_akses && t.mode_akses !== "gratis" && t.status_akses !== "dicabut" && t.tipe !== "MINI");
   const progTo = (t) => App.programDariKode(t.program);
   const urut = terkunci.sort((a, b) => (progTo(a) === prog ? 0 : 1) - (progTo(b) === prog ? 0 : 1));
-  $("daftarTo").innerHTML = urut.length ? urut.map((t) => `<div class="to-beli-item">
+  if (PER_TO) $("daftarTo").innerHTML = urut.length ? urut.map((t) => `<div class="to-beli-item">
       <span class="badge ${progTo(t) === "skb" ? "b-skb" : "b-skd"}">${App.PROGRAM[progTo(t)].nama}</span>
       <span class="grow"><b>${esc(t.judul)}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
-      <button class="btn btn-ghost btn-sm" data-beli-to="${t.id}">Beli ${rp(K.HARGA_PER_TO)}</button></div>`).join("")
-    : `<div class="empty" style="padding:14px 0"><b>Semua TO sudah terbuka</b>Tidak ada TO yang perlu dibeli.</div>`;
+      <button class="btn btn-ghost btn-sm" data-beli-to="${t.id}">Beli ${rp(PER_TO.harga)}</button></div>`).join("")
+    : `<div class="empty" style="padding:14px 0"><b>Semua Try Out sudah terbuka</b>Tidak ada Try Out yang perlu dibeli.</div>`;
   const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis");
   $("paketSaya").innerHTML = dipunyai.length ? `<ul class="pk-saya">${dipunyai.map((t) => `<li>${I("check")}<span><b>${esc(t.judul)}</b><span class="small muted">${t.akses_berakhir ? "Aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Aktif"}</span></span></li>`).join("")}</ul>`
-    : `<p class="small muted" style="margin:0">Belum ada paket aktif.</p>`;
+    : `<p class="small muted" style="margin:0">Belum ada paket atau Try Out berbayar yang aktif.</p>`;
 
-  // TO yang diklik dari dashboard: tampilkan pilihan beli satuan vs full akses
+  // TO yang diklik dari dashboard: pilihan beli satuan vs full akses
   const toId = App.param("to"), toSorot = tryouts.find((t) => t.id === toId);
   if (toSorot) {
-    const pg = progTo(toSorot), full = K.PAKET.find((x) => x.program === pg);
-    $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Anda memilih</span><h2 style="margin:2px 0 4px">${esc(toSorot.judul)}</h2>
-      <p class="small muted" style="margin:0">Beli satuan ${rp(K.HARGA_PER_TO)}, atau ambil <b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua TO, Mini TO, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.</p></div>
-      <div class="row"><button class="btn btn-ghost" data-beli-to="${toSorot.id}">Beli TO ini ${rp(K.HARGA_PER_TO)}</button><button class="btn btn-amber" data-beli="${full.kode}">Ambil ${esc(full.nama)}</button></div></section>`;
+    const pg = progTo(toSorot), full = H[pg === "skb" ? "FULL_SKB" : "FULL_SKD"];
+    $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Kamu memilih</span><h2 style="margin:2px 0 4px">${esc(toSorot.judul)}</h2>
+      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && full ? ", atau ambil " : ""}${full ? `<b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua Try Out, Mini TO, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
+      <div class="row">${PER_TO ? `<button class="btn btn-ghost" data-beli-to="${toSorot.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${full ? `<button class="btn btn-amber" data-beli="${full.kode}">Ambil ${esc(full.nama)}</button>` : ""}</div></section>`;
   }
 
   // ----- checkout -----
   // Sementara Midtrans belum aktif: ringkasan pesanan + pesan lewat WhatsApp admin.
-  function checkout(nama, harga, rincian) {
+  function checkout(nama, harga, rincian, h) {
     const email = (s.user && s.user.email) || "";
     const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${nama} (${rp(harga)})\nEmail akun: ${email}`;
     const wa = App.waLink(pesan);
@@ -124,7 +137,7 @@
     bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "ckJudul");
     bg.innerHTML = `<div class="modal">
       <h2 id="ckJudul" style="margin:0 0 14px">Ringkasan pesanan</h2>
-      <div class="ck-baris"><span>${esc(nama)}</span><b>${rp(harga)}</b></div>
+      <div class="ck-baris"><span>${esc(nama)}</span><span>${h && h.promo_aktif ? `<s class="coret-kecil">${rp(h.harga_dasar)}</s> ` : ""}<b>${rp(harga)}</b></span></div>
       <div class="small muted" style="margin:4px 0 14px">${esc(rincian)}</div>
       <div class="ck-baris ck-total"><span>Total</span><b>${rp(harga)}</b></div>
       <div class="ck-cara">${["QRIS", "Virtual Account", "GoPay", "ShopeePay"].map((x) => `<span>${x}</span>`).join("")}</div>
@@ -141,8 +154,8 @@
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-beli],[data-beli-to]"); if (!b) return;
-    if (b.dataset.beli) { const pk = K.PAKET.find((x) => x.kode === b.dataset.beli); checkout(pk.nama, pk.harga, isiPaket(pk).join(" · ").replace(/&amp;/g, "&")); }
-    else { const t = tryouts.find((x) => x.id === b.dataset.beliTo); checkout(t.judul, K.HARGA_PER_TO, `1 try out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`); }
+    if (b.dataset.beli) { const pk = H[b.dataset.beli]; checkout(pk.nama, pk.harga, isiPaket(pk).join(" · ").replace(/&amp;/g, "&"), pk); }
+    else { const t = tryouts.find((x) => x.id === b.dataset.beliTo); checkout(t.judul, PER_TO.harga, `1 Try Out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`, PER_TO); }
   });
 
   $("fVoucher").onsubmit = async (e) => {

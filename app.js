@@ -42,6 +42,11 @@
     KHUSUS_ADMIN: "Khusus admin.",
     SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena sudah ada peserta yang mengerjakan. Hapus dulu hasil peserta di tab Peserta & Hasil.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
+    HARGA_TIDAK_VALID: "Harga normal tidak valid.",
+    HARGA_PROMO_TIDAK_VALID: "Harga promo harus lebih murah dari harga normal.",
+    PERIODE_PROMO_TIDAK_VALID: "Waktu berakhir promo harus setelah waktu mulai.",
+    NAMA_PAKET_TIDAK_VALID: "Nama paket minimal 3 huruf.",
+    PAKET_TIDAK_ADA: "Paket tidak ditemukan.",
     PROFIL_BELUM_LENGKAP: "Lengkapi profil dulu (nama, WhatsApp, provinsi, instansi, dan program) sebelum mulai try out.",
     WA_TIDAK_VALID: "Nomor WhatsApp tidak valid. Contoh: 081234567890.",
     TIDAK_VALID: "Data tidak valid.",
@@ -158,6 +163,7 @@
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',
     text: '<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>',
+    panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   };
   const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IK[n] || "") + "</svg>";
 
@@ -262,23 +268,38 @@
     if (s && opts.sidebar !== false) {
       const pg = prog || programAktif(null);
       const link = (k) => { const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.set("program", k); return (opts.switcher === false ? "dashboard.html" : path) + "?" + u.toString(); };
-      const sbItem = (i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + "<span>" + i[2] + "</span></a>";
+      const sbItem = (i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' data-tip="' + i[2] + '">' + ico(i[1]) + '<span class="sb-teks">' + i[2] + "</span></a>";
+      let mini = false; try { mini = localStorage.getItem("cb_sidebar") === "mini"; } catch (e) {}
       sb = document.createElement("aside");
       sb.id = "sidebar"; sb.className = "sidebar"; sb.setAttribute("aria-label", "Navigasi samping");
       sb.innerHTML =
-        '<a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
+        '<div class="sb-head"><a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
+        '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
         '<div class="sb-label">Program</div>' +
         '<div class="sb-prog" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
-          '<a href="' + link(k) + '" data-prog="' + k + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + "><b>" + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></a>").join("") + "</div>" +
+          '<a href="' + link(k) + '" data-prog="' + k + '" data-tip="Program ' + PROGRAM[k].nama + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + '><i class="sp-abbr" aria-hidden="true">' + k.toUpperCase() + '</i><span class="sb-teks"><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Bidang hukum") + "</small></span></a>").join("") + "</div>" +
         '<div class="sb-label">Menu</div><nav class="sb-nav">' + items.map(sbItem).join("") + "</nav>" +
         '<div class="sb-label">Akun</div><nav class="sb-nav">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
         (opts.admin ? sbItem(["admin.html", "shield", "Admin", path === "admin.html"]) : "") + "</nav>" +
-        '<div class="sb-foot">' + (waLink() ? '<a class="sb-help" href="' + esc(waLink()) + '" target="_blank" rel="noopener">' + WA_SVG + "<span><b>Butuh bantuan?</b><small>Chat admin via WhatsApp</small></span></a>" : "") +
-        '<button class="sb-out" id="sbKeluar">' + ico("out") + "Keluar</button></div>";
+        '<div class="sb-foot">' + (waLink() ? '<a class="sb-help" href="' + esc(waLink()) + '" target="_blank" rel="noopener" data-tip="Chat admin via WhatsApp">' + WA_SVG + '<span class="sb-teks"><b>Butuh bantuan?</b><small>Chat admin via WhatsApp</small></span></a>' : "") +
+        '<button class="sb-out" id="sbKeluar" data-tip="Keluar">' + ico("out") + '<span class="sb-teks">Keluar</span></button></div>';
       document.body.appendChild(sb);
       document.body.classList.add("has-sidebar");
+      // buka/tutup sidebar; pilihan diingat di perangkat ini
+      const tg = sb.querySelector("#sbToggle");
+      const aturMini = (v, simpan) => {
+        mini = v; document.body.classList.toggle("sb-mini", v);
+        tg.setAttribute("aria-expanded", String(!v));
+        tg.setAttribute("aria-label", v ? "Buka menu samping" : "Tutup menu samping");
+        tg.setAttribute("data-tip", v ? "Buka menu" : "Tutup menu");
+        tg.innerHTML = ico("panel");
+        if (simpan) try { localStorage.setItem("cb_sidebar", v ? "mini" : "penuh"); } catch (e) {}
+      };
+      aturMini(mini, false);
+      // animasi hanya saat tombol ditekan, supaya halaman tidak bergeser ketika dimuat
+      tg.onclick = () => { document.body.classList.add("sb-anim"); aturMini(!mini, true); clearTimeout(tg._t); tg._t = setTimeout(() => document.body.classList.remove("sb-anim"), 320); };
       sb.querySelector("#sbKeluar").onclick = keluar;
       sb.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     }
@@ -430,7 +451,23 @@
     return out.join("");
   }
 
+  // ----- Harga paket: dari database (diatur admin), cadangan dari config.js -----
+  let _harga = null;
+  async function harga() {
+    if (_harga) return _harga;
+    try {
+      const d = await rpc("daftar_harga");
+      if (Array.isArray(d)) { _harga = {}; d.forEach((h) => (_harga[h.kode] = h)); return _harga; }
+    } catch (e) { /* migrasi v3.2 belum dijalankan: pakai config.js */ }
+    _harga = {};
+    (K.PAKET || []).forEach((pk) => {
+      const dasar = pk.harga_dasar || pk.harga;
+      _harga[pk.kode] = { kode: pk.kode, nama: pk.nama, cakupan: pk.program.toUpperCase(), harga_dasar: dasar, harga: pk.harga, promo_aktif: pk.harga < dasar, promo_label: null, promo_berakhir: null };
+    });
+    if (K.HARGA_PER_TO) _harga.PER_TO = { kode: "PER_TO", nama: "Beli per Try Out", cakupan: "SATUAN", harga_dasar: K.HARGA_PER_TO, harga: K.HARGA_PER_TO, promo_aktif: false };
+    return _harga;
+  }
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
-  window.App = { rupiah, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
+  window.App = { rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

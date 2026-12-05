@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -24,6 +24,7 @@
       <button data-tab="tSoal">Soal</button>
       <button data-tab="tMateri">Materi</button>
       <button data-tab="tVoucher">Voucher</button>
+      <button data-tab="tHarga">Harga Paket</button>
       <button data-tab="tPeserta">Peserta & Hasil</button>
       <button data-tab="tUser">Pengguna</button>
       <button data-tab="tAudit">Log Audit</button>
@@ -101,6 +102,16 @@
         <div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="btnCek">Periksa</button><button class="btn btn-primary" id="btnImport" disabled>Import soal</button></div>
         <div id="cekHasil" style="margin-top:12px"></div>
       </div>
+    </section>
+
+    <!-- ============ HARGA PAKET ============ -->
+    <section id="tHarga" class="hidden">
+      <div class="card">
+        <h2 style="margin-bottom:4px">Harga paket</h2>
+        <p class="small muted" style="margin:0">Harga normal tampil dicoret saat ada harga promo. Kosongkan harga promo untuk menghentikan diskon.
+          Isi waktu mulai dan berakhir untuk flash sale: harga kembali normal otomatis setelah waktunya habis.</p>
+      </div>
+      <div id="hList"><div class="loading">Memuat…</div></div>
     </section>
 
     <!-- ============ VOUCHER ============ -->
@@ -252,8 +263,8 @@
 
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    ["tTo", "tSoal", "tMateri", "tVoucher", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tMateri: muatMateri, tVoucher: muatVoucher, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ["tTo", "tSoal", "tMateri", "tVoucher", "tHarga", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ({ tSoal: infoSoal, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -788,15 +799,68 @@
   $("modalKej").onclick = (e) => { if (e.target.id === "modalKej") $("modalKej").classList.add("hidden"); };
   $("uCari").oninput = () => { clearTimeout(tmrU); tmrU = setTimeout(muatUser, 400); };
 
+  // ================= HARGA PAKET =================
+  const rpA = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+  const tglA = (d) => (d ? new Date(d).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "");
+  async function muatHarga() {
+    let data;
+    try { data = await App.rpc("admin_daftar_harga"); }
+    catch (e) { $("hList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}. Pastikan migrasi v3_2_harga_profil.sql sudah dijalankan.</div>`; return; }
+    $("hList").innerHTML = data.map((h) => {
+      const sekarang = Date.now(), mulai = h.promo_mulai ? new Date(h.promo_mulai).getTime() : 0, akhir = h.promo_berakhir ? new Date(h.promo_berakhir).getTime() : Infinity;
+      const status = h.harga_promo == null ? `<span class="badge">Harga normal</span>`
+        : sekarang < mulai ? `<span class="badge b-info">Promo terjadwal mulai ${tglA(h.promo_mulai)}</span>`
+        : sekarang >= akhir ? `<span class="badge">Promo sudah berakhir</span>`
+        : `<span class="badge b-ok">Promo berjalan${h.promo_berakhir ? " s.d. " + tglA(h.promo_berakhir) : ""}</span>`;
+      return `<form class="card fHarga" data-kode="${esc(h.kode)}">
+        <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(h.nama)}</h3>
+          <div class="row" style="gap:8px">${status}${h.aktif ? "" : '<span class="badge b-bad">Disembunyikan</span>'}</div></div>
+        <p class="small muted" style="margin:6px 0 0">Harga yang dilihat peserta sekarang: <b>${rpA(h.harga_berlaku)}</b>${h.harga_berlaku < h.harga_dasar ? ` <s>${rpA(h.harga_dasar)}</s>` : ""}</p>
+        <div class="grid grid-2" style="margin-top:6px">
+          <div><label>Nama paket</label><input name="nama" value="${esc(h.nama)}" required maxlength="60"></div>
+          <div><label>Harga normal (Rp) *</label><input name="dasar" type="number" min="0" step="1000" value="${h.harga_dasar}" required></div>
+          <div><label>Harga promo (Rp, opsional)</label><input name="promo" type="number" min="0" step="1000" value="${h.harga_promo ?? ""}" placeholder="Kosong = tanpa diskon"></div>
+          <div><label>Label promo (opsional)</label><input name="label" maxlength="30" value="${esc(h.promo_label || "")}" placeholder="mis. Flash Sale 12.12"></div>
+          <div><label>Promo mulai (WIB, opsional)</label><input name="mulai" type="datetime-local" value="${keLokal(h.promo_mulai)}"></div>
+          <div><label>Promo berakhir (WIB, opsional)</label><input name="akhir" type="datetime-local" value="${keLokal(h.promo_berakhir)}"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="aktif" ${h.aktif ? "checked" : ""}> Tampilkan paket ini ke peserta</label>
+        <div class="row" style="margin-top:12px"><button class="btn btn-primary" type="submit">Simpan harga</button>
+          ${h.harga_promo != null ? '<button class="btn btn-ghost" type="button" data-stop>Hentikan promo</button>' : ""}
+          <span class="small muted">Terakhir diubah ${tglA(h.diubah_at)}</span></div>
+      </form>`;
+    }).join("");
+    $("hList").querySelectorAll(".fHarga").forEach((f) => {
+      const kirim = async (hentikan) => {
+        const v = (n) => f.elements[n].value.trim();
+        const dasar = +v("dasar"), promo = hentikan || v("promo") === "" ? null : +v("promo");
+        if (!(dasar >= 0)) return App.toast("Harga normal wajib diisi.");
+        if (promo !== null && promo >= dasar) return App.toast("Harga promo harus lebih murah dari harga normal.");
+        if (promo !== null && v("mulai") && v("akhir") && v("akhir") <= v("mulai")) return App.toast("Waktu berakhir promo harus setelah waktu mulai.");
+        const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+        try {
+          await App.rpc("admin_atur_harga", { p_kode: f.dataset.kode, p_nama: v("nama"), p_harga_dasar: dasar, p_harga_promo: promo,
+            p_promo_label: promo === null ? null : v("label") || null, p_promo_mulai: promo === null ? null : keISO(v("mulai")),
+            p_promo_berakhir: promo === null ? null : keISO(v("akhir")), p_aktif: f.elements.aktif.checked });
+          App.toast(hentikan ? "Promo dihentikan. Harga kembali normal." : "Harga tersimpan dan langsung berlaku.");
+          muatHarga();
+        } catch (e) { App.toast(App.pesanError(e)); btn.disabled = false; }
+      };
+      f.onsubmit = (e) => { e.preventDefault(); kirim(false); };
+      const st = f.querySelector("[data-stop]"); if (st) st.onclick = () => kirim(true);
+    });
+  }
+
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas" };
+    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
     if (error) { $("aList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
     $("aList").innerHTML = data.length ? `<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Rincian</th><th>Alasan</th></tr></thead><tbody>${data.map((a) => {
       const d = a.data || {};
       const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
+        : a.aksi === "ubah_harga" ? `${esc(d.nama || "")}: ${rpA(d.sebelum && (d.sebelum.promo ?? d.sebelum.dasar))} → ${rpA(d.sesudah && (d.sesudah.promo ?? d.sesudah.dasar))}${d.sesudah && d.sesudah.promo != null ? " (promo, normal " + rpA(d.sesudah.dasar) + ")" : ""}`
         : a.aksi === "import_soal" ? `${d.jumlah} soal` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
         : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;

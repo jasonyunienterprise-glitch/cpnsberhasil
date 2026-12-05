@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -115,9 +115,9 @@
   if (DS) {
     $("judulSiap").textContent = "Try Out tersedia";
     $("lnkSemua").textContent = "Lihat semua Try Out";
-    $("cardVoucher").innerHTML = `<div class="dv-ico">${App.ico("ticket")}</div>
-      <div class="dv-teks"><h3>Punya kode akses?</h3><p>Masukkan kode voucher dari promo resmi atau grup komunitas untuk membuka Try Out.</p></div>
-      <form class="fVoucher dv-form"><label class="sr-only" for="dvKode">Kode akses</label><input class="vKode" id="dvKode" placeholder="Masukkan kode" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn btn-primary" type="submit">Gunakan kode</button></form>`;
+    $("cardVoucher").innerHTML = `<h3>Punya kode akses?</h3>
+      <form class="row fVoucher"><label class="sr-only" for="dvKode">Kode akses</label><input class="grow vKode" id="dvKode" placeholder="Masukkan kode" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"><button class="btn btn-amber" type="submit">Gunakan</button></form>
+      <p class="small muted" style="margin:10px 0 0">Masukkan kode voucher dari promo resmi atau grup komunitas untuk membuka Try Out.</p>`;
   }
   document.title = JUDUL[VIEW] + " " + PG.nama + " — CPNS Berhasil";
   App.PROVINSI.forEach((x) => $("pProv").insertAdjacentHTML("beforeend", `<option>${x}</option>`));
@@ -135,8 +135,19 @@
     if (DS) { const j = new Date().getHours(); $("sapa").textContent = (j < 11 ? "Selamat pagi" : j < 15 ? "Selamat siang" : j < 18 ? "Selamat sore" : "Selamat malam") + (depan ? ", " + depan : ""); }
     else $("sapa").textContent = depan ? "Halo, " + depan + "!" : "Halo, Pejuang CPNS!";
   }
-  const waOk = (w) => /^(\+?62|0)?8\d{7,12}$/.test(String(w || "").replace(/[\s.\-()]/g, ""));
-  const lengkap = () => !!(p && p.nama && p.provinsi && waOk(p.no_wa) && p.instansi && p.program_minat);
+  // sama dengan cek di database: nomor dirapikan ke 628..., teks tidak boleh hanya spasi
+  const rapiWa = (w) => { let d = String(w || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "62" + d.slice(1); else if (d.startsWith("8")) d = "62" + d; return d; };
+  const waOk = (w) => /^628\d{7,12}$/.test(rapiWa(w));
+  const isi = (v) => String(v || "").trim() !== "";
+  const kurangProfil = () => [["pNama", isi(p && p.nama)], ["pWa", waOk(p && p.no_wa)], ["pProv", isi(p && p.provinsi)], ["pInst", isi(p && p.instansi)], ["pMinat", !!(p && p.program_minat)]].filter((x) => !x[1]).map((x) => x[0]);
+  const lengkap = () => !kurangProfil().length;
+  function tandaiProfil() {
+    const kurang = kurangProfil();
+    ["pNama", "pWa", "pProv", "pInst", "pMinat"].forEach((id) => { $(id).toggleAttribute("aria-invalid", kurang.includes(id)); });
+    $("cardProfil").classList.remove("hidden"); $("profilWajib").classList.remove("hidden");
+    $("cardProfil").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (kurang[0]) setTimeout(() => $(kurang[0]).focus(), 400);
+  }
   isiProfil();
   if (!lengkap() || location.hash === "#profil") { $("cardProfil").classList.remove("hidden"); if (location.hash === "#profil") setTimeout(() => $("cardProfil").scrollIntoView({ block: "start" }), 50); $("btnBatalProfil").classList.toggle("hidden", !lengkap()); }
   $("profilWajib").classList.toggle("hidden", lengkap());
@@ -156,7 +167,8 @@
     if (error) return App.toast(App.pesanError(error));
     p = Object.assign(p || {}, (await App.profil()) || upd); isiProfil();
     $("profilWajib").classList.add("hidden"); $("btnBatalProfil").classList.remove("hidden");
-    $("cardProfil").classList.add("hidden"); App.toast("Profil tersimpan");
+    ["pNama", "pWa", "pProv", "pInst", "pMinat"].forEach((id) => $(id).removeAttribute("aria-invalid"));
+    $("cardProfil").classList.add("hidden"); App.toast(lengkap() ? "Profil tersimpan. Sekarang kamu bisa mulai Try Out." : "Profil tersimpan");
   };
 
   document.querySelectorAll(".fVoucher").forEach((f) => (f.onsubmit = async (e) => {
@@ -189,6 +201,13 @@
   document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === filter));
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
+  // tombol beli: Mini TO terkunci hanya lewat Full Akses; Full TO bisa dibeli satuan (harga dari admin)
+  let hargaTo = null;
+  function tombolBeli(t, mini) {
+    if (mini || !hargaTo) return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`;
+    const coret = hargaTo.promo_aktif ? ` <s class="coret-kecil">${App.rupiah(hargaTo.harga_dasar)}</s>` : "";
+    return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(hargaTo.harga)}${coret}</a>`;
+  }
   function kartu(t) {
     if (DS) return kartuDS(t);
     const now = Date.now(), jadwal = t.pakai_jadwal !== false;
@@ -212,8 +231,7 @@
     } else if (!t.punya_akses) {
       status = st("st-lock", "lock", "Terkunci");
       // Mini TO terkunci hanya terbuka lewat paket Full Akses; Full TO bisa dibeli satuan
-      aksi = (tipeTO(t) === "MINI" ? `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`
-        : `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a>`) + `<button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
+      aksi = tombolBeli(t, tipeTO(t) === "MINI") + `<button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
       aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai kerjakan</button>`;
@@ -254,8 +272,7 @@
     } else if (!t.punya_akses) {
       kunci = true;
       status = st("st-lock", "lock", "Terkunci");
-      aksi = (mini ? `<a class="btn btn-primary btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`
-        : `<a class="btn btn-primary btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(App.K.HARGA_PER_TO)}</a>`) +
+      aksi = tombolBeli(t, mini) +
         `<button class="btn btn-ghost btn-sm" data-voucher>Pakai kode akses</button>`;
     } else {
       status = st("st-todo", "play", "Belum dimulai");
@@ -266,7 +283,7 @@
       : t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu";
     const akses = gratis ? `<span class="ds-akses ds-gratis">Gratis</span>`
       : `<span class="ds-akses ds-premium">${I("star")}Premium</span>`;
-    const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini TO ini terbuka untuk pemilik paket Full Akses SKD." : `Beli satuan ${App.rupiah(App.K.HARGA_PER_TO)}, atau buka semua Try Out SKD dengan paket Full Akses.`}</p>` : "";
+    const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini TO ini terbuka untuk pemilik paket Full Akses SKD." : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out SKD dengan paket Full Akses.` : "Buka semua Try Out SKD dengan paket Full Akses."}</p>` : "";
     return `<article class="card ds-to${kunci ? " is-kunci" : ""}">
       <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini TO" : "Full TO"}</span></div>${status}</div>
       <h3>${App.esc(t.judul)}</h3>
@@ -290,6 +307,7 @@
   }));
 
   async function muat() {
+    try { hargaTo = (await App.harga()).PER_TO || null; } catch (e) {}
     try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
     catch (err) { $(VIEW === "tryout" ? "daftar" : "siap").innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(err))}</div>`; return; }
     render();
@@ -371,7 +389,7 @@
 
   let pilihan = null;
   function bukaInstruksi(t) {
-    if (!lengkap()) { App.toast("Lengkapi profil dulu"); $("cardProfil").classList.remove("hidden"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (!lengkap()) { App.toast("Lengkapi kolom profil yang ditandai merah dulu, ya."); tandaiProfil(); return; }
     pilihan = t;
     $("mJudul").textContent = t.judul;
     $("mIsi").innerHTML = (t.instruksi ? App.esc(t.instruksi) + "\n\n" : "") +
@@ -382,7 +400,14 @@
   $("mMulai").onclick = async () => {
     $("mMulai").disabled = true;
     try { const a = await App.rpc("mulai_tryout", { p_tryout: pilihan.id }); location.href = "ujian.html?a=" + a; }
-    catch (err) { App.toast(App.pesanError(err)); $("mMulai").disabled = false; }
+    catch (err) {
+      $("mMulai").disabled = false;
+      if (App.kodeError(err) === "PROFIL_BELUM_LENGKAP" || App.kodeError(err) === "LENGKAPI_PROFIL") {
+        $("modal").classList.add("hidden");
+        p = await App.profil(true).catch(() => p) || p; isiProfil(); tandaiProfil();
+        App.toast(lengkap() ? "Profil perlu disimpan ulang. Periksa kolom di bawah lalu klik Simpan." : "Lengkapi kolom profil yang ditandai merah dulu, ya.", 5000);
+      } else App.toast(App.pesanError(err));
+    }
   };
 
   muat();
