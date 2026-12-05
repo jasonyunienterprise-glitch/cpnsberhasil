@@ -811,3 +811,18 @@ html.gelap a.mat-item:hover,html.gelap .sb-toggle:hover{background:var(--sky)}
 /* teks soal, pilihan, dan pembahasan rata kanan-kiri agar nyaman dibaca */
 .qtext,.opt .t,.rsoal,.ropt,.pemb{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto}
 .opt .t{flex:1;min-width:0}
+
+/* ---------- Perbaikan hasil audit ---------- */
+/* Di HP, rata kiri-kanan membuat jarak antarkata terlalu lebar: pakai rata kiri */
+@media(max-width:640px){.qtext,.opt .t,.rsoal,.ropt,.pemb{text-align:left;hyphens:manual;-webkit-hyphens:manual}}
+/* Tombol WhatsApp: lebih kecil di HP, disembunyikan di halaman hasil */
+@media(max-width:760px){.wa-float{padding:10px;right:12px;bottom:12px}.wa-float svg{width:22px;height:22px}}
+body.tanpa-wa .wa-float{display:none}
+/* Tombol nonaktif tetap terbaca */
+.btn-ghost:disabled{opacity:1;color:var(--muted);background:transparent;border-style:dashed}
+/* Beranda: tombol lihat semua Try Out */
+.lihat-semua{display:flex;justify-content:center;margin-top:18px}
+/* Footer ringkas di halaman aplikasi */
+.site-foot.site-foot-ringkas{padding:20px 0;margin-top:40px}
+.site-foot-ringkas p{margin:4px 0;opacity:.85}
+.site-foot-ringkas a{line-height:1.6}

@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CPNS Berhasil — Latihan & Tryout SKD dan SKB Hukum</title>
-<meta name="description" content="Belajar CPNS lebih terarah: tryout SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket.">
+<title>CPNS Berhasil — Latihan & Try Out SKD dan SKB Hukum</title>
+<meta name="description" content="Belajar CPNS lebih terarah: Try Out SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 
 <section class="hero">
   <div class="wrap hero-grid"><div>
-    <span class="hero-kicker"><i></i>Tryout CPNS 2026/2027: SKD dan SKB Hukum</span>
+    <span class="hero-kicker"><i></i>Try Out CPNS 2026/2027: SKD dan SKB Hukum</span>
     <h1>Latihan dengan sistem CAT sebelum hari ujian.</h1>
-    <p>Kerjakan tryout dengan timer, nilai otomatis, dan pembahasan tiap soal. Lalu lihat posisimu di antara peserta paket yang sama.</p>
+    <p>Kerjakan Try Out dengan timer, nilai otomatis, dan pembahasan tiap soal. Lalu lihat posisimu di antara peserta paket yang sama.</p>
     <div class="row" style="margin-top:28px">
-      <a class="btn btn-amber" id="btnMulai" href="masuk.html?daftar=1">Mulai belajar</a>
-      <a class="btn btn-ghost" href="#tryout">Lihat tryout</a>
+      <a class="btn btn-amber" id="btnMulai" href="masuk.html?daftar=1">Coba Try Out gratis</a>
+      <a class="btn btn-ghost" href="#tryout">Lihat jadwal Try Out</a>
     </div>
   </div>
   <div class="ljk" aria-hidden="true">
@@ -48,25 +48,26 @@
         <div class="card prog skd">
           <div><div class="tag">Seleksi Kompetensi Dasar</div><h2 style="margin:4px 0 0">SKD</h2>
             <p>TWK, TIU, dan TKP. 110 soal, 100 menit, penilaian dan passing grade diatur per paket.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="SKD">Lihat tryout SKD</a>
+          <a class="btn btn-sm" href="#tryout" data-filter="SKD">Lihat Try Out SKD</a>
         </div>
         <div class="card prog skb">
           <div><div class="tag">Seleksi Kompetensi Bidang</div><h2 style="margin:4px 0 0">SKB Hukum</h2>
             <p>Soal bidang hukum dengan rujukan regulasi, termasuk soal berbobot per opsi.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="SKB">Lihat tryout SKB</a>
+          <a class="btn btn-sm" href="#tryout" data-filter="SKB">Lihat Try Out SKB</a>
         </div>
         <div class="card prog mini">
-          <div><div class="tag">Latihan singkat</div><h2 style="margin:4px 0 0">Mini Test</h2>
+          <div><div class="tag">Latihan singkat</div><h2 style="margin:4px 0 0">Mini Try Out</h2>
             <p>5–15 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat mini test</a>
+          <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat Mini Try Out</a>
         </div>
       </div>
     </section>
 
     <section class="section" id="tryout">
-      <div class="section-title"><h2>Tryout aktif</h2>
-        <div class="seg" id="seg"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Test</button></div></div>
+      <div class="section-title"><h2>Try Out aktif</h2>
+        <div class="seg" id="seg"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Try Out</button></div></div>
       <div class="grid grid-2" id="listTo"><div class="loading">Memuat…</div></div>
+      <div class="lihat-semua hidden" id="boxSemua"><button type="button" class="btn btn-ghost" id="btnSemua"></button></div>
     </section>
 
     <section class="section">
@@ -81,16 +82,16 @@
     <section class="section" id="faq">
       <div class="section-title"><h2>Pertanyaan umum</h2></div>
       <div class="card faq">
-        <details><summary>Apakah tryout ini gratis?</summary><p>Tryout Batch 1 gratis. Paket berikutnya dapat berbayar atau dibuka dengan kode voucher. Info terbaru ada di grup dan Instagram.</p></details>
-        <details><summary>Bagaimana cara daftar?</summary><p>Klik "Mulai belajar", lalu daftar dengan email dan password, atau masuk dengan akun Google.</p></details>
-        <details><summary>Berapa kali saya bisa mengerjakan satu tryout?</summary><p>Satu kali per paket. Setelah selesai, Anda tetap bisa membuka hasil untuk meninjau soal yang salah beserta pembahasannya.</p></details>
+        <details><summary>Apakah Try Out ini gratis?</summary><p>Try Out Batch 1 gratis. Paket berikutnya dapat berbayar atau dibuka dengan kode voucher. Info terbaru ada di grup dan Instagram.</p></details>
+        <details><summary>Bagaimana cara daftar?</summary><p>Klik "Coba Try Out gratis", lalu daftar dengan email dan password, atau masuk dengan akun Google.</p></details>
+        <details><summary>Berapa kali saya bisa mengerjakan satu Try Out?</summary><p>Satu kali per paket. Setelah selesai, Anda tetap bisa membuka hasil untuk meninjau soal yang salah beserta pembahasannya.</p></details>
         <details><summary>Bagaimana jika koneksi terputus saat ujian?</summary><p>Jawaban disimpan otomatis setiap kali Anda memilih. Buka lagi halaman ujian untuk melanjutkan selama waktu masih ada. Status penyimpanan selalu ditampilkan di atas.</p></details>
         <details><summary>Apakah ranking ini resmi?</summary><p>Tidak. Ranking hanya membandingkan pengguna CPNS Berhasil yang mengerjakan paket yang sama, bukan peringkat resmi dan bukan prediksi kelulusan. Anda bisa memakai nama samaran atau tampil anonim.</p></details>
         <details><summary>Apakah soalnya soal asli?</summary><p>Bukan. Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p></details>
       </div>
       <div class="card community">
         <div><h3>Gabung komunitas</h3>
-        <p>Info tryout, kode voucher, dan pengumuman ranking dibagikan di grup.</p></div>
+        <p>Info Try Out, kode voucher, dan pengumuman ranking dibagikan di grup.</p></div>
         <div class="row">
           <a class="btn btn-ghost" id="lnkIG" target="_blank" rel="noopener">Instagram</a>
           <a class="btn btn-primary" id="lnkGrup" target="_blank" rel="noopener">Gabung Grup</a>
@@ -110,14 +111,18 @@
   document.getElementById("lnkGrup").href = App.K.LINK_GRUP;
   if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Buka dashboard"; b.href = "dashboard.html"; }
 
-  let semua = [], filter = "";
+  const BATAS = 4;
+  let semua = [], filter = "", semuaTampil = false;
   function render() {
     const box = document.getElementById("listTo");
     const progT = (t) => t.program || (t.jenis === "SKB" ? "SKB" : "SKD"), tipeT = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
     const list = semua.filter((t) => !filter || (filter === "MINI" ? tipeT(t) === "MINI" : progT(t) === filter));
-    if (!list.length) { box.innerHTML = '<div class="card muted">Belum ada tryout aktif' + (filter ? " untuk " + filter : "") + ". Pantau info di grup ya.</div>"; return; }
+    const boxSemua = document.getElementById("boxSemua");
+    boxSemua.classList.toggle("hidden", semuaTampil || list.length <= BATAS);
+    document.getElementById("btnSemua").textContent = "Lihat semua Try Out (" + list.length + ")";
+    if (!list.length) { box.innerHTML = '<div class="card muted">Belum ada Try Out aktif' + (filter ? " untuk " + filter : "") + ". Pantau info di grup ya.</div>"; return; }
     const now = Date.now();
-    box.innerHTML = list.map((t) => {
+    box.innerHTML = (semuaTampil ? list : list.slice(0, BATAS)).map((t) => {
       const jadwal = t.pakai_jadwal !== false;
       const buka = !jadwal || new Date(t.mulai) <= now, tutup = jadwal && new Date(t.selesai) < now;
       const st = tutup ? '<span class="badge b-bad">Ditutup</span>' : buka ? '<span class="badge b-ok">Dibuka</span>' : '<span class="badge b-info">Segera</span>';
@@ -130,11 +135,12 @@
     }).join("");
   }
   function setFilter(j) {
-    filter = j;
+    filter = j; semuaTampil = false;
     document.querySelectorAll("#seg button").forEach((b) => b.classList.toggle("on", b.dataset.j === j));
     render();
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => setFilter(b.dataset.j)));
+  document.getElementById("btnSemua").onclick = () => { semuaTampil = true; render(); };
   document.querySelectorAll("[data-filter]").forEach((a) => a.addEventListener("click", () => setFilter(a.dataset.filter)));
   try { semua = await App.rpc("tryout_publik"); } catch (e) { semua = []; }
   render();

@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </head>
-<body>
+<body class="tanpa-wa">
 <header class="topbar" id="top"></header>
 <main><div class="wrap" id="isi"><div class="loading">Memuat hasil…</div></div></main>
 <footer class="site-foot" id="foot"></footer>
@@ -54,8 +54,8 @@
       <div class="muted small" style="margin:6px 0 12px">dari ${totalMaks} · durasi ${App.fmtDurasi(durasi)} · selesai ${App.fmtTgl(h.selesai)}</div>
       ${statusLulus}
       <div class="kpi" style="margin-top:16px"><div><b>${sk.benar ?? "-"}</b><span>Benar</span></div><div><b>${sk.salah ?? "-"}</b><span>Salah</span></div><div><b>${sk.kosong ?? "-"}</b><span>Kosong</span></div></div>
-      ${(sk.benar || 0) + (sk.salah || 0) > 0 ? `<p style="margin:10px 0 0"><b>Akurasi ${Math.round(100 * sk.benar / (sk.benar + sk.salah))}%</b> <span class="small muted">dari soal berkunci yang dijawab</span></p>` : ""}
-      <p class="small muted" style="margin:8px 0 0">Benar/salah dihitung untuk soal berkunci tunggal; soal berbobot dinilai per opsi.</p>
+      ${(sk.benar || 0) + (sk.salah || 0) > 0 ? `<p style="margin:10px 0 0"><b>Akurasi ${Math.round(100 * sk.benar / (sk.benar + sk.salah))}%</b> <span class="small muted">dari soal yang dijawab</span></p>` : ""}
+      ${rinci.TKP != null ? `<p class="small muted" style="margin:8px 0 0">Benar/salah tidak termasuk TKP, karena TKP dinilai 1–5 per pilihan.</p>` : ""}
       ${h.ranking ? `<p style="margin:12px 0 0;font-size:18px"><b>Peringkat #${h.ranking.rnk}</b> <span class="muted small">dari ${h.ranking.dari} peserta</span></p>` : ""}
       <div class="row" style="justify-content:center;margin-top:14px">
         ${h.ranking_dibuka && h.status === "selesai" ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}
@@ -69,7 +69,7 @@
 
   const HURUF = ["A", "B", "C", "D", "E"];
   if (!h.pembahasan_dibuka) {
-    html += `<div class="alert alert-info">Pembahasan dibuka setelah periode tryout ditutup (${App.fmtTgl(h.selesai_tryout)}), supaya adil untuk peserta lain. Kembali ke halaman ini setelah itu.</div>`;
+    html += `<div class="alert alert-info">Pembahasan dibuka setelah periode Try Out ditutup (${App.fmtTgl(h.selesai_tryout)}), supaya adil untuk peserta lain. Kembali ke halaman ini setelah itu.</div>`;
   } else {
     const kartu = h.soal.map((q, i) => {
       const urut = (Array.isArray(q.urutan_opsi) && q.urutan_opsi.length ? q.urutan_opsi : HURUF).filter((k) => q.opsi[k]);

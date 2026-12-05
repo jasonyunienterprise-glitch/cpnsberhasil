@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -46,7 +46,7 @@
       <details><summary>Cara bayarnya bagaimana?</summary><p>Pembayaran lewat Midtrans: QRIS (semua e-wallet &amp; m-banking), transfer virtual account, GoPay, dan ShopeePay. Akses terbuka otomatis begitu pembayaran berhasil.</p></details>
       <details><summary>Apa maksud "TO Batch 1 sampai selesai"?</summary><p>Semua try out program tersebut terbuka, termasuk batch baru yang rilis selama masa aktif paket Anda.</p></details>
       <details><summary>Kapan masa aktif dihitung?</summary><p id="faqMasa"></p></details>
-      <details><summary>Sudah beli per TO, lalu ingin upgrade ke Full Akses?</summary><p>Bisa. Hubungi admin lewat WhatsApp untuk dibantu.</p></details>
+      <details><summary>Sudah beli satuan Try Out, lalu ingin upgrade ke Full Akses?</summary><p>Bisa. Hubungi admin lewat WhatsApp untuk dibantu.</p></details>
     </section>
   </div>
 </main>
@@ -82,7 +82,7 @@
   // ----- kartu paket -----
   const isiPaket = (pk) => {
     const prg = namaCakupan(pk.cakupan);
-    return [`Semua Try Out ${prg}, Batch 1 sampai selesai`, `Semua Mini TO ${prg}`, `Semua materi ${prg}`, "Pembahasan lengkap &amp; ranking", `Aktif ${BLN} bulan`];
+    return [`Semua Try Out ${prg}, Batch 1 sampai selesai`, `Semua Mini Try Out ${prg}`, `Semua materi ${prg}`, "Pembahasan lengkap &amp; ranking", `Aktif ${BLN} bulan`];
   };
   const hemat = (pk) => {
     if (pk.cakupan !== "KOMBO") return 0;
@@ -123,7 +123,7 @@
   if (toSorot) {
     const pg = progTo(toSorot), full = H[pg === "skb" ? "FULL_SKB" : "FULL_SKD"];
     $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Kamu memilih</span><h2 style="margin:2px 0 4px">${esc(toSorot.judul)}</h2>
-      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && full ? ", atau ambil " : ""}${full ? `<b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua Try Out, Mini TO, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
+      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && full ? ", atau ambil " : ""}${full ? `<b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua Try Out, Mini Try Out, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
       <div class="row">${PER_TO ? `<button class="btn btn-ghost" data-beli-to="${toSorot.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${full ? `<button class="btn btn-amber" data-beli="${full.kode}">Ambil ${esc(full.nama)}</button>` : ""}</div></section>`;
   }
 

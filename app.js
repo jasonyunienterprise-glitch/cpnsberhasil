@@ -125,7 +125,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
 
   const fmtTgl = (d) => !d ? "-" :
     new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
-  const fmtDurasi = (detik) => { const m = Math.floor(detik / 60), s = detik % 60; return m + "m " + String(s).padStart(2, "0") + "d"; };
+  const fmtDurasi = (detik) => { const m = Math.floor(detik / 60), s = detik % 60; return m + " menit" + (s ? " " + s + " detik" : ""); };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -215,7 +215,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   const tombolTema = (kelas, teks) => '<button type="button" class="' + kelas + '" data-tema-btn' + (teks === "tip" ? ' data-tip=""' : "") + '><span class="tm-ico"></span>' +
     (teks ? '<span class="tm-teks' + (teks === "tip" ? " sb-teks" : "") + '"></span>' : "") + "</button>";
 
-  const jenisLabel = (j) => (j === "MINI" ? "Mini Test" : j);
+  const jenisLabel = (j) => (j === "MINI" ? "Mini Try Out" : j);
   const badgeJenis = (j) => '<span class="badge ' + (j === "SKB" ? "b-skb" : j === "MINI" ? "b-mini" : "b-skd") + '">' + esc(jenisLabel(j)) + "</span>";
 
 
@@ -281,7 +281,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
         ]
       : [
           ["index.html#program", "book", "Program", false],
-          ["index.html#tryout", "file", "Tryout", false],
+          ["index.html#tryout", "file", "Try Out", false],
           ["ranking.html", "trophy", "Ranking", path === "ranking.html"],
         ];
     el.innerHTML =
@@ -381,11 +381,20 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   }
 
   function footer(el) {
+    // Di halaman aplikasi (setelah masuk, selain beranda) cukup footer ringkas.
+    const hlm = location.pathname.split("/").pop() || "index.html";
+    const diApp = hlm !== "index.html" && (document.body.classList.contains("has-sidebar") || document.body.classList.contains("has-bottomnav"));
+    if (diApp) {
+      el.classList.add("site-foot-ringkas");
+      el.innerHTML = `<div class="wrap"><p class="small">Platform latihan mandiri, bukan lembaga resmi dan tidak berafiliasi dengan BKN. Soal disusun dari kisi-kisi dan laporan peserta (FR), bukan bocoran.</p>
+        <p class="small"><a href="privasi.html">Kebijakan Privasi</a> <span aria-hidden="true">|</span> <a href="syarat.html">Syarat &amp; Ketentuan</a></p></div>`;
+      return;
+    }
     el.innerHTML = `<div class="wrap">
       <div class="foot-grid">
         <div><div class="brand" style="color:#fff"><img class="brand-logo" src="logo-sm.png" alt="${esc(K.NAMA_SITUS)}" width="75" height="40"></div>
           <p class="small" style="margin-top:10px">Platform latihan mandiri untuk persiapan CPNS. Bukan lembaga resmi dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.</p></div>
-        <div class="small"><b style="color:#fff">Tautan</b><br><a href="index.html#tryout">Tryout</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a></div>
+        <div class="small"><b style="color:#fff">Tautan</b><br><a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a></div>
         <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br>${waLink() ? `<a href="${esc(waLink())}" target="_blank" rel="noopener">WhatsApp admin</a><br>` : ""}<a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a></div>
       </div>
       <p class="small" style="margin-top:20px;opacity:.7">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>

@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -70,7 +70,7 @@
       <div class="voucher-bar"><b>Punya kode voucher?</b>
         <form class="fVoucher"><input class="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber btn-sm" type="submit">Pakai</button></form></div>
       <div class="sec-head" style="margin-top:6px"><span class="small muted" id="infoJumlah"></span>
-        <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Try Out</button><button data-j="MINI">Mini TO</button></div></div>
+        <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Try Out</button><button data-j="MINI">Mini Try Out</button></div></div>
       <div class="grid grid-2" id="daftar" aria-live="polite"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -191,20 +191,21 @@
   const skorMini = (t) => {
     const r = t.skor_rinci || {};
     const keys = App.urutSubtes(Object.keys(r));
-    return `<div class="kpi">${keys.map((k) => `<div><b>${r[k]}</b><span>${App.esc(k)}</span></div>`).join("")}<div class="tot"><b>${t.total}</b><span>Total</span></div></div>
+    // satu kategori saja (mis. Mini Try Out TIU): cukup tampilkan total, tidak dobel
+    return `<div class="kpi">${keys.length > 1 ? keys.map((k) => `<div><b>${r[k]}</b><span>${App.esc(k)}</span></div>`).join("") : ""}<div class="tot"><b>${t.total}</b><span>Total</span></div></div>
       ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai minimal</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi nilai minimal</span>' : ""}`;
   };
 
   let semua = [], semuaProgram = [], filter = App.param("jenis") === "MINI" || App.param("tipe") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : "";
   const tipeTO = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
-  const badgeTipe = (t) => tipeTO(t) === "MINI" ? '<span class="badge b-info">Mini TO</span>' : `<span class="badge" style="background:var(--navy);color:#fff">Try Out ${App.esc(PG.nama)}</span>`;
+  const badgeTipe = (t) => tipeTO(t) === "MINI" ? '<span class="badge b-info">Mini Try Out</span>' : `<span class="badge" style="background:var(--navy);color:#fff">Try Out ${App.esc(PG.nama)}</span>`;
   document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x.dataset.j === filter));
   const I = App.ico;
   const st = (c, ic, txt) => `<span class="status ${c}">${I(ic)}${txt}</span>`;
-  // tombol beli: Mini TO terkunci hanya lewat Full Akses; Try Out bisa dibeli satuan (harga dari admin)
+  // tombol beli: Mini Try Out terkunci hanya lewat Full Akses; Try Out bisa dibeli satuan (harga dari admin)
   let hargaTo = null;
   function tombolBeli(t, mini) {
-    if (mini || !hargaTo) return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Buka dengan Full Akses</a>`;
+    if (mini || !hargaTo) return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}">Lihat paket</a>`;
     const coret = hargaTo.promo_aktif ? ` <s class="coret-kecil">${App.rupiah(hargaTo.harga_dasar)}</s>` : "";
     return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(hargaTo.harga)}${coret}</a>`;
   }
@@ -230,11 +231,11 @@
       status = st("st-closed", "lock", "Akses dicabut");
     } else if (!t.punya_akses) {
       status = st("st-lock", "lock", "Terkunci");
-      // Mini TO terkunci hanya terbuka lewat paket Full Akses; Try Out bisa dibeli satuan
+      // Mini Try Out terkunci hanya terbuka lewat paket Full Akses; Try Out bisa dibeli satuan
       aksi = tombolBeli(t, tipeTO(t) === "MINI") + `<button class="btn btn-ghost btn-sm" data-voucher>Pakai voucher</button>`;
     } else {
       status = st("st-todo", "play", "Belum dikerjakan");
-      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai kerjakan</button>`;
+      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Kerjakan</button>`;
     }
     const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
     const periode = jadwal ? `${App.fmtTgl(t.mulai)} – ${App.fmtTgl(t.selesai)}` : (t.akses_berakhir ? "Akses aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Kapan saja");
@@ -276,16 +277,16 @@
         `<button class="btn btn-ghost btn-sm" data-voucher>Pakai kode akses</button>`;
     } else {
       status = st("st-todo", "play", "Belum dimulai");
-      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai Try Out</button>`;
+      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Kerjakan</button>`;
     }
     const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
     const waktu = jadwal ? (now < mulai ? "Dibuka " + tglPendek(t.mulai) : "Tutup " + tglPendek(t.selesai))
       : t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu";
     const akses = gratis ? `<span class="ds-akses ds-gratis">Gratis</span>`
       : `<span class="ds-akses ds-premium">${I("star")}Premium</span>`;
-    const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini TO ini terbuka untuk pemilik paket Full Akses SKD." : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out SKD dengan paket Full Akses.` : "Buka semua Try Out SKD dengan paket Full Akses."}</p>` : "";
+    const catatan = kunci ? `<p class="ds-catatan">${mini ? "Mini Try Out ini terbuka untuk pemilik paket Full Akses SKD." : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out SKD dengan paket Full Akses.` : "Buka semua Try Out SKD dengan paket Full Akses."}</p>` : "";
     return `<article class="card ds-to${kunci ? " is-kunci" : ""}">
-      <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini TO" : "Try Out"}</span></div>${status}</div>
+      <div class="ds-to-top"><div class="ds-tag">${akses}<span class="ds-tipe">${mini ? "Mini Try Out" : "Try Out"}</span></div>${status}</div>
       <h3>${App.esc(t.judul)}</h3>
       <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li></ul>
       ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
@@ -299,7 +300,7 @@
   function render() {
     const list = semua.filter((t) => !filter || tipeTO(t) === filter);
     $("infoJumlah").textContent = list.length + " try out";
-    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini TO" : filter === "FULL" ? "Try Out" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
+    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini Try Out" : filter === "FULL" ? "Try Out" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
     pasangAksi($("daftar"));
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => {
@@ -357,7 +358,7 @@
         <div class="row" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Pembahasan</a>${t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.tryout_id || t.id}">Ranking</a>` : ""}</div>`;
     }
     if (selesai.length) {
-      $("riwayat").innerHTML = `<table><thead><tr><th>Tryout</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
+      $("riwayat").innerHTML = `<table><thead><tr><th>Try Out</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
         <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
         <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b></td>
         <td style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
@@ -393,7 +394,7 @@
     pilihan = t;
     $("mJudul").textContent = t.judul;
     $("mIsi").innerHTML = (t.instruksi ? App.esc(t.instruksi) + "\n\n" : "") +
-      `• Jumlah soal: <b>${t.jumlah_soal}</b>\n• Waktu: <b>${t.durasi_menit} menit</b>, langsung berjalan setelah klik Mulai dan tidak bisa dijeda.\n• Jawaban tersimpan otomatis. Jika koneksi putus, buka lagi untuk melanjutkan selama waktu masih ada.\n• Setiap paket hanya bisa dikerjakan satu kali.\n• Jangan pindah tab atau aplikasi selama ujian. Setiap perpindahan dicatat dan dapat dilihat admin.\n• Pembahasan dibuka ${t.pembahasan === "langsung" ? "langsung setelah selesai" : "setelah periode tryout ditutup"}.`;
+      `• Jumlah soal: <b>${t.jumlah_soal}</b>\n• Waktu: <b>${t.durasi_menit} menit</b>, langsung berjalan setelah klik Mulai dan tidak bisa dijeda.\n• Jawaban tersimpan otomatis. Jika koneksi putus, buka lagi untuk melanjutkan selama waktu masih ada.\n• Setiap paket hanya bisa dikerjakan satu kali.\n• Jangan pindah tab atau aplikasi selama ujian. Setiap perpindahan dicatat dan dapat dilihat admin.\n• Pembahasan dibuka ${t.pembahasan === "langsung" ? "langsung setelah selesai" : "setelah periode Try Out ditutup"}.`;
     $("modal").classList.remove("hidden");
   }
   $("mBatal").onclick = () => $("modal").classList.add("hidden");

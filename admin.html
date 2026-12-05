@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -20,7 +20,7 @@
   <div id="noAdmin" class="alert alert-bad hidden">Akun ini bukan admin.</div>
   <div id="panel" class="admin-layout hidden">
     <div class="tabs" id="tabs">
-      <button data-tab="tTo" class="on">Paket Tryout</button>
+      <button data-tab="tTo" class="on">Paket Try Out</button>
       <button data-tab="tSoal">Soal</button>
       <button data-tab="tMateri">Materi</button>
       <button data-tab="tVoucher">Voucher</button>
@@ -34,7 +34,7 @@
     <!-- ============ PAKET TRYOUT ============ -->
     <section id="tTo">
       <div class="card">
-        <h2 id="toFormJudul">Buat paket tryout</h2>
+        <h2 id="toFormJudul">Buat paket Try Out</h2>
         <form id="fTo">
           <input type="hidden" id="toId">
           <div class="grid grid-2">
@@ -295,7 +295,7 @@
     });
   }
   function isiFormTo(t) {
-    $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket tryout";
+    $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket Try Out";
     $("toId").value = t ? t.id : "";
     $("toProgram").value = t ? (t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) : "SKD";
     $("toTipe").value = t ? (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) : "FULL";
@@ -345,7 +345,7 @@
     const pg = teksKePg($("toPg").value);
     if (pg === undefined) return App.toast("Format nilai minimal salah. Contoh: TWK=65, TIU=80, TKP=166");
     const program = $("toProgram").value, tipe = $("toTipe").value, akses = $("toAkses").value, jadwal = $("toJadwal").value === "true";
-    if (tipe === "MINI" && akses === "voucher") return App.toast("Mini TO tidak memakai voucher. Pilih gratis atau berbayar.");
+    if (tipe === "MINI" && akses === "voucher") return App.toast("Mini Try Out tidak memakai voucher. Pilih gratis atau berbayar.");
     if ($("toModeRank").value === "tanggal" && !$("toUmum").value) return App.toast("Isi tanggal ranking dibuka");
     const row = {
       program, tipe, jenis: tipe === "MINI" ? "MINI" : program, mode_akses: akses, perlu_voucher: akses === "voucher",
@@ -373,7 +373,7 @@
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
-      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Test: disarankan 5–15 soal." : "");
+      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 5–15 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
 
@@ -596,7 +596,7 @@
     vouchers = data;
     const t = tryouts.find((x) => x.id === id);
     const mode = t && (t.mode_akses || (t.perlu_voucher ? "voucher" : "gratis"));
-    $("vList").innerHTML = (t && mode !== "voucher" ? `<div class="alert alert-warn" style="margin:10px">Paket ini <b>${mode === "berbayar" ? "berbayar" : "gratis untuk semua"}</b>, jadi voucher tidak dipakai. Ubah aksesnya di tab Paket Tryout jika ingin wajib voucher.</div>` : "") +
+    $("vList").innerHTML = (t && mode !== "voucher" ? `<div class="alert alert-warn" style="margin:10px">Paket ini <b>${mode === "berbayar" ? "berbayar" : "gratis untuk semua"}</b>, jadi voucher tidak dipakai. Ubah aksesnya di tab Paket Try Out jika ingin wajib voucher.</div>` : "") +
       (data.length ? `<table><thead><tr><th>Kode</th><th class="num">Terpakai</th><th>Berlaku s.d.</th><th>Catatan</th><th>Status</th><th></th></tr></thead><tbody>${data.map((v) => `<tr>
       <td><b>${esc(v.kode)}</b></td><td class="num">${v.terpakai} / ${v.kuota == null ? "∞" : v.kuota}</td><td class="small">${v.berlaku_sampai ? App.fmtTgl(v.berlaku_sampai) : "-"}</td>
       <td class="small">${esc(v.catatan || "")}</td>
