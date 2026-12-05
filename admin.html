@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -752,7 +752,7 @@
   async function muatUser() {
     try {
       const list = await App.rpc("admin_pengguna", { p_cari: $("uCari").value.trim() || null });
-      $("uList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>Email</th><th class="num">Tryout</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
+      $("uList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>Email</th><th class="num">Try Out</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
         <td>${esc(u.nama || "-")}</td><td class="small">${esc(u.email || "")}</td><td class="num">${u.jumlah_to} <button class="btn btn-ghost btn-sm" data-aks="${u.id}" data-nama="${esc(u.nama || u.email || "")}">Akses</button></td><td class="small">${App.fmtTgl(u.created_at)}</td>
         <td>${u.is_admin ? '<span class="badge b-info">Admin</span>' : '<span class="small muted">Peserta</span>'} ${u.id === s.user.id ? "" : `<button class="btn btn-ghost btn-sm" data-u="${u.id}" data-a="${!u.is_admin}">${u.is_admin ? "Cabut admin" : "Jadikan admin"}</button>`}</td></tr>`).join("")}</tbody></table>` : '<div class="loading">Tidak ada pengguna.</div>';
       $("uList").querySelectorAll("[data-aks]").forEach((b) => (b.onclick = () => bukaAkses(b.dataset.aks, b.dataset.nama)));

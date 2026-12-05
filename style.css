@@ -826,3 +826,16 @@ body.tanpa-wa .wa-float{display:none}
 .site-foot.site-foot-ringkas{padding:20px 0;margin-top:40px}
 .site-foot-ringkas p{margin:4px 0;opacity:.85}
 .site-foot-ringkas a{line-height:1.6}
+
+/* ---------- Audit UI/UX 2: kontras, ukuran sentuh, ukuran teks ---------- */
+/* Tombol WhatsApp: hijau lebih gelap agar teks putih terbaca (kontras >= 4,5:1) */
+.wa-float{background:#15803D}
+.wa-float:hover{background:#116A32}
+/* Di HP: tombol kecil & tab filter minimal 44px agar mudah disentuh jari */
+@media(max-width:760px){
+  .btn-sm,.seg button{min-height:44px}
+  .bottomnav a{font-size:12px}
+}
+/* Nomor soal di HP kecil: 6 kolom agar tiap tombol >= 44px */
+@media(max-width:400px){.qnav{grid-template-columns:repeat(6,1fr);gap:5px}}
+.sb-label{font-size:12px}
