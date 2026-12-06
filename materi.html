@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -37,6 +37,13 @@
   try { kategori = await App.rpc("daftar_materi", { p_program: PG.kode }); }
   catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
 
+  // Tab filter: SKD selalu Semua, TWK, TIU, TKP. Program lain: Semua + nama tiap kategori.
+  const SINGKAT = [[/wawasan kebangsaan|\bTWK\b/i, "TWK"], [/intelegensi|inteligensi|\bTIU\b/i, "TIU"], [/karakteristik pribadi|\bTKP\b/i, "TKP"]];
+  const singkatan = (c) => { const x = SINGKAT.find(([re]) => re.test(c.nama)); return x ? x[1] : ""; };
+  const TAB = [{ key: "", label: "Semua", kats: kategori }].concat(prog === "skd"
+    ? ["TWK", "TIU", "TKP"].map((k) => ({ key: k, label: k, kats: kategori.filter((c) => singkatan(c) === k) }))
+    : kategori.filter((c) => c.materi.length).map((c) => ({ key: c.id, label: c.nama, kats: [c] })));
+
   const mid = App.param("m");
   if (mid) return tampilkan(mid);
 
@@ -52,26 +59,42 @@
       <p>${prog === "skb" ? "Ringkasan materi hukum per bidang, disusun untuk persiapan SKB Hukum." : "Ringkasan materi TWK, TIU, dan TKP untuk persiapan SKD."} Tandai materi yang sudah selesai dipelajari untuk memantau kemajuanmu.</p>
       ${total ? `<div class="mat-progress" style="max-width:360px;color:#fff"><div class="progress" style="background:rgba(255,255,255,.18)"><i style="width:${Math.round(100 * selesai / total)}%;background:var(--yellow)"></i></div><b class="small">${selesai}/${total} selesai</b></div>` : ""}
     </section>
-    ${adaIsi ? kategori.filter((c) => c.materi.length).map(kartuKategori).join("") :
+    ${adaIsi ? `<div class="seg mat-filter" id="matFilter" role="group" aria-label="Filter materi">${TAB.map((t) => `<button type="button" data-k="${esc(t.key)}" aria-pressed="false">${esc(t.label)}</button>`).join("")}</div>
+      <div id="matIsi"></div>` :
       `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(PG.nama)} sedang disiapkan</b>Pantau info terbaru di grup komunitas.</div>`}`;
+  if (adaIsi) {
+    document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
+    pilihTab(TAB.some((t) => t.key === App.param("k")) ? App.param("k") : "", false);
+  }
 
-  function kartuKategori(c) {
+  function pilihTab(key, simpan) {
+    document.querySelectorAll("#matFilter button").forEach((b) => { const on = b.dataset.k === key; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    const tab = TAB.find((t) => t.key === key) || TAB[0];
+    const kats = tab.kats.filter((c) => c.materi.length);
+    $("matIsi").innerHTML = kats.length ? kats.map((c) => kartuKategori(c, key)).join("")
+      : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di tab Semua.</div>`;
+    if (simpan) { const u = new URL(location.href); if (key) u.searchParams.set("k", key); else u.searchParams.delete("k"); history.replaceState(null, "", u); }
+  }
+
+  function kartuKategori(c, key) {
     const n = c.materi.length, d = c.materi.filter((m) => m.selesai).length;
-    return `<section class="card mat-cat">
+    return `<section class="mat-cat">
       <div class="mat-cat-head">
-        <div><h2 style="margin:0 0 4px">${esc(c.nama)}</h2>${c.deskripsi ? `<div class="small muted">${esc(c.deskripsi)}</div>` : ""}</div>
-        ${c.terbuka ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n}</span></div>`
+        <div><h2>${esc(c.nama)}</h2>${c.deskripsi ? `<p class="small muted">${esc(c.deskripsi)}</p>` : ""}</div>
+        ${c.terbuka ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n} selesai</span></div>`
           : `<span class="status st-lock">${I("lock")}Khusus pembeli paket</span>`}
       </div>
-      <div class="mat-list">${c.materi.map((m) => {
+      <div class="mat-grid">${c.materi.map((m) => {
         const buka = c.terbuka || m.gratis;
-        const isi = `<span class="mi">${I(m.selesai ? "check" : buka ? IKON[m.tipe] : "lock")}</span>
-          <span class="grow"><b>${esc(m.judul)}</b><span class="small muted">${esc(meta(m))}${m.ringkasan ? " · " + esc(m.ringkasan) : ""}</span></span>
-          ${m.gratis && !c.terbuka ? '<span class="badge b-ok">Gratis</span>' : ""}`;
-        return buka ? `<a class="mat-item${m.selesai ? " done" : ""}" href="materi.html?program=${prog}&m=${m.id}">${isi}</a>`
-                    : `<div class="mat-item locked" aria-disabled="true">${isi}</div>`;
+        const status = m.selesai ? "Sudah dipelajari" : buka ? "Belum dipelajari" : "Terkunci";
+        const isi = `<span class="mk-top"><span class="mk-tipe">${I(IKON[m.tipe])}${LABEL[m.tipe]}</span>${m.durasi_menit ? `<span class="mk-durasi">${I("clock")}${m.durasi_menit} menit</span>` : ""}</span>
+          <b class="mk-judul">${esc(m.judul)}</b>
+          ${m.ringkasan ? `<span class="mk-ring">${esc(m.ringkasan)}</span>` : ""}
+          <span class="mk-bawah"><span class="mk-status"><i class="mk-bulat" aria-hidden="true">${m.selesai ? I("centang") : buka ? "" : I("lock")}</i>${status}</span>${m.gratis && !c.terbuka ? '<span class="badge b-ok">Gratis</span>' : ""}</span>`;
+        return buka ? `<a class="mat-kartu${m.selesai ? " done" : ""}" href="materi.html?program=${prog}${key ? "&k=" + encodeURIComponent(key) : ""}&m=${m.id}">${isi}</a>`
+                    : `<div class="mat-kartu locked" aria-disabled="true">${isi}</div>`;
       }).join("")}</div>
-      ${!c.terbuka ? `<p class="small muted" style="margin:12px 0 0">Materi ini terbuka untuk peserta yang membeli paket yang mencakup ${esc(c.nama)}. Materi bertanda <b>Gratis</b> bisa dibaca semua peserta.</p>` : ""}
+      ${!c.terbuka ? `<p class="small muted mat-catatan">Materi ini terbuka untuk peserta yang membeli paket yang mencakup ${esc(c.nama)}. Materi bertanda <b>Gratis</b> bisa dibaca semua peserta.</p>` : ""}
     </section>`;
   }
 
@@ -88,27 +111,33 @@
     const kat = kategori.find((c) => c.id === m.category_id);
     const urut = kat ? kat.materi.filter((x) => kat.terbuka || x.gratis) : [];
     const i = urut.findIndex((x) => x.id === m.id), sebelum = urut[i - 1], sesudah = urut[i + 1];
+    const kq = App.param("k") ? "&k=" + encodeURIComponent(App.param("k")) : "";
     let isi = "";
     if (m.tipe === "artikel") isi = `<div class="artikel">${App.mdRingan(m.isi)}</div>`;
     else if (m.tipe === "video") isi = `<div class="video-box"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.youtube_id)}?rel=0" title="${esc(m.judul)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
-    else isi = `<div class="pdf-box" id="pdfBox"><div class="loading">Menyiapkan PDF…</div></div><div class="row" style="margin-top:10px"><a class="btn btn-ghost btn-sm hidden" id="pdfBuka" target="_blank" rel="noopener">Buka PDF di tab baru</a><span class="small muted">Tautan PDF berlaku 1 jam.</span></div>`;
+    else isi = `<div class="pdf-alat" id="pdfAlat">
+        <div class="pdf-zoom hidden" id="pdfZoomBox" role="group" aria-label="Ukuran tampilan PDF"><button type="button" id="pdfKecil" aria-label="Perkecil">${I("minus")}</button><span id="pdfZoom" aria-live="polite">100%</span><button type="button" id="pdfBesar" aria-label="Perbesar">${I("plus")}</button></div>
+        <span class="small muted" id="pdfHal"></span>
+        <a class="btn btn-ghost btn-sm hidden" id="pdfBuka" target="_blank" rel="noopener">Buka PDF di tab baru</a></div>
+      <div class="pdf-baca" id="pdfBox"><div class="loading">Menyiapkan PDF…</div></div>
+      <p class="small muted" style="margin:8px 0 0">Tautan PDF berlaku 1 jam. Muat ulang halaman bila sudah lewat.</p>`;
     box.innerHTML = `
-      <p style="margin:6px 0 14px"><a href="materi.html?program=${prog}" class="small">← Materi ${esc(PG.nama)}${kat ? " / " + esc(kat.nama) : ""}</a></p>
+      <p style="margin:6px 0 14px"><a href="materi.html?program=${prog}${kq}" class="small">← Materi ${esc(PG.nama)}${kat ? " / " + esc(kat.nama) : ""}</a></p>
       <article class="card">
         <div class="small muted" style="margin-bottom:6px">${esc(meta(m))}</div>
         <h1 style="margin:0 0 18px">${esc(m.judul)}</h1>
         ${isi}
         <div class="row" style="justify-content:space-between;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)">
           <button class="btn ${m.selesai ? "btn-ghost" : "btn-primary"}" id="btnSelesai" aria-pressed="${m.selesai}">${m.selesai ? I("check") + " Sudah dipelajari" : "Tandai sudah dipelajari"}</button>
-          <div class="row">${sebelum ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}&m=${sebelum.id}">‹ Sebelumnya</a>` : ""}${sesudah ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}&m=${sesudah.id}">Berikutnya ›</a>` : ""}</div>
+          <div class="row">${sebelum ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}${kq}&m=${sebelum.id}">‹ Sebelumnya</a>` : ""}${sesudah ? `<a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}${kq}&m=${sesudah.id}">Berikutnya ›</a>` : ""}</div>
         </div>
       </article>`;
     if (m.tipe === "pdf") {
       const { data, error } = await App.sb.storage.from("materi").createSignedUrl(m.pdf_path, 3600);
       if (error || !data) { $("pdfBox").innerHTML = `<div class="alert alert-bad" style="margin:12px">File PDF tidak bisa dibuka. Coba muat ulang halaman.</div>`; }
       else {
-        $("pdfBox").innerHTML = `<iframe src="${esc(data.signedUrl)}#view=FitH" title="${esc(m.judul)}"></iframe>`;
         $("pdfBuka").href = data.signedUrl; $("pdfBuka").classList.remove("hidden");
+        bacaPdf(data.signedUrl, m.judul);
       }
     }
     let sudah = !!m.selesai;
@@ -123,6 +152,98 @@
       } catch (e) { App.toast(App.pesanError(e)); }
       b.disabled = false;
     };
+  }
+
+  // ---------------- pembaca PDF langsung di halaman (PDF.js) ----------------
+  // Halaman PDF digambar selebar kolom bacaan supaya langsung enak dibaca, juga di HP.
+  // Jika PDF.js gagal dimuat, kembali ke tampilan bawaan browser (iframe).
+  function muatPdfJs() {
+    const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise((ok, gagal) => {
+      const sc = document.createElement("script");
+      sc.src = PDFJS + "pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(window.pdfjsLib); };
+      sc.onerror = gagal;
+      document.head.appendChild(sc);
+    });
+  }
+  async function bacaPdf(url, judul) {
+    const box = $("pdfBox");
+    const cadangan = () => { box.classList.add("pdf-iframe"); box.innerHTML = `<iframe src="${esc(url)}#view=FitH" title="${esc(judul)}"></iframe>`; };
+    let doc;
+    try { const lib = await muatPdfJs(); doc = await lib.getDocument({ url }).promise; }
+    catch (e) { cadangan(); return; }
+    const ZOOM = [0.75, 1, 1.25, 1.5, 2];
+    let zi = 1;
+    const halaman = [];
+    box.innerHTML = "";
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const v = page.getViewport({ scale: 1 });
+      // batas kiri-kanan teks, dipakai untuk memotong margin kosong di layar sempit (HP)
+      let x0 = 0, x1 = v.width;
+      try {
+        const tc = await page.getTextContent(); let a = Infinity, b = -Infinity;
+        tc.items.forEach((it) => { if (!it.str || !it.str.trim()) return; const p = v.convertToViewportPoint(it.transform[4], it.transform[5]); a = Math.min(a, p[0]); b = Math.max(b, p[0] + it.width); });
+        if (b > a && b - a > v.width * 0.3) { x0 = Math.max(0, a - 16); x1 = Math.min(v.width, b + 16); }
+      } catch (e) {}
+      const el = document.createElement("div");
+      el.className = "pdf-hal"; el.dataset.n = n;
+      el.setAttribute("role", "img"); el.setAttribute("aria-label", "Halaman " + n + " dari " + doc.numPages);
+      el.innerHTML = "<canvas></canvas>";
+      box.appendChild(el);
+      halaman.push({ n, page, w: v.width, h: v.height, x0, x1, el, digambar: 0, tugas: null });
+    }
+    const lebarKolom = () => { const cs = getComputedStyle(box); return box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
+    const potong = () => lebarKolom() < 640;
+    const lebarSumber = (h) => potong() ? h.x1 - h.x0 : h.w;
+    function ukur(h) {
+      const w = Math.round(lebarKolom() * ZOOM[zi]);
+      h.el.style.width = w + "px"; h.el.style.height = Math.round(w * h.h / lebarSumber(h)) + "px";
+      return w;
+    }
+    async function gambar(h) {
+      const w = ukur(h);
+      const kunci = w + (potong() ? "p" : "");
+      if (h.digambar === kunci) return;
+      if (h.tugas) { h.tugas.cancel(); h.tugas = null; }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const sw = lebarSumber(h), ox = potong() ? h.x0 : 0;
+      const skala = Math.min((w * dpr) / sw, 3000 / sw);
+      const vp = h.page.getViewport({ scale: skala, offsetX: -ox * skala });
+      const cv = document.createElement("canvas");
+      cv.width = Math.floor(sw * skala); cv.height = Math.floor(vp.height);
+      h.tugas = h.page.render({ canvasContext: cv.getContext("2d"), viewport: vp });
+      try { await h.tugas.promise; } catch (e) { return; }
+      h.tugas = null; h.digambar = kunci;
+      h.el.replaceChildren(cv);
+    }
+    const terlihat = new Set();
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const h = halaman[e.target.dataset.n - 1];
+      if (e.isIntersecting) { terlihat.add(h); gambar(h); } else terlihat.delete(h);
+    }), { rootMargin: "800px 0px" });
+    halaman.forEach((h) => { ukur(h); io.observe(h.el); });
+    // nomor halaman yang sedang dibaca
+    const info = $("pdfHal");
+    const ioHal = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) info.textContent = "Halaman " + e.target.dataset.n + " dari " + doc.numPages; }), { rootMargin: "-45% 0px -45% 0px" });
+    halaman.forEach((h) => ioHal.observe(h.el));
+    info.textContent = "Halaman 1 dari " + doc.numPages;
+    // perbesar / perkecil
+    $("pdfZoomBox").classList.remove("hidden");
+    function aturZoom(i) {
+      zi = Math.max(0, Math.min(ZOOM.length - 1, i));
+      $("pdfZoom").textContent = Math.round(ZOOM[zi] * 100) + "%";
+      $("pdfKecil").disabled = zi === 0; $("pdfBesar").disabled = zi === ZOOM.length - 1;
+      box.classList.toggle("lebar", ZOOM[zi] > 1);
+      halaman.forEach(ukur); terlihat.forEach(gambar);
+    }
+    $("pdfKecil").onclick = () => aturZoom(zi - 1);
+    $("pdfBesar").onclick = () => aturZoom(zi + 1);
+    aturZoom(zi);
+    let jeda;
+    window.addEventListener("resize", () => { clearTimeout(jeda); jeda = setTimeout(() => { halaman.forEach(ukur); terlihat.forEach(gambar); }, 200); });
   }
 })();
 </script>

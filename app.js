@@ -167,6 +167,9 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     text: '<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+    minus: '<path d="M5 12h14"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    centang: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   };
   const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IK[n] || "") + "</svg>";
@@ -178,8 +181,15 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     const g = temaGelap();
     document.querySelectorAll("[data-tema-btn]").forEach((b) => {
       const label = g ? "Mode siang" : "Mode malam";
-      b.setAttribute("aria-label", "Ganti ke " + label.toLowerCase());
-      b.setAttribute("aria-pressed", String(g));
+      if (b.getAttribute("role") === "switch") {
+        // geser kanan = siang, geser kiri = malam
+        b.setAttribute("aria-checked", String(!g));
+        b.setAttribute("aria-label", "Mode siang");
+        b.title = g ? "Mode malam aktif. Geser ke kanan untuk mode siang" : "Mode siang aktif. Geser ke kiri untuk mode malam";
+      } else {
+        b.setAttribute("aria-label", "Ganti ke " + label.toLowerCase());
+        b.setAttribute("aria-pressed", String(g));
+      }
       if (b.hasAttribute("data-tip")) b.setAttribute("data-tip", label);
       const i = b.querySelector(".tm-ico"), t = b.querySelector(".tm-teks");
       if (i) i.innerHTML = ico(g ? "sun" : "moon");
@@ -252,12 +262,12 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   }
   function waLink(pesan) { const n = nomorWa(); return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(pesan || K.WA_PESAN || "") : ""; }
   const WA_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16 3a13 13 0 00-11.2 19.6L3 29l6.6-1.7A13 13 0 1016 3zm0 23.6a10.6 10.6 0 01-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1116 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 01-2.6-1.6 9.6 9.6 0 01-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6.3-.5a.6.6 0 000-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 00-.9.4 3.6 3.6 0 00-1.1 2.7 6.3 6.3 0 001.3 3.3 14.3 14.3 0 005.5 4.9c2 .9 2.8.9 3.8.8a3.2 3.2 0 002.1-1.5 2.6 2.6 0 00.2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg>';
+  // Tombol bantuan WhatsApp sekarang ada di topbar (kiri tombol mode). Tombol melayang lama dihapus.
+  const waTampil = () => !!waLink() && !/admin\.html|ujian\.html/.test(location.pathname);
+  const tombolWa = () => waTampil() ? '<a class="tb-wa" href="' + esc(waLink()) + '" target="_blank" rel="noopener" aria-label="Butuh bantuan? Chat admin lewat WhatsApp" title="Chat admin lewat WhatsApp">' + WA_SVG + '<span>Bantuan</span></a>' : "";
+  const tombolSwitch = () => '<button type="button" class="tema-switch" role="switch" data-tema-btn><span class="ts-knob" aria-hidden="true"><span class="ts-sun">' + ico("sun") + '</span><span class="ts-moon">' + ico("moon") + '</span></span></button>';
   function pasangWa() {
-    const href = waLink(); let b = document.getElementById("waFloat");
-    if (!href || /admin\.html|ujian\.html/.test(location.pathname)) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement("a"); b.id = "waFloat"; b.className = "wa-float"; b.target = "_blank"; b.rel = "noopener"; document.body.appendChild(b); }
-    b.href = href; b.setAttribute("aria-label", "Hubungi admin lewat WhatsApp");
-    b.innerHTML = WA_SVG + '<span>Tanya admin</span>';
+    const b = document.getElementById("waFloat"); if (b) b.remove();
   }
 
   async function topbar(el, opts) {
@@ -289,16 +299,16 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
       (s && prog ? '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>" : "") +
       '<nav class="topnav" aria-label="Navigasi utama">' +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
+      '<div class="tb-aksi">' + tombolWa() + tombolSwitch() +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
           '<div class="menu hidden" id="menuProfil" role="menu"><div class="who">' + esc(nama) + "</div>" +
           '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
           '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
-          tombolTema("menu-tema", true).replace("<button", '<button role="menuitem"') +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
-        : tombolTema("tema-ikon", false) + '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
-      "</nav></div>";
+        : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
+      "</div></nav></div>";
     // navigasi bawah untuk HP (hanya bila sudah masuk)
     let bn = document.getElementById("bottomnav");
     if (bn) bn.remove();
@@ -332,8 +342,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
         (opts.admin ? sbItem(["admin.html", "shield", "Admin", path === "admin.html"]) : "") + "</nav>" +
-        '<div class="sb-foot">' + (waLink() ? '<a class="sb-help" href="' + esc(waLink()) + '" target="_blank" rel="noopener" data-tip="Chat admin via WhatsApp">' + WA_SVG + '<span class="sb-teks"><b>Butuh bantuan?</b><small>Chat admin via WhatsApp</small></span></a>' : "") +
-        tombolTema("sb-out sb-tema", "tip") +
+        '<div class="sb-foot">' +
         '<button class="sb-out" id="sbKeluar" data-tip="Keluar">' + ico("out") + '<span class="sb-teks">Keluar</span></button></div>';
       document.body.appendChild(sb);
       document.body.classList.add("has-sidebar");
