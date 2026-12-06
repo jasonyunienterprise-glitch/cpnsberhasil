@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -65,7 +65,30 @@
     </div>
     <div class="card"><h3>Skor per kategori</h3>${subtes.map(bar).join("")}${h.pg_total != null ? `<p class="small muted">Nilai minimal total: ${h.pg_total}</p>` : ""}</div>
   </div>
+  ${analisisTopik()}
   <h2 style="margin-top:12px" id="pemb">Tinjau soal & pembahasan</h2>`;
+
+  // ---- analisis per sub-materi: urut dari yang paling perlu dilatih ----
+  function analisisTopik() {
+    const tp = Array.isArray(h.topik) ? h.topik : [];
+    if (!tp.length) return "";
+    const persen = (t) => {
+      const tkp = t.subtes === "TKP" || (t.benar === 0 && t.poin > 0);
+      return tkp ? Math.round(100 * t.poin / (t.maks || 1)) : Math.round(100 * t.benar / (t.jumlah || 1));
+    };
+    const grup = App.urutSubtes([...new Set(tp.map((t) => t.subtes))]).map((s) => {
+      const isi = tp.filter((t) => t.subtes === s).sort((a, b) => persen(a) - persen(b));
+      return `<div class="tp-grup"><h4>${esc(s)}</h4>${isi.map((t) => {
+        const p = persen(t), lemah = p < 60;
+        const ket = t.subtes === "TKP" ? `${t.poin}/${t.maks} poin` : `${t.benar}/${t.jumlah} benar`;
+        return `<button type="button" class="tp-baris${lemah ? " lemah" : ""}" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}" title="Lihat soal topik ini">
+          <span class="tp-nama">${esc(t.topik)}${lemah ? ' <span class="badge b-warn">Perlu latihan</span>' : ""}</span>
+          <span class="tp-bar" aria-hidden="true"><i style="width:${p}%"></i></span><span class="tp-ket">${ket}</span></button>`;
+      }).join("")}</div>`;
+    }).join("");
+    return `<div class="card tp-card"><h3 style="margin-bottom:2px">Analisis per sub-materi</h3>
+      <p class="small muted" style="margin:0 0 12px">Diurutkan dari yang paling perlu dilatih. ${h.pembahasan_dibuka ? "Klik sub-materi untuk melihat soal dan pembahasannya." : ""}</p>${grup}</div>`;
+  }
 
   const HURUF = ["A", "B", "C", "D", "E"];
   if (!h.pembahasan_dibuka) {
@@ -91,26 +114,35 @@
         return `<div class="ropt ${c}"><b>${label(k)}.</b> ${esc(q.opsi[k])}${tag}${k === q.jawab ? ' <span class="badge b-info">jawabanmu</span>' : ""}</div>`;
       }).join("");
       const kunciTxt = q.bobot ? "" : `<div class="small" style="margin-top:6px">Jawaban benar: <b>${label(q.kunci)}</b></div>`;
-      return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${esc(q.subtes)}">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span></b><span class="small">${ket}</span></div>
+      return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${esc(q.subtes)}" data-topik="${esc(q.topik || "")}">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</b><span class="small">${ket}</span></div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="" style="margin-bottom:10px;border-radius:8px">` : ""}
         <div class="rsoal" style="white-space:pre-wrap;margin-bottom:8px">${esc(q.soal)}</div>${opsi}${kunciTxt}
         ${q.pembahasan ? `<div class="pemb"><b>Pembahasan:</b>\n${esc(q.pembahasan)}</div>` : ""}</div>`;
     }).join("");
     html += `<div class="row" style="margin-bottom:12px">
       <select id="fSub" style="width:auto" aria-label="Filter kategori"><option value="">Semua kategori</option>${subtes.map((k) => `<option>${esc(k)}</option>`).join("")}</select>
+      ${h.soal.some((q) => q.topik) ? `<select id="fTopik" style="width:auto" aria-label="Filter sub-materi"><option value="">Semua sub-materi</option>${[...new Set(h.soal.filter((q) => q.topik).map((q) => q.subtes + "|" + q.topik))].map((k) => `<option value="${esc(k)}">${esc(k.replace("|", " – "))}</option>`).join("")}</select>` : ""}
       <select id="fCls" style="width:auto" aria-label="Filter status"><option value="">Semua soal</option><option value="salah">Salah / poin kurang</option><option value="kosong">Tidak dijawab</option><option value="benar">Benar</option></select>
       <span class="small muted" id="fInfo"></span></div><div id="revs" class="tanpa-salin">${kartu}</div>`;
   }
   box.innerHTML = html;
   const f = () => {
     const sub = document.getElementById("fSub").value, cls = document.getElementById("fCls").value;
+    const ft = document.getElementById("fTopik"), tpk = ft ? ft.value : "";
     let n = 0;
-    document.querySelectorAll("#revs .rev").forEach((el) => { const hide = (sub && el.dataset.sub !== sub) || (cls && el.dataset.cls !== cls); el.classList.toggle("hidden", hide); if (!hide) n++; });
+    document.querySelectorAll("#revs .rev").forEach((el) => { const hide = (sub && el.dataset.sub !== sub) || (cls && el.dataset.cls !== cls) || (tpk && el.dataset.sub + "|" + el.dataset.topik !== tpk); el.classList.toggle("hidden", hide); if (!hide) n++; });
     document.getElementById("fInfo").textContent = n + " soal ditampilkan";
   };
   if (document.getElementById("fSub")) {
     document.getElementById("fSub").onchange = f; document.getElementById("fCls").onchange = f;
+    const ft = document.getElementById("fTopik"); if (ft) ft.onchange = f;
+    // klik baris analisis: tampilkan soal sub-materi itu
+    document.querySelectorAll(".tp-baris").forEach((b) => (b.onclick = () => {
+      if (!ft) return;
+      ft.value = b.dataset.sub + "|" + b.dataset.topik; document.getElementById("fSub").value = ""; document.getElementById("fCls").value = "";
+      f(); document.getElementById("pemb").scrollIntoView({ behavior: "smooth" });
+    }));
     if (App.param("lihat") === "salah") { document.getElementById("fCls").value = "salah"; document.getElementById("pemb").scrollIntoView(); }
     f();
   }

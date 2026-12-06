@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -80,10 +80,20 @@
   else $("kartuPerTo").classList.add("hidden");
 
   // ----- kartu paket -----
-  const isiPaket = (pk) => {
-    const prg = namaCakupan(pk.cakupan);
-    return [`Semua Try Out ${prg}, Batch 1 sampai selesai`, `Semua Mini Try Out ${prg}`, `Semua materi ${prg}`, "Pembahasan lengkap &amp; ranking", `Aktif ${BLN} bulan`];
+  // Deskripsi & fasilitas tiap paket
+  const INFO = {
+    SKD: {
+      desk: "Latihan SKD dengan soal-soal pilihan hasil kurasi, mengacu pada referensi FR (Field Report) dan kisi-kisi materi terbaru. Dirancang untuk mengasah kemampuan, mengukur kesiapan, dan meningkatkan strategi menghadapi seleksi CPNS.",
+      fas: ["Seluruh Try Out SKD Batch 1 hingga selesai", "Seluruh Mini Try Out SKD", "Bank materi SKD terkurasi"] },
+    SKB: {
+      desk: "Latihan SKB Hukum dengan materi yang disusun berdasarkan kajian regulasi, kisi-kisi kompetensi, serta kompilasi pengalaman peserta seleksi SKB Calon Hakim tahun 2021 dan 2026. Membantu peserta memahami pola materi dan mempersiapkan diri menghadapi tahapan seleksi.",
+      fas: ["Seluruh Try Out SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKB Hukum", "Bank materi SKB Hukum"] },
+    KOMBO: {
+      desk: "Persiapan seleksi CPNS yang lebih menyeluruh melalui latihan SKD dan SKB Hukum dalam satu akses. Dilengkapi soal terkurasi, referensi pengalaman seleksi, pembahasan, serta sistem pemeringkatan untuk membantu mengukur kesiapan.",
+      fas: ["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum"] },
   };
+  const infoPaket = (pk) => INFO[pk.cakupan] || INFO.SKD;
+  const isiPaket = (pk) => [...infoPaket(pk).fas, "Pembahasan lengkap dan ranking nasional", `Akses aktif selama ${BLN} bulan`];
   const hemat = (pk) => {
     if (pk.cakupan !== "KOMBO") return 0;
     const satu = (H.FULL_SKD ? H.FULL_SKD.harga : 0) + (H.FULL_SKB ? H.FULL_SKB.harga : 0);
@@ -96,9 +106,11 @@
     return `<article class="paket pk-${k}${kombo ? " unggulan" : ""}">
       <div class="pk-atas"><span class="pk-prog pk-prog-${k}">${namaCakupan(pk.cakupan)}</span>${chip}</div>
       <h3>${esc(pk.nama)}</h3>
+      <p class="pk-desk">${esc(infoPaket(pk).desk)}</p>
       ${blokHarga(pk, true)}
       <div class="pk-ket">${h2 ? `Lebih hemat ${rp(h2)} dibanding beli SKD dan SKB terpisah` : `Setara ${rp(Math.round(pk.harga / BLN))} per bulan`}</div>
-      <ul>${isiPaket(pk).map((x) => `<li>${I("check")}<span>${x}</span></li>`).join("")}</ul>
+      <div class="pk-fas-judul">Fasilitas</div>
+      <ul aria-label="Fasilitas ${esc(pk.nama)}">${isiPaket(pk).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul>
       <button class="btn ${kombo ? "btn-amber" : rekom ? "btn-primary" : "btn-ghost"}" data-beli="${pk.kode}">Beli ${esc(pk.nama)}</button>
     </article>`;
   }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
@@ -114,8 +126,14 @@
       <span class="grow"><b>${esc(t.judul)}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
       <button class="btn btn-ghost btn-sm" data-beli-to="${t.id}">Beli ${rp(PER_TO.harga)}</button></div>`).join("")
     : `<div class="empty" style="padding:14px 0"><b>Semua Try Out sudah terbuka</b>Tidak ada Try Out yang perlu dibeli.</div>`;
-  const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis");
-  $("paketSaya").innerHTML = dipunyai.length ? `<ul class="pk-saya">${dipunyai.map((t) => `<li>${I("check")}<span><b>${esc(t.judul)}</b><span class="small muted">${t.akses_berakhir ? "Aktif s.d. " + App.fmtTgl(t.akses_berakhir) : "Aktif"}</span></span></li>`).join("")}</ul>`
+  // Full Akses per program (pembelian paket atau hadiah) tampil paling atas
+  let full = [];
+  try { full = (await App.rpc("akses_saya")).filter((x) => x.program_akses && x.status === "aktif"); } catch (e) {}
+  const programFull = new Set(full.map((x) => x.program_akses));
+  const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis" && !programFull.has(t.program));
+  const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: "Semua Try Out, Mini Try Out, dan materi" })),
+                 ...dipunyai.map((t) => ({ judul: t.judul, berakhir: t.akses_berakhir }))];
+  $("paketSaya").innerHTML = baris.length ? `<ul class="pk-saya">${baris.map((t) => `<li>${I("check")}<span><b>${esc(t.judul)}</b><span class="small muted">${t.ket ? t.ket + ". " : ""}${t.berakhir ? "Aktif s.d. " + App.fmtTgl(t.berakhir) : "Aktif"}</span></span></li>`).join("")}</ul>`
     : `<p class="small muted" style="margin:0">Belum ada paket atau Try Out berbayar yang aktif.</p>`;
 
   // TO yang diklik dari dashboard: pilihan beli satuan vs full akses

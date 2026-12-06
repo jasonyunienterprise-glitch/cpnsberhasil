@@ -22,8 +22,8 @@ window.KONFIG = {
   HARGA_PER_TO: 25000,
   MASA_AKTIF_BULAN: 12,
   PAKET: [
-    { kode: "FULL_SKD", nama: "Full Akses SKD", program: "skd", harga: 150000 },
+    { kode: "FULL_SKD", nama: "Full Akses SKD CPNS", program: "skd", harga: 150000 },
     { kode: "FULL_SKB", nama: "Full Akses SKB Hukum", program: "skb", harga: 150000 },
-    { kode: "FULL_KOMBO", nama: "Full Akses SKD + SKB Hukum", program: "kombo", harga_dasar: 300000, harga: 250000 },
+    { kode: "FULL_KOMBO", nama: "Paket Komplit SKD + SKB Hukum", program: "kombo", harga_dasar: 300000, harga: 250000 },
   ],
 };

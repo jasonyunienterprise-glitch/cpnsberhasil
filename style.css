@@ -920,3 +920,22 @@ html.gelap .pdf-baca{background:#0E1626}
   .pdf-baca{margin:0 -43px;padding:8px 0;border-radius:0;gap:8px}
   .pdf-alat #pdfBuka{margin-left:0}
 }
+
+/* ---------- Sub-materi (topik) soal ---------- */
+.q-topik{display:inline-block;font-size:13px;font-weight:600;color:var(--muted);vertical-align:middle}
+.tp-card h4{margin:14px 0 6px;font-size:14px;color:var(--muted)}
+.tp-card h4:first-of-type{margin-top:4px}
+.tp-baris{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,320px) 84px;align-items:center;gap:12px;width:100%;padding:9px 10px;margin:0 -10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-sizing:content-box}
+.tp-baris:hover{background:var(--sky)}
+.tp-nama{font-weight:600;font-size:15px;min-width:0}
+.tp-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.tp-bar i{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.tp-baris.lemah .tp-bar i{background:#D97706}
+.tp-ket{font-size:13px;color:var(--muted);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.tp-baris{grid-template-columns:1fr 84px}.tp-bar{grid-column:1/-1;grid-row:2}}
+html.gelap .tp-baris:hover{background:rgba(169,196,255,.08)}
+
+/* ---------- Paket: deskripsi & fasilitas ---------- */
+.pk-desk{font-size:14px;line-height:1.6;color:var(--muted);margin:2px 0 14px}
+.pk-fas-judul{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink)}
+.pk-fas-judul + ul{border-top:0;padding-top:4px}

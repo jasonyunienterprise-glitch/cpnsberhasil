@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </head>
 <body>
 <header class="exam-top">
@@ -37,7 +37,7 @@
   <div class="exam hidden" id="exam">
     <section class="card tanpa-salin" id="qcard">
       <div class="qhead">
-        <div><b id="qNo">Soal 1</b> <span class="badge b-info" id="qSub">TWK</span></div>
+        <div><b id="qNo">Soal 1</b> <span class="badge b-info" id="qSub">TWK</span> <span class="q-topik" id="qTopik"></span></div>
         <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Tandai</label>
       </div>
       <div id="qImg"></div>
@@ -161,6 +161,7 @@
     const q = soal[cur];
     $("qNo").textContent = "Soal " + (cur + 1);
     $("qSub").textContent = q.subtes;
+    $("qTopik").textContent = q.topik || "";
     $("qCount").textContent = Object.keys(jawaban).length + "/" + soal.length + " dijawab";
     $("qImg").innerHTML = q.gambar ? `<img src="${App.esc(q.gambar)}" alt="" style="margin-bottom:12px;border-radius:8px">` : "";
     $("qText").textContent = q.soal;

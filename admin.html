@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -89,8 +89,10 @@
       </div>
       <div class="card">
         <h2>Import soal</h2>
-        <p class="small muted">Kolom: <b>kategori | soal | A | B | C | D | E | kunci | pembahasan | gambar</b>.<br>
-        <b>Kategori</b> bebas: TWK, TIU, TKP untuk SKD; untuk SKB mis. <code>Hukum Pidana</code>, <code>Hukum Perdata</code>, <code>Manajerial</code>.<br>
+        <p class="small muted">Baris pertama berisi judul kolom: <b>kategori | topik | soal | A | B | C | D | E | kunci | pembahasan | gambar</b>. Urutan kolom boleh bebas selama judulnya sama.<br>
+        <b>Kategori</b>: TWK, TIU, TKP untuk SKD; untuk SKB mis. <code>Hukum Pidana</code>, <code>Hukum Perdata</code>, <code>Manajerial</code>.<br>
+        <b>Topik</b> (sub-materi, boleh kosong): mis. <code>Nasionalisme</code>, <code>Deret Angka</code>, <code>Pelayanan Publik</code>. Tampil saat ujian, di pembahasan, dan di analisis hasil peserta. Tulis dengan ejaan yang sama untuk soal se-topik.<br>
+        File lama tanpa kolom topik tetap bisa diimport.<br>
         <b>Kunci</b>: satu huruf (mis. <code>C</code>) untuk soal benar/salah, atau bobot tiap opsi (mis. <code>A4,B5,C1,D3,E2</code>) untuk soal berpoin. Kategori TKP wajib berbobot.<br>
         Untuk SKB Hukum, tulis rujukan regulasi (nama, nomor/tahun, pasal) di kolom pembahasan. Import <b>mengganti</b> semua soal lama di paket ini.</p>
         <div class="row" style="margin-bottom:10px">
@@ -145,6 +147,17 @@
           <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh Excel</button></div></div>
         <p class="small muted">Tombol <b>Reset</b> mengarsipkan hasil (tidak dihapus, tidak masuk ranking) lalu peserta bisa mengerjakan sekali lagi. <b>+ Waktu</b> untuk gangguan teknis. Kolom <b>Pindah tab</b> bisa diklik untuk melihat rinciannya. Semua tercatat di Log Audit.</p>
         <div id="pList" class="tbl-wrap" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="cardHadiah">
+        <h2 style="margin:0 0 4px">Hadiah Full Akses untuk peringkat teratas</h2>
+        <p class="small muted" style="margin:0 0 12px">Memberi Full Akses ke peserta peringkat 1 sampai N di paket ini (urutan sama dengan halaman Ranking: skor tertinggi, lalu waktu tercepat). Full Akses membuka semua Try Out, Mini Try Out, dan materi program itu, termasuk yang baru dibuat nanti. Peserta yang sudah punya Full Akses aktif yang sama tidak diberi dobel.</p>
+        <div class="grid grid-3" style="align-items:end">
+          <div><label for="hdSampai">Peringkat 1 sampai</label><input type="number" id="hdSampai" min="1" max="500" value="3"></div>
+          <div><label for="hdProg">Hadiah</label><select id="hdProg"><option value="SKD">Full Akses SKD CPNS</option><option value="SKB">Full Akses SKB Hukum</option></select></div>
+          <div><label for="hdHari">Masa aktif (hari)</label><input type="number" id="hdHari" min="1" max="3650" value="365"></div>
+        </div>
+        <div id="hdDaftar" style="margin-top:12px"></div>
+        <button class="btn btn-primary" id="btnHadiah" type="button" style="margin-top:12px" disabled>Beri Full Akses</button>
       </div>
       <div class="card" id="cardDb">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Database peserta</h2>
@@ -218,7 +231,7 @@
         <div id="aksList" class="tbl-wrap"></div>
         <form id="fAks" class="grid grid-3" style="align-items:end;margin-top:12px">
           <div><label>Beri akses ke</label><select id="aksTo"></select></div>
-          <div><label>Lama (hari)</label><input type="number" id="aksHari" min="1" max="3650" placeholder="Kosong = ikut masa aktif TO"></div>
+          <div><label>Lama (hari)</label><input type="number" id="aksHari" min="1" max="3650" placeholder="Kosong = ikut masa aktif TO (Full Akses: 365)"></div>
           <div><label>Alasan *</label><input id="aksAlasan" placeholder="mis. kompensasi gangguan"></div>
           <div><button class="btn btn-primary" type="submit">Beri akses</button></div>
         </form>
@@ -401,11 +414,25 @@
   function periksa() {
     siapImport = null; $("btnImport").disabled = true;
     const rows = parseTabel($("soalTeks").value);
-    if (rows.length && /^(subtes|kategori)$/i.test((rows[0][0] || "").trim())) rows.shift();
+    // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
+    // Tanpa baris judul: urutan lama kategori|soal|A|B|C|D|E|kunci|pembahasan|gambar.
+    let peta = [0, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];   // kategori, topik, soal, A..E, kunci, pembahasan, gambar
+    if (rows.length && rows[0].some((x) => /^(subtes|kategori)$/i.test((x || "").trim()))) {
+      const judul = rows.shift().map((x) => (x || "").trim().toLowerCase().replace(/[\s_-]+/g, ""));
+      const cari = (...nama) => judul.findIndex((j) => nama.includes(j));
+      peta = [cari("kategori", "subtes"), cari("topik", "submateri", "subtopik", "materi"), cari("soal", "pertanyaan"),
+        cari("a"), cari("b"), cari("c"), cari("d"), cari("e"), cari("kunci", "jawaban"), cari("pembahasan"), cari("gambar")];
+      const wajib = { kategori: peta[0], soal: peta[2], A: peta[3], B: peta[4], kunci: peta[8] };
+      const hilang = Object.keys(wajib).filter((k) => wajib[k] < 0);
+      if (hilang.length) {
+        $("cekHasil").innerHTML = `<div class="alert alert-bad">Judul kolom <b>${hilang.join(", ")}</b> tidak ditemukan di baris pertama. Unduh template untuk melihat contoh.</div>`;
+        return;
+      }
+    }
     const err = [], warn = [], hasil = [];
     rows.forEach((r, i) => {
       const no = i + 1, c = r.map((x) => (x || "").trim());
-      const [sub0, soal, A, B, C, D, E, kunci0, pemb, gbr] = c;
+      const [sub0, topik, soal, A, B, C, D, E, kunci0, pemb, gbr] = peta.map((k) => (k < 0 ? "" : c[k] || ""));
       const sub = (sub0 || "").toUpperCase().replace(/\s+/g, " ");
       if (!sub) return err.push(`Baris ${no}: kategori kosong`);
       if (sub.length > 40) return err.push(`Baris ${no}: kolom tidak terpisah dengan benar (kategori terbaca "${sub.slice(0, 30)}…"). Pastikan kategori, soal, A–E, kunci ada di kolom masing-masing.`);
@@ -414,7 +441,8 @@
       Object.keys(opsi).forEach((k) => { if (!opsi[k]) delete opsi[k]; });
       if (Object.keys(opsi).length < 2) return err.push(`Baris ${no}: opsi jawaban kurang`);
       if (Object.keys(opsi).length < 5) warn.push(`Baris ${no}: hanya ${Object.keys(opsi).length} opsi`);
-      const item = { subtes: sub, soal, opsi, pembahasan: pemb || "", gambar: gbr || "" };
+      if (topik.length > 60) return err.push(`Baris ${no}: topik terlalu panjang (maks. 60 huruf)`);
+      const item = { subtes: sub, topik: topik.replace(/\s+/g, " "), soal, opsi, pembahasan: pemb || "", gambar: gbr || "" };
       const kunci = (kunci0 || "").toUpperCase().replace(/\s/g, "");
       const berbobot = /[A-E][:=]?-?\d/.test(kunci);
       if (berbobot) {
@@ -436,9 +464,16 @@
     hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
     const n = {}; hasil.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     let html = `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: ${urut.map((k) => esc(k) + " " + n[k]).join(" · ") || "-"}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
+    const berTopik = hasil.filter((q) => q.topik);
+    if (hasil.length) {
+      const per = {}; berTopik.forEach((q) => { const k = q.subtes + " – " + q.topik; per[k] = (per[k] || 0) + 1; });
+      html += berTopik.length
+        ? `<details style="margin-top:8px"><summary class="small">Topik terisi di <b>${berTopik.length}</b> dari ${hasil.length} soal (${Object.keys(per).length} topik). Lihat daftar</summary><div class="small muted">${Object.entries(per).map(([k, v]) => esc(k) + ": " + v + " soal").join("<br>")}</div></details>`
+        : `<p class="small muted" style="margin:8px 0 0">Kolom topik belum diisi. Soal tetap bisa diimport, tapi sub-materi tidak tampil.</p>`;
+    }
     if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
-    if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
+    if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
     $("cekHasil").innerHTML = html;
     if (!err.length && hasil.length) { siapImport = hasil; $("btnImport").disabled = false; }
   }
@@ -461,15 +496,15 @@
     try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); infoSoal(); }
     catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; }
   };
-  const H = ["kategori", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"];
+  const H = ["kategori", "topik", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"];
   $("btnTemplate").onclick = () => unduh("template-soal-skd.csv", [H,
-    ["TWK", "Pancasila sebagai dasar negara tercantum dalam ...", "Pembukaan UUD 1945 alinea IV", "Batang tubuh UUD 1945", "Tap MPR", "UU No. 12 Tahun 2011", "Penjelasan UUD 1945", "A", "Rumusan Pancasila terdapat dalam Pembukaan UUD 1945 alinea keempat.", ""],
-    ["TIU", "2, 4, 8, 16, ...", "18", "24", "30", "32", "34", "D", "Setiap suku dikali 2, sehingga 16 x 2 = 32.", ""],
-    ["TKP", "Atasan memberi tugas mendadak menjelang jam pulang. Sikap Anda ...", "Menolak karena sudah jam pulang", "Mengerjakan sampai selesai dengan sungguh-sungguh", "Mengerjakan besok pagi", "Meminta rekan mengerjakan", "Mengerjakan sebagian", "A1,B5,C3,D2,E4", "Menyelesaikan tugas dengan tanggung jawab adalah sikap terbaik.", ""]]);
+    ["TWK", "Pilar Negara", "Pancasila sebagai dasar negara tercantum dalam ...", "Pembukaan UUD 1945 alinea IV", "Batang tubuh UUD 1945", "Tap MPR", "UU No. 12 Tahun 2011", "Penjelasan UUD 1945", "A", "Rumusan Pancasila terdapat dalam Pembukaan UUD 1945 alinea keempat.", ""],
+    ["TIU", "Deret Angka", "2, 4, 8, 16, ...", "18", "24", "30", "32", "34", "D", "Setiap suku dikali 2, sehingga 16 x 2 = 32.", ""],
+    ["TKP", "Profesionalisme", "Atasan memberi tugas mendadak menjelang jam pulang. Sikap Anda ...", "Menolak karena sudah jam pulang", "Mengerjakan sampai selesai dengan sungguh-sungguh", "Mengerjakan besok pagi", "Meminta rekan mengerjakan", "Mengerjakan sebagian", "A1,B5,C3,D2,E4", "Menyelesaikan tugas dengan tanggung jawab adalah sikap terbaik.", ""]]);
   $("btnTemplateSkb").onclick = () => unduh("template-soal-skb-hukum.csv", [H,
-    ["Hukum Perdata", "(Contoh) Tulis soal hukum perdata di sini ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "B", "Penjelasan singkat. Rujukan: KUHPerdata Pasal ... (diperiksa: tanggal).", ""],
-    ["Hukum Pidana", "(Contoh) Tulis soal hukum pidana di sini ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "D", "Penjelasan singkat. Rujukan: UU No. 1 Tahun 2023 Pasal ... (diperiksa: tanggal).", ""],
-    ["Manajerial", "(Contoh) Soal situasional berpoin ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "A2,B4,C1,D5,E3", "Alasan bobot tiap opsi.", ""]]);
+    ["Hukum Perdata", "Hukum Perikatan", "(Contoh) Tulis soal hukum perdata di sini ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "B", "Penjelasan singkat. Rujukan: KUHPerdata Pasal ... (diperiksa: tanggal).", ""],
+    ["Hukum Pidana", "Asas Legalitas", "(Contoh) Tulis soal hukum pidana di sini ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "D", "Penjelasan singkat. Rujukan: UU No. 1 Tahun 2023 Pasal ... (diperiksa: tanggal).", ""],
+    ["Manajerial", "Integritas", "(Contoh) Soal situasional berpoin ...", "opsi A", "opsi B", "opsi C", "opsi D", "opsi E", "A2,B4,C1,D5,E3", "Alasan bobot tiap opsi.", ""]]);
 
   // ================= MATERI =================
   let kats = [], mats = [];
@@ -688,10 +723,48 @@
       $("pStat").innerHTML = [["Akun terdaftar", r.pengguna], ["Mulai", r.mulai], ["Selesai", r.selesai], ["Memenuhi nilai min.", r.lulus], ["Pindah tab ≥3×", curiga]]
         .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
       const tt = tryouts.find((x) => x.id === id); $("pJudul").textContent = tt ? "— " + App.jenisLabel(tt.jenis) + " · " + tt.judul : "";
-      renderPeserta();
+      renderPeserta(); renderHadiah();
     } catch (e) { if (token === tokenPeserta) $("pList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
   }
   $("pTo").onchange = muatPeserta; $("btnPmuat").onclick = muatPeserta; $("pCari").oninput = renderPeserta;
+
+  // ---- hadiah Full Akses untuk peringkat 1..N ----
+  function pemenang() {
+    const n = Math.max(0, Math.round(+$("hdSampai").value || 0));
+    const durasi = (p) => (new Date(p.selesai) - new Date(p.mulai)) || 0;
+    const urut = peserta.filter((p) => p.status === "selesai" && p.total != null)
+      .sort((a, b) => b.total - a.total || durasi(a) - durasi(b));
+    // peringkat sama untuk skor & waktu yang sama (seperti halaman Ranking)
+    let rk = 0;
+    urut.forEach((p, i) => { const sebelum = urut[i - 1]; rk = sebelum && sebelum.total === p.total && durasi(sebelum) === durasi(p) ? rk : i + 1; p._rk = rk; });
+    return urut.filter((p) => p._rk <= n);
+  }
+  function renderHadiah() {
+    const tt = tryouts.find((x) => x.id === $("pTo").value);
+    if (tt && !$("hdProg").dataset.diubah) $("hdProg").value = tt.program === "SKB" || tt.jenis === "SKB" ? "SKB" : "SKD";
+    const list = pemenang();
+    $("hdDaftar").innerHTML = list.length
+      ? `<div class="tbl-wrap"><table><thead><tr><th>Peringkat</th><th>Nama</th><th>Email</th><th class="num">Total</th></tr></thead><tbody>${list.map((p) =>
+          `<tr><td>${p._rk}</td><td>${esc(p.nama || "-")}</td><td class="small">${esc(p.email || "")}</td><td class="num"><b>${p.total}</b></td></tr>`).join("")}</tbody></table></div>`
+      : '<p class="small muted" style="margin:0">Belum ada peserta yang selesai di paket ini.</p>';
+    $("btnHadiah").disabled = !list.length;
+    $("btnHadiah").textContent = list.length ? `Beri Full Akses ke ${list.length} peserta` : "Beri Full Akses";
+  }
+  ["hdSampai", "hdHari"].forEach((id) => ($(id).oninput = renderHadiah));
+  $("hdProg").onchange = () => { $("hdProg").dataset.diubah = "1"; renderHadiah(); };
+  $("btnHadiah").onclick = async () => {
+    const list = pemenang(); if (!list.length) return;
+    const tt = tryouts.find((x) => x.id === $("pTo").value);
+    const hari = Math.round(+$("hdHari").value || 365), nama = $("hdProg").selectedOptions[0].textContent;
+    const alasan = `Hadiah peringkat 1–${Math.round(+$("hdSampai").value)} ${tt ? tt.judul : ""}`.trim();
+    if (!confirm(`Beri ${nama} selama ${hari} hari ke ${list.length} peserta?\n\n${list.map((p) => p._rk + ". " + (p.nama || p.email)).join("\n")}\n\nCatatan: ${alasan}`)) return;
+    $("btnHadiah").disabled = true;
+    try {
+      const r = await App.rpc("admin_beri_full_akses", { p_users: list.map((p) => p.user_id), p_program: $("hdProg").value, p_hari: hari, p_alasan: alasan });
+      App.toast(`${nama} diberikan ke ${r.diberikan} peserta${r.dilewati ? `, ${r.dilewati} dilewati karena sudah punya` : ""}. Berlaku sampai ${App.fmtTgl(r.berakhir)}.`, 7000);
+    } catch (e) { App.toast(App.pesanError(e), 7000); }
+    renderHadiah();
+  };
   $("btnPcsv").onclick = () => {
     const kat = App.urutSubtes([...new Set(peserta.flatMap((p) => Object.keys(p.skor_rinci || {})))]);
     let no = 0;
@@ -770,7 +843,7 @@
   async function bukaAkses(id, nama) {
     aksUser = id; $("aksBox").classList.remove("hidden"); $("aksJudul").textContent = "Akses · " + nama;
     const { data: semuaKat } = await sb.from("categories").select("id,program,nama").order("program").order("urutan");
-    $("aksTo").innerHTML = `<optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
+    $("aksTo").innerHTML = `<optgroup label="Full Akses (semua Try Out, Mini Try Out, dan materi program)"><option value="p:SKD">Full Akses SKD CPNS</option><option value="p:SKB">Full Akses SKB Hukum</option></optgroup><optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
       ((semuaKat || []).length ? `<optgroup label="Materi (per kategori)">${semuaKat.map((c) => `<option value="c:${c.id}">[${c.program === "SKB" ? "SKB Hukum" : "SKD"}] Materi ${esc(c.nama)}</option>`).join("")}</optgroup>` : "");
     $("aksList").innerHTML = '<div class="loading">Memuat…</div>';
     try {
@@ -800,6 +873,12 @@
     if (!$("aksAlasan").value.trim()) return App.toast("Alasan wajib diisi");
     try {
       const [jenisAks, idAks] = $("aksTo").value.split(":");
+      if (jenisAks === "p") {
+        const r = await App.rpc("admin_beri_full_akses", { p_users: [aksUser], p_program: idAks, p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : 365, p_alasan: $("aksAlasan").value.trim() });
+        App.toast(r.diberikan ? "Full Akses diberikan sampai " + App.fmtTgl(r.berakhir) : "Peserta ini sudah punya Full Akses yang sama atau lebih lama");
+        $("aksAlasan").value = ""; $("aksHari").value = "";
+        return bukaAkses(aksUser, $("aksJudul").textContent.replace(/^Akses · /, ""));
+      }
       await App.rpc("admin_beri_akses", { p_user: aksUser, p_tryout: jenisAks === "t" ? idAks : null, p_category: jenisAks === "c" ? idAks : null,
         p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : null, p_alasan: $("aksAlasan").value.trim() });
       App.toast("Akses diberikan"); $("aksAlasan").value = ""; $("aksHari").value = "";
