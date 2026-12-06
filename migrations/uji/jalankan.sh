@@ -25,3 +25,6 @@ $P -d uji_cpns -f 06_uji_v3_4.sql | grep -E '^[0-9]+\.|SEMUA'
 $P -d uji_cpns -f ../v3_5_kunci_urutan_opsi.sql
 $P -d uji_cpns -f ../v3_5_kunci_urutan_opsi.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 07_uji_v3_5.sql | grep -E '^[0-9]+\.|SEMUA'
+$P -d uji_cpns -f ../v3_6_perbaiki_wa.sql
+$P -d uji_cpns -f ../v3_6_perbaiki_wa.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 08_uji_v3_6.sql | grep -E '^[0-9]+\.|SEMUA'

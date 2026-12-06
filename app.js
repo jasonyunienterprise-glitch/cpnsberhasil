@@ -50,7 +50,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     NAMA_PAKET_TIDAK_VALID: "Nama paket minimal 3 huruf.",
     PAKET_TIDAK_ADA: "Paket tidak ditemukan.",
     PROFIL_BELUM_LENGKAP: "Lengkapi profil dulu (nama, WhatsApp, provinsi, instansi, dan program) sebelum mulai try out.",
-    WA_TIDAK_VALID: "Nomor WhatsApp tidak valid. Contoh: 081234567890.",
+    WA_TIDAK_VALID: "Nomor WhatsApp tidak valid. Tulis nomor HP aktif yang diawali 08 atau +62, contoh: 0812 3456 7890.",
     TIDAK_VALID: "Data tidak valid.",
     TIDAK_BISA_DIRI_SENDIRI: "Tidak bisa mencabut status admin akun sendiri.",
     "Invalid login credentials": "Email atau password salah.",
