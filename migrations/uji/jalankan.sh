@@ -28,3 +28,7 @@ $P -d uji_cpns -f 07_uji_v3_5.sql | grep -E '^[0-9]+\.|SEMUA'
 $P -d uji_cpns -f ../v3_6_perbaiki_wa.sql
 $P -d uji_cpns -f ../v3_6_perbaiki_wa.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 08_uji_v3_6.sql | grep -E '^[0-9]+\.|SEMUA'
+$P -d uji_cpns -c "create schema if not exists storage; create table if not exists storage.buckets (id text primary key, name text, public boolean not null default false); create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text)"
+$P -d uji_cpns -f ../v3_7_cari_gambar.sql
+$P -d uji_cpns -f ../v3_7_cari_gambar.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 09_uji_v3_7.sql | grep -E '^[0-9]+\.|SEMUA'

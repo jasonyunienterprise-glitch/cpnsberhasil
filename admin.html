@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -94,6 +94,7 @@
         <b>Kategori</b>: TWK, TIU, TKP untuk SKD; untuk SKB mis. <code>Hukum Pidana</code>, <code>Hukum Perdata</code>, <code>Manajerial</code>.<br>
         <b>Topik</b> (sub-materi, boleh kosong): mis. <code>Nasionalisme</code>, <code>Deret Angka</code>, <code>Pelayanan Publik</code>. Tampil saat ujian, di pembahasan, dan di analisis hasil peserta. Tulis dengan ejaan yang sama untuk soal se-topik.<br>
         File lama tanpa kolom topik tetap bisa diimport.<br>
+        <b>Gambar</b> (boleh kosong): cukup tulis <b>nama file</b> yang sudah diupload ke Supabase Storage, mis. <code>SKD1 57.png</code>, atau link lengkap. Gambar menempel pada soalnya, jadi tetap benar walau urutan soal diacak. Nama file yang tidak ditemukan akan ditandai saat diperiksa.<br>
         <b>Kunci</b>: satu huruf (mis. <code>C</code>) untuk soal benar/salah, atau bobot tiap opsi (mis. <code>A4,B5,C1,D3,E2</code>) untuk soal berpoin. Kategori TKP wajib berbobot.<br>
         Untuk SKB Hukum, tulis rujukan regulasi (nama, nomor/tahun, pasal) di kolom pembahasan. Import <b>mengganti</b> semua soal lama di paket ini.</p>
         <div class="row" style="margin-bottom:10px">
@@ -411,8 +412,10 @@
     return rows.map(urai).filter((r) => r.some((c) => c.trim() !== ""));
   }
 
-  let siapImport = null;
-  function periksa() {
+  let siapImport = null, nPeriksa = 0;
+  const URL_GAMBAR = window.KONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "") + "/storage/v1/object/public/";
+  async function periksa() {
+    const giliran = ++nPeriksa;
     siapImport = null; $("btnImport").disabled = true;
     const rows = parseTabel($("soalTeks").value);
     // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
@@ -443,7 +446,7 @@
       if (Object.keys(opsi).length < 2) return err.push(`Baris ${no}: opsi jawaban kurang`);
       if (Object.keys(opsi).length < 5) warn.push(`Baris ${no}: hanya ${Object.keys(opsi).length} opsi`);
       if (topik.length > 60) return err.push(`Baris ${no}: topik terlalu panjang (maks. 60 huruf)`);
-      const item = { subtes: sub, topik: topik.replace(/\s+/g, " "), soal, opsi, pembahasan: pemb || "", gambar: gbr || "" };
+      const item = { subtes: sub, topik: topik.replace(/\s+/g, " "), soal, opsi, pembahasan: pemb || "", gambar: gbr || "", _baris: no };
       const kunci = (kunci0 || "").toUpperCase().replace(/\s/g, "");
       const berbobot = /[A-E][:=]?-?\d/.test(kunci);
       if (berbobot) {
@@ -461,6 +464,31 @@
       if (c.some((x) => x.includes("\uFFFD"))) return err.push(`Baris ${no}: ada karakter yang tidak terbaca (�). Simpan ulang file dari Excel dengan pilihan "CSV UTF-8 (Comma delimited)".`);
       hasil.push(item);
     });
+    // Kolom gambar boleh berisi nama file saja (mis. "SKD1 57.png"): dicari di Storage lalu diubah jadi link.
+    const namaFile = [...new Set(hasil.map((q) => q.gambar).filter((g) => g && !/^https?:\/\//i.test(g)))];
+    let infoGambar = "";
+    if (namaFile.length) {
+      $("cekHasil").innerHTML = `<p class="small muted">Mencari ${namaFile.length} file gambar di Storage…</p>`;
+      let ada = null;
+      try { ada = (await App.rpc("admin_cari_gambar", { p_nama: namaFile })) || {}; }
+      catch (e) { err.push(`Gambar belum bisa dicek: ${App.pesanError(e)}. Jalankan migrasi v3.7, atau tulis link gambar lengkap (https://…).`); }
+      if (giliran !== nPeriksa) return;
+      if (ada) {
+        const hilang = {}, privat = new Set(), ganda = new Set();
+        hasil.forEach((q) => {
+          if (!q.gambar || /^https?:\/\//i.test(q.gambar)) return;
+          const f = ada[q.gambar];
+          if (!f) { (hilang[q.gambar] = hilang[q.gambar] || []).push(q._baris); return; }
+          if (!f.publik) privat.add(f.bucket);
+          if (f.jumlah > 1) ganda.add(q.gambar);
+          q.gambar = URL_GAMBAR + encodeURIComponent(f.bucket) + "/" + f.path.split("/").map(encodeURIComponent).join("/");
+        });
+        Object.entries(hilang).forEach(([g, b]) => err.push(`Baris ${b.join(", ")}: file gambar "${g}" tidak ditemukan di Storage. Periksa ejaan nama file (termasuk .png/.jpg) atau upload dulu filenya.`));
+        privat.forEach((b) => err.push(`Bucket "${b}" belum publik, jadi gambar tidak tampil ke peserta. Ubah jadi Public di Supabase → Storage.`));
+        ganda.forEach((g) => warn.push(`File "${g}" ada lebih dari satu di Storage; dipakai yang di folder paling atas.`));
+        infoGambar = `${namaFile.length - Object.keys(hilang).length} dari ${namaFile.length} file gambar ditemukan di Storage.`;
+      }
+    }
     const urut = App.urutSubtes([...new Set(hasil.map((q) => q.subtes))]);
     hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
     const n = {}; hasil.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
@@ -471,12 +499,14 @@
       html += berTopik.length
         ? `<details style="margin-top:8px"><summary class="small">Topik terisi di <b>${berTopik.length}</b> dari ${hasil.length} soal (${Object.keys(per).length} topik). Lihat daftar</summary><div class="small muted">${Object.entries(per).map(([k, v]) => esc(k) + ": " + v + " soal").join("<br>")}</div></details>`
         : `<p class="small muted" style="margin:8px 0 0">Kolom topik belum diisi. Soal tetap bisa diimport, tapi sub-materi tidak tampil.</p>`;
+      const berGambar = hasil.filter((q) => /^https?:\/\//i.test(q.gambar)).length;
+      if (berGambar) html += `<p class="small muted" style="margin:8px 0 0">Gambar terpasang di <b>${berGambar}</b> soal. ${esc(infoGambar)}</p>`;
     }
     if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
     if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
     $("cekHasil").innerHTML = html;
-    if (!err.length && hasil.length) { siapImport = hasil; $("btnImport").disabled = false; }
+    if (!err.length && hasil.length) { siapImport = hasil.map(({ _baris, ...q }) => q); $("btnImport").disabled = false; }
   }
   $("btnCek").onclick = periksa;
   $("soalTeks").oninput = () => { siapImport = null; $("btnImport").disabled = true; };
