@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -122,17 +122,44 @@
     document.getElementById("btnSemua").textContent = "Lihat semua Try Out (" + list.length + ")";
     if (!list.length) { box.innerHTML = '<div class="card muted">Belum ada Try Out aktif' + (filter ? " untuk " + filter : "") + ". Pantau info di grup ya.</div>"; return; }
     const now = Date.now();
-    box.innerHTML = (semuaTampil ? list : list.slice(0, BATAS)).map((t) => {
-      const jadwal = t.pakai_jadwal !== false;
-      const buka = !jadwal || new Date(t.mulai) <= now, tutup = jadwal && new Date(t.selesai) < now;
-      const st = tutup ? '<span class="badge b-bad">Ditutup</span>' : buka ? '<span class="badge b-ok">Dibuka</span>' : '<span class="badge b-info">Segera</span>';
-      return `<div class="card to-item">
-        <div class="row" style="justify-content:space-between">${App.badgeJenis(t.jenis)}${st}</div>
-        <h3 style="margin:0">${App.esc(t.judul)}</h3>
-        ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
-        <div class="to-meta"><span>${App.ico("cal")}${jadwal ? App.fmtTgl(t.mulai) : "Kapan saja"}</span><span>${App.ico("clock")}${t.durasi_menit} menit</span><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${t.mode_akses === "berbayar" ? App.ico("lock") + "Berbayar" : t.perlu_voucher ? App.ico("ticket") + "Voucher" : App.ico("star") + "Gratis"}</span></div>
-        <div><a class="btn ${tutup ? "btn-ghost" : "btn-primary"} btn-sm" href="${s ? "dashboard.html" : "masuk.html?daftar=1"}">${tutup ? "Lihat hasil" : s ? "Kerjakan" : "Daftar & kerjakan"}</a></div></div>`;
-    }).join("");
+    box.innerHTML = (semuaTampil ? list : list.slice(0, BATAS)).map(kartuEvent).join("");
+  }
+
+  // Kartu event: jenis paket terpisah dari aturan akses; jadwal buka–tutup dalam WIB; tombol sesuai keadaan peserta
+  const progKey = (t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD"));
+  const tujuanPaket = (t) => `/dashboard.html?program=${progKey(t)}&v=tryout&t=${t.id}`;
+  const lewatLogin = (t) => "masuk.html?daftar=1&lanjut=" + encodeURIComponent(tujuanPaket(t));
+  function kartuEvent(t) {
+    const now = Date.now(), jadwal = t.pakai_jadwal !== false, mini = (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI";
+    const belum = jadwal && new Date(t.mulai) > now, tutup = jadwal && new Date(t.selesai) < now;
+    const saya = milik[t.id] || {};
+    const prog = progKey(t) === "skb" ? "SKB Hukum" : "SKD";
+    const jenis = mini ? `Mini Try Out ${prog}` : `Simulasi lengkap ${prog}`;
+    const akses = t.mode_akses === "berbayar" ? { k: "ak-bayar", ic: "lock", t: "Berbayar" }
+      : t.mode_akses === "voucher" || t.perlu_voucher ? { k: "ak-voucher", ic: "ticket", t: "Gratis dengan voucher" } : { k: "ak-gratis", ic: "star", t: "Gratis" };
+    const st = saya.attempt_selesai ? '<span class="badge b-ok">Sudah dikerjakan</span>' : saya.attempt_id ? '<span class="badge b-info">Sedang dikerjakan</span>'
+      : tutup ? '<span class="badge b-bad">Ditutup</span>' : belum ? '<span class="badge b-info">Segera dibuka</span>' : '<span class="badge b-ok">Dibuka</span>';
+    let tombol;
+    if (saya.attempt_selesai) tombol = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${saya.attempt_id}">Lihat pembahasan</a>`;
+    else if (saya.attempt_id) tombol = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${saya.attempt_id}">Lanjutkan</a>`;
+    else if (tutup) tombol = `<button class="btn btn-ghost btn-sm" disabled>Ditutup</button>`;
+    else if (belum) tombol = `<a class="btn btn-ghost btn-sm" href="${s ? tujuanPaket(t).slice(1) : lewatLogin(t)}">Lihat jadwal</a>`;
+    else if (!s) tombol = `<a class="btn btn-primary btn-sm" href="${lewatLogin(t)}">Daftar &amp; kerjakan</a>`;
+    else if (saya.punya_akses === false && akses.k === "ak-voucher") tombol = `<a class="btn btn-primary btn-sm" href="${tujuanPaket(t).slice(1)}">Pakai voucher</a>`;
+    else if (saya.punya_akses === false) tombol = `<a class="btn btn-primary btn-sm" href="paket.html?program=${progKey(t)}">Lihat paket</a>`;
+    else tombol = `<a class="btn btn-primary btn-sm" href="${tujuanPaket(t).slice(1)}">Kerjakan</a>`;
+    const wa = App.waLink("Halo admin CPNS Berhasil, saya ingin kode voucher untuk " + t.judul + ".");
+    const catatanVoucher = akses.k === "ak-voucher" && !saya.attempt_id && !tutup
+      ? `<p class="to-catatan">${App.ico("ticket")}<span>Kode voucher dibagikan gratis di <a href="${App.esc(App.K.LINK_GRUP)}" target="_blank" rel="noopener">grup komunitas</a>${wa ? ` atau lewat <a href="${App.esc(wa)}" target="_blank" rel="noopener">WhatsApp admin</a>` : ""}. Masukkan kodenya di dashboard setelah masuk.</span></p>`
+      : akses.k === "ak-bayar" && !saya.attempt_id && !tutup ? `<p class="to-catatan">${App.ico("lock")}<span>Terbuka setelah membeli Try Out ini atau paket Full Akses ${prog}.</span></p>` : "";
+    return `<article class="card to-item to-event">
+      <div class="to-ev-top"><div class="to-ev-label"><span class="to-jenis">${jenis}</span><span class="to-akses ${akses.k}">${App.ico(akses.ic)}${akses.t}</span></div>${st}</div>
+      <h3 style="margin:0">${App.esc(t.judul)}</h3>
+      ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
+      <div class="to-meta"><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${App.ico("clock")}${t.durasi_menit} menit</span></div>
+      <dl class="to-jadwal">${jadwal ? `<div><dt>Dibuka</dt><dd>${App.fmtTgl(t.mulai)}</dd></div><div><dt>Ditutup</dt><dd>${App.fmtTgl(t.selesai)}</dd></div>` : "<div><dt>Jadwal</dt><dd>Bisa dikerjakan kapan saja</dd></div>"}</dl>
+      ${catatanVoucher}
+      <div>${tombol}</div></article>`;
   }
   function setFilter(j) {
     filter = j; semuaTampil = false;
@@ -142,7 +169,11 @@
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => setFilter(b.dataset.j)));
   document.getElementById("btnSemua").onclick = () => { semuaTampil = true; render(); };
   document.querySelectorAll("[data-filter]").forEach((a) => a.addEventListener("click", () => setFilter(a.dataset.filter)));
-  try { semua = await App.rpc("tryout_publik"); } catch (e) { semua = []; }
+  // peserta yang sudah masuk: ambil keadaan masing-masing paket (sudah dikerjakan, sedang berjalan, punya akses)
+  let milik = {};
+  const [pub, dt] = await Promise.all([App.rpc("tryout_publik").catch(() => []), s ? App.rpc("daftar_tryout").catch(() => []) : Promise.resolve([])]);
+  semua = pub || [];
+  (dt || []).forEach((t) => (milik[t.id] = t));
   render();
 })();
 </script>

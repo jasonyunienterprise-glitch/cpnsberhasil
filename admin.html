@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -87,6 +87,12 @@
       <div class="card">
         <h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="soalTo" aria-label="Paket"></select>
         <p class="small muted" id="soalInfo"></p>
+        <div class="row pk-alat">
+          <a class="btn btn-primary btn-sm" id="btnPratinjau" target="_blank" rel="noopener">Lihat sebagai peserta</a>
+          <button class="btn btn-ghost btn-sm" id="btnPeriksaPaket" type="button">Periksa paket</button>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">Pratinjau membuka ruang ujian dengan soal paket ini. Jawaban tidak disimpan dan tidak masuk ranking.</p>
+        <div id="periksaHasil"></div>
       </div>
       <div class="card">
         <h2>Import soal</h2>
@@ -161,7 +167,8 @@
     <!-- ============ PESERTA ============ -->
     <section id="tPeserta" class="hidden">
       <div class="card"><h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="pTo" aria-label="Paket"></select></div>
-      <div class="kpi" id="pStat" style="margin-bottom:16px"></div>
+      <div class="kpi" id="pStat" style="margin-bottom:8px"></div>
+      <p class="small muted" id="pVersi" style="margin:0 0 16px"></p>
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta <span class="muted small" id="pJudul"></span></h2>
           <div class="row"><input id="pCari" type="search" placeholder="Cari nama/email…" aria-label="Cari peserta" class="cari-kecil"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh Excel</button></div></div>
@@ -509,17 +516,82 @@
   let daftarSoal = [];
   async function infoSoal() {
     const id = $("soalTo").value; if (!id) return;
+    aturPratinjau();
     $("dsList").innerHTML = '<div class="loading">Memuat…</div>'; $("dsRingkas").textContent = ""; $("btnUnduhSoal").disabled = true;
     const { data, error } = await sb.from("questions").select("id,nomor,subtes,topik,soal,gambar,opsi,kunci,bobot,pembahasan").eq("tryout_id", id).order("nomor");
     if (error) { $("dsList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
     if (id !== $("soalTo").value) return;
-    daftarSoal = data; tampilDaftar();
+    daftarSoal = data; tampilDaftar(); $("periksaHasil").innerHTML = "";
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
       (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 20–30 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
+  function aturPratinjau() { $("btnPratinjau").href = "ujian.html?pratinjau=" + encodeURIComponent($("soalTo").value || ""); }
+
+  // ---------- Periksa paket: masalah per nomor (gambar, opsi/kunci, bobot, pembahasan) + konfigurasi skor ----------
+  function cekGambar(url) {
+    return new Promise((ok) => { const im = new Image(); const t = setTimeout(() => ok(false), 15000);
+      im.onload = () => { clearTimeout(t); ok(im.naturalWidth > 0); }; im.onerror = () => { clearTimeout(t); ok(false); }; im.src = url; });
+  }
+  async function periksaPaket() {
+    const id = $("soalTo").value, t = tryouts.find((x) => x.id === id);
+    const box = $("periksaHasil");
+    if (!id || !t) return;
+    if (!daftarSoal.length) { box.innerHTML = '<div class="alert alert-warn" style="margin-top:12px">Paket ini belum punya soal.</div>'; return; }
+    $("btnPeriksaPaket").disabled = true; box.innerHTML = '<div class="loading">Memeriksa soal dan gambar…</div>';
+    const masalah = [], paket = [];
+    const tambah = (q, berat, teks) => masalah.push({ no: q.nomor, sub: q.subtes, berat, teks });
+    const gambarGagal = new Set();
+    const urlGbr = [...new Set(daftarSoal.map((q) => q.gambar).filter(Boolean))];
+    const hasilGbr = await Promise.all(urlGbr.map(async (u) => [u, await cekGambar(u)]));
+    hasilGbr.forEach(([u, ok]) => { if (!ok) gambarGagal.add(u); });
+    const mini = (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI";
+    const maks = {};
+    daftarSoal.forEach((q) => {
+      const isi = HURUF_OPSI.filter((k) => q.opsi && q.opsi[k] != null && String(q.opsi[k]).trim() !== "");
+      const berbobot = q.bobot && Object.keys(q.bobot).length;
+      if (isi.length < 2) tambah(q, "bad", "Pilihan jawaban kurang dari 2");
+      const terakhir = HURUF_OPSI.indexOf(isi[isi.length - 1]);
+      HURUF_OPSI.slice(0, terakhir).forEach((k) => { if (!isi.includes(k)) tambah(q, "bad", `Pilihan ${k} kosong di tengah`); });
+      if (berbobot) {
+        isi.forEach((k) => { const v = q.bobot[k]; if (v == null) tambah(q, "bad", `Nilai pilihan ${k} belum diisi`); else if (!(v >= 1 && v <= 5)) tambah(q, "bad", `Nilai pilihan ${k} = ${v}, di luar 1–5`); });
+        Object.keys(q.bobot).forEach((k) => { if (!isi.includes(k)) tambah(q, "warn", `Ada nilai untuk pilihan ${k}, tetapi pilihannya kosong`); });
+      } else {
+        if (q.subtes === "TKP") tambah(q, "bad", "Soal TKP belum berbobot (A–E bernilai 1–5)");
+        if (!q.kunci) tambah(q, "bad", "Kunci belum diisi");
+        else if (!isi.includes(q.kunci)) tambah(q, "bad", `Kunci ${q.kunci} tidak ada di pilihan`);
+      }
+      if (q.gambar && gambarGagal.has(q.gambar)) tambah(q, "bad", "Gambar tidak dapat dimuat");
+      if (tandaSoal(q).gbr) tambah(q, "warn", "Soal menyebut gambar/tabel, tetapi kolom gambar kosong");
+      if (App.adaCatatanGambar(q.soal)) tambah(q, "warn", 'Teks soal masih berisi catatan "(Lihat gambar: …)"');
+      if (tandaSoal(q).pemb) tambah(q, "warn", "Pembahasan kosong");
+      const poin = berbobot ? Math.max(...Object.values(q.bobot).map(Number).filter((x) => !isNaN(x)), 0) : Number(t.nilai_benar ?? 5);
+      maks[q.subtes] = (maks[q.subtes] || 0) + poin;
+    });
+    // konfigurasi paket
+    const n = {}; daftarSoal.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
+    if (t.jenis === "SKD" && !mini) {
+      [["TWK", 30], ["TIU", 35], ["TKP", 45]].forEach(([k, v]) => { if ((n[k] || 0) !== v) paket.push(["warn", `Jumlah soal ${k}: ${n[k] || 0} (standar SKD ${v})`]); });
+    }
+    const totalMaks = Object.values(maks).reduce((a, b) => a + b, 0);
+    Object.entries(t.pg_rinci || {}).forEach(([k, v]) => {
+      if (maks[k] == null) paket.push(["bad", `Nilai minimal ${k} = ${v}, tetapi tidak ada soal ${k} di paket ini`]);
+      else if (Number(v) > maks[k]) paket.push(["bad", `Nilai minimal ${k} = ${v} melebihi nilai maksimal yang mungkin (${maks[k]})`]);
+    });
+    if (t.pg_total != null && Number(t.pg_total) > totalMaks) paket.push(["bad", `Nilai minimal total = ${t.pg_total} melebihi nilai maksimal yang mungkin (${totalMaks})`]);
+    const nSoal = new Set(masalah.map((m) => m.no)).size, nBerat = masalah.filter((m) => m.berat === "bad").length + paket.filter((p) => p[0] === "bad").length;
+    const ringkas = `<p style="margin:0 0 8px"><b>${masalah.length + paket.length ? `${masalah.length + paket.length} catatan` : "Tidak ada masalah"}</b>${masalah.length ? ` di ${nSoal} soal` : ""}${nBerat ? ` · <span class="badge b-bad">${nBerat} perlu diperbaiki sebelum dipakai</span>` : masalah.length + paket.length ? ' · <span class="badge b-ok">tidak ada yang menghalangi ujian</span>' : ""}</p>
+      <p class="small muted" style="margin:0 0 10px">Nilai maksimal yang mungkin: ${App.urutSubtes(Object.keys(maks)).map((k) => esc(k) + " " + maks[k]).join(" · ")} · total ${totalMaks}. Gambar diperiksa: ${urlGbr.length}.</p>`;
+    box.innerHTML = `<div class="pk-hasil">${ringkas}
+      ${paket.length ? `<ul class="pk-list">${paket.map(([b, x]) => `<li class="pk-${b}"><span class="pk-ik">${b === "bad" ? "Perbaiki" : "Cek"}</span><span>Paket: ${esc(x)}</span></li>`).join("")}</ul>` : ""}
+      ${masalah.length ? `<ul class="pk-list">${masalah.sort((a, b) => a.no - b.no || (a.berat === "bad" ? -1 : 1)).map((m) =>
+        `<li class="pk-${m.berat}"><span class="pk-ik">${m.berat === "bad" ? "Perbaiki" : "Cek"}</span><span><button type="button" class="pk-no" data-no="${m.no}">No. ${m.no}</button> <span class="muted">${esc(m.sub)}</span> · ${esc(m.teks)}</span></li>`).join("")}</ul>` : ""}</div>`;
+    box.querySelectorAll(".pk-no").forEach((b) => (b.onclick = () => { $("dsFilter").value = ""; $("dsCari").value = b.dataset.no; tampilDaftar(); $("cardDaftar").scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    $("btnPeriksaPaket").disabled = false;
+  }
+  $("btnPeriksaPaket").onclick = periksaPaket;
 
   // ---------- Daftar soal (urutan asli) + unduh Excel ----------
   const HURUF_OPSI = ["A", "B", "C", "D", "E"];
@@ -928,17 +1000,30 @@
   $("btnVcsv").onclick = () => unduh("voucher.csv", [["kode", "terpakai", "kuota", "berlaku_sampai", "catatan", "aktif"], ...vouchers.map((v) => [v.kode, v.terpakai, v.kuota, v.berlaku_sampai, v.catatan, v.aktif === false ? "tidak" : "ya"])]);
 
   // ================= PESERTA =================
-  let peserta = [];
+  let peserta = [], infoPaket = { jumlah_soal: null, versi: null };
+  // Sesi peserta: status, jawaban tersimpan, waktu simpan terakhir, waktu kirim (untuk menelusuri keluhan jawaban kosong)
+  const jamTgl = (d) => new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  function sesiTxt(p) {
+    const status = p.status === "diarsipkan" ? "Di-reset" : p.status === "selesai" ? "Selesai" : "Sedang mengerjakan";
+    const n = p.jumlah_jawaban, tot = infoPaket.jumlah_soal;
+    const otomatis = p.selesai && p.batas && new Date(p.selesai) >= new Date(p.batas);
+    const baris = [`<b>${status}</b>`,
+      n != null ? `Jawaban tersimpan: ${n}${tot ? "/" + tot : ""}` : "",
+      p.disimpan_at ? `Simpan terakhir: ${jamTgl(p.disimpan_at)}` : (n != null ? "Simpan terakhir: –" : ""),
+      p.selesai ? `Dikirim: ${jamTgl(p.selesai)}${otomatis ? " (waktu habis)" : ""}` : "",
+      infoPaket.versi && p.mulai && new Date(p.mulai) < new Date(infoPaket.versi) ? '<span class="badge b-warn" title="Soal paket ini di-import ulang setelah peserta mulai. Jawaban lama tidak cocok dengan soal baru.">Mulai sebelum soal diganti</span>' : ""];
+    return baris.filter(Boolean).join("<br>");
+  }
   function renderPeserta() {
     const q = $("pCari").value.trim().toLowerCase();
     const list = peserta.filter((p) => !q || (p.nama || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q));
     let no = 0;
-    $("pList").innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Nama</th><th>Email / WA</th><th>Skor</th><th class="num">Total</th><th class="num">Pindah tab</th><th></th></tr></thead><tbody>${list.map((p) => {
+    $("pList").innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Nama</th><th>Email / WA</th><th>Sesi</th><th>Skor</th><th class="num">Total</th><th class="num">Pindah tab</th><th></th></tr></thead><tbody>${list.map((p) => {
       const arsip = p.status === "diarsipkan", jalan = p.status === "berjalan" || (!p.status && !p.selesai);
       const tab = p.jumlah_pindah_tab || 0;
       return `<tr${arsip ? ' style="opacity:.55"' : ""}>
       <td>${arsip ? "–" : ++no}</td><td>${esc(p.nama || "-")}${p.nama_samaran ? `<div class="small muted">${esc(p.nama_samaran)}</div>` : ""}${jalan ? ' <span class="badge b-warn">mengerjakan</span>' : ""}${arsip ? ` <span class="badge b-bad" title="${esc(p.alasan_arsip || "")}">di-reset</span>` : ""}${p.perpanjangan_menit ? ` <span class="badge b-info">+${p.perpanjangan_menit} mnt</span>` : ""}</td>
-      <td class="small">${esc(p.email || "")}<br>${esc(p.no_wa || "")}</td><td class="small">${esc(rinciTxt(p.skor_rinci))}</td>
+      <td class="small">${esc(p.email || "")}<br>${esc(p.no_wa || "")}</td><td class="small sesi">${sesiTxt(p)}</td><td class="small">${esc(rinciTxt(p.skor_rinci))}</td>
       <td class="num"><b>${p.total ?? "-"}</b></td>
       <td class="num">${tab ? `<button class="btn btn-ghost btn-sm" data-tab="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}" style="white-space:nowrap;${tab >= 3 ? "color:#B42318;border-color:#F3B5AE" : ""}" title="Total di luar halaman ujian">${tab}× · ${(p.detik_di_luar || 0) < 60 ? (p.detik_di_luar || 0) + " dtk" : Math.round(p.detik_di_luar / 60) + " mnt"}</button>` : '<span class="small muted">0</span>'}</td>
       <td style="white-space:nowrap">${jalan ? `<button class="btn btn-ghost btn-sm" data-tambah="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}">+ Waktu</button> ` : ""}${arsip ? "" : `<button class="btn btn-ghost btn-sm" data-hapus="${p.attempt_id}" data-nama="${esc(p.nama || p.email || "")}">Reset</button>`}</td></tr>`;
@@ -980,6 +1065,13 @@
       const r = await App.rpc("admin_peserta", { p_tryout: id });
       if (token !== tokenPeserta || id !== $("pTo").value) return;
       peserta = r.daftar;
+      infoPaket = { jumlah_soal: r.jumlah_soal ?? null, versi: null };
+      try {
+        const { data: imp } = await sb.from("audit_log").select("waktu,data").eq("aksi", "import_soal").eq("entitas", "tryout:" + id).order("waktu", { ascending: false }).limit(1);
+        if (imp && imp[0]) infoPaket.versi = imp[0].waktu;
+      } catch (e) {}
+      if (token !== tokenPeserta) return;
+      $("pVersi").innerHTML = infoPaket.versi ? `Versi soal: import terakhir <b>${App.fmtTgl(infoPaket.versi)}</b>. Peserta yang mulai sebelum waktu ini ditandai.` : "Versi soal: belum ada catatan import di Log Audit.";
       const curiga = peserta.filter((p) => p.status !== "diarsipkan" && (p.jumlah_pindah_tab || 0) >= 3).length;
       $("pStat").innerHTML = [["Akun terdaftar", r.pengguna], ["Mulai", r.mulai], ["Selesai", r.selesai], ["Memenuhi nilai min.", r.lulus], ["Pindah tab ≥3×", curiga]]
         .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");

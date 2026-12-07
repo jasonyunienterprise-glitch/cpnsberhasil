@@ -8,17 +8,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </head>
 <body>
-<header class="exam-top">
+<header class="exam-top" id="examTop">
   <div class="wrap">
     <div style="min-width:0">
       <div id="judul" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Memuat…</div>
-      <div class="savestat"><span id="saveStat">&nbsp;</span> <span class="tab-warn hidden" id="tabInfo"></span></div>
+      <div class="savestat"><span id="saveStat" class="ss">&nbsp;</span><button type="button" class="ss-coba hidden" id="btnCoba">Coba lagi</button><span class="tab-warn hidden" id="tabInfo"></span></div>
     </div>
     <div class="exam-alat">
       <div class="fs-ctl" role="group" aria-label="Ukuran huruf soal">
@@ -27,7 +27,15 @@
         <button type="button" id="fsBesar" aria-label="Perbesar huruf soal"><span aria-hidden="true">A</span>+</button>
       </div>
       <button type="button" class="exam-ikon" data-tema-btn><span class="tm-ico"></span></button>
-      <div class="timer" id="timer">--:--</div>
+      <div class="timer" id="timerBox" role="timer" aria-labelledby="timerLbl"><span class="timer-lbl" id="timerLbl">Sisa waktu</span><span id="timer">--:--</span></div>
+    </div>
+  </div>
+  <div class="pv-bar hidden" id="pvBar">
+    <div class="wrap pv-wrap">
+      <b>Pratinjau admin</b><span class="pv-ket">Jawaban tidak disimpan dan tidak masuk ranking.</span>
+      <label class="pv-cek"><input type="checkbox" id="pvKunciCb"> Kunci &amp; pembahasan</label>
+      <label class="pv-cek hidden" id="pvAcakL"><input type="checkbox" id="pvAcakCb"> Acak opsi</label>
+      <a class="pv-keluar" href="admin.html">Keluar pratinjau</a>
     </div>
   </div>
 </header>
@@ -35,42 +43,56 @@
 <div class="wrap">
   <div id="loading" class="loading">Menyiapkan soal…</div>
   <div class="exam hidden" id="exam">
-    <section class="card tanpa-salin" id="qcard">
+    <section class="card tanpa-salin" id="qcard" aria-labelledby="qNo">
       <div class="qhead">
-        <div><b id="qNo">Soal 1</b> <span class="badge b-info" id="qSub">TWK</span> <span class="q-topik" id="qTopik"></span></div>
-        <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Tandai</label>
+        <div class="qhead-k"><h2 class="q-no" id="qNo" tabindex="-1">Soal 1</h2> <span class="badge b-info" id="qSub">TWK</span> <span class="q-topik" id="qTopik"></span></div>
+        <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Ragu-ragu</label>
       </div>
       <div id="qImg"></div>
       <div class="qtext" id="qText"></div>
-      <div class="opts" id="qOpts"></div>
+      <div class="opts" id="qOpts" role="group" aria-label="Pilihan jawaban"></div>
+      <div id="pvInfo"></div>
       <div class="qfoot">
-        <button class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
-        <button class="btn btn-primary" id="btnNext">Berikutnya ›</button>
+        <button type="button" class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
+        <button type="button" class="btn btn-primary" id="btnNext">Berikutnya ›</button>
       </div>
     </section>
-    <aside class="card navpanel collapsed" id="navpanel">
-      <div class="row" style="justify-content:space-between"><h3 style="margin:0">Nomor soal</h3><button class="btn btn-ghost btn-sm nav-toggle" id="btnNav" aria-expanded="false">Tampilkan</button></div>
+    <div class="nav-bg hidden" id="navBg"></div>
+    <aside class="card navpanel" id="navpanel" aria-labelledby="npJudul">
+      <div class="np-head">
+        <div><h3 id="npJudul">Nomor soal</h3><span class="small muted" id="npCount"></span></div>
+        <button type="button" class="btn btn-ghost btn-sm nav-tutup" id="btnNavTutup">Tutup</button>
+      </div>
       <div id="nav"></div>
-      <div class="legend"><span><i style="background:var(--navy);border-color:var(--navy)"></i>Dijawab</span><span><i style="background:var(--amber)"></i>Ditandai</span><span><i></i>Belum</span></div>
+      <div class="legend" aria-hidden="true">
+        <span><b class="lg-k ans">1</b>Terjawab</span><span><b class="lg-k ragu">2</b>Ragu-ragu</span>
+        <span><b class="lg-k ans ragu">3</b>Terjawab, ragu</span><span><b class="lg-k">4</b>Kosong</span><span><b class="lg-k cur">5</b>Sedang dibuka</span>
+      </div>
     </aside>
   </div>
 </div>
 
 <footer class="exam-bottom hidden" id="bottom">
   <div class="wrap">
+    <button type="button" class="btn btn-ghost nav-hp" id="btnNavHp" aria-controls="navpanel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span id="navHpLbl">Nomor soal</span>
+    </button>
     <span class="small muted" id="qCount"></span>
-    <button class="btn btn-danger" id="btnSelesai">Selesai ujian</button>
+    <button type="button" class="btn btn-danger" id="btnSelesai">Selesai ujian</button>
   </div>
 </footer>
 
-<div class="modal-bg hidden" id="modal">
-  <div class="modal">
-    <h2>Selesaikan ujian?</h2>
-    <p id="mInfo" class="muted"></p>
-    <p class="small muted">Setelah selesai, jawaban tidak bisa diubah lagi.</p>
-    <div class="row" style="justify-content:flex-end;margin-top:16px">
-      <button class="btn btn-ghost" id="mBatal">Kembali</button>
-      <button class="btn btn-danger" id="mYa">Ya, selesai</button>
+<div class="modal-bg hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="mJudul">
+  <div class="modal modal-kirim">
+    <h2 id="mJudul">Kirim jawaban?</h2>
+    <div class="ks-grid" id="mRingkas"></div>
+    <div id="mDaftar"></div>
+    <p class="small muted" id="mCatatan"></p>
+    <div id="mStat" role="status" aria-live="polite"></div>
+    <div class="row modal-aksi">
+      <button type="button" class="btn btn-ghost" id="mBatal">Kembali ke soal</button>
+      <button type="button" class="btn btn-danger" id="mYa">Kirim jawaban</button>
     </div>
   </div>
 </div>
@@ -80,33 +102,87 @@
     <h2 id="tabJudul">Anda meninggalkan halaman ujian</h2>
     <p id="tabIsi"></p>
     <p class="small muted">Setiap perpindahan tab atau aplikasi dicatat dan dapat dilihat admin. Tetap di halaman ini sampai ujian selesai.</p>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tabOk">Kembali ke soal</button></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-primary" id="tabOk">Kembali ke soal</button></div>
   </div>
 </div>
 
+<div class="lb hidden" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbJudul">
+  <div class="lb-bar">
+    <b id="lbJudul">Gambar soal</b>
+    <div class="lb-zoom" role="group" aria-label="Perbesaran">
+      <button type="button" id="lbKecil" aria-label="Perkecil gambar">−</button>
+      <span id="lbPct" aria-live="polite">100%</span>
+      <button type="button" id="lbBesar" aria-label="Perbesar gambar">+</button>
+    </div>
+    <button type="button" class="lb-x" id="lbTutup">Tutup</button>
+  </div>
+  <div class="lb-isi" id="lbIsi"><img id="lbImg" alt=""></div>
+</div>
+
+<div class="sr-only" id="srLive" aria-live="assertive"></div>
+
 <script>
 (async () => {
-  await App.wajibLogin();
-  const attemptId = App.param("a");
-  if (!attemptId) { location.href = "dashboard.html"; return; }
-  const LS = "ujian_" + attemptId;
   const $ = (id) => document.getElementById(id);
+  const esc = App.esc;
+  const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pvId = App.param("pratinjau");
+  const PRATINJAU = !!pvId;
+  await App.wajibLogin();
+  const attemptId = PRATINJAU ? null : App.param("a");
+  if (!PRATINJAU && !attemptId) { location.href = "dashboard.html"; return; }
+  const LS = "ujian_" + attemptId;
+  function gagalMuat(pesan, href, label) {
+    $("loading").innerHTML = `<div class="alert alert-bad">${esc(pesan)}</div><a class="btn btn-ghost" href="${href}">${label}</a>`;
+  }
+  function umumkan(t) { $("srLive").textContent = ""; setTimeout(() => ($("srLive").textContent = t), 60); }
 
-  let data;
-  try { data = await App.rpc("ambil_soal", { p_attempt: attemptId }); }
-  catch (e) { $("loading").innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(e))}</div><a class="btn btn-ghost" href="dashboard.html">Kembali</a>`; return; }
-  if (data.attempt.selesai) { location.replace("hasil.html?a=" + attemptId); return; }
+  // aturan yang sama dengan server (v3_5): soal bergambar / opsi yang merujuk huruf tidak diacak
+  function opsiTetap(q) {
+    if ((q.gambar || "").trim()) return true;
+    return Object.values(q.opsi || {}).some((v) => /^\s*(pilihan|opsi|jawaban)\s+[a-e]\s*[.)]?\s*$/i.test(v)
+      || /\b[A-E]\b\s*(,|dan|atau|&|serta)\s*\b[A-E]\b/.test(v)
+      || /\bsemua(nya)?\s+(jawaban\s+|pilihan\s+|opsi\s+|pernyataan\s+)?(di\s+atas\s+)?(benar|salah)\b/i.test(v)
+      || /\btidak\s+ada\s+(jawaban\s+|pilihan\s+)?yang\s+(benar|tepat|salah)\b/i.test(v));
+  }
+
+  let data, tryoutPv = null;
+  if (PRATINJAU) {
+    // admin melihat paket seperti peserta: soal dibaca langsung, TIDAK ada RPC simpan/selesai, tidak masuk ranking
+    const p = await App.profil();
+    if (!p || !p.is_admin) { gagalMuat("Pratinjau hanya untuk admin.", "dashboard.html", "Kembali"); return; }
+    const [t, q] = await Promise.all([
+      App.sb.from("tryouts").select("*").eq("id", pvId).maybeSingle(),
+      App.sb.from("questions").select("id,nomor,subtes,topik,soal,gambar,opsi,kunci,bobot,pembahasan").eq("tryout_id", pvId).order("nomor"),
+    ]);
+    const err = t.error || q.error;
+    if (err || !t.data) { gagalMuat(err ? App.pesanError(err) : "Paket tidak ditemukan.", "admin.html", "Kembali ke admin"); return; }
+    if (!(q.data || []).length) { gagalMuat("Paket ini belum punya soal.", "admin.html", "Kembali ke admin"); return; }
+    tryoutPv = t.data;
+    const minN = {};
+    q.data.forEach((r) => (minN[r.subtes] = Math.min(minN[r.subtes] ?? 1e9, r.nomor)));
+    const rows = q.data.slice().sort((a, b) => minN[a.subtes] - minN[b.subtes] || a.nomor - b.nomor);
+    data = { judul: t.data.judul, jenis: t.data.jenis, program: t.data.program, server_now: new Date().toISOString(),
+             attempt: { batas: new Date(Date.now() + (t.data.durasi_menit || 100) * 60000).toISOString(), jawaban: {}, ragu: [], jumlah_pindah_tab: 0 },
+             soal: rows };
+  } else {
+    try { data = await App.rpc("ambil_soal", { p_attempt: attemptId }); }
+    catch (e) { gagalMuat(App.pesanError(e), "dashboard.html", "Kembali"); return; }
+    if (data.attempt.selesai) { location.replace("hasil.html?a=" + attemptId); return; }
+  }
   App.pasangTema(App.programDariKode(data.program || (data.jenis === "SKB" ? "SKB" : "SKD")));
 
-  const soal = data.soal;
+  const soal = data.soal, N = soal.length;
   const offset = new Date(data.server_now).getTime() - Date.now();
   const batas = new Date(data.attempt.batas).getTime();
   const jawaban = Object.assign({}, data.attempt.jawaban || {});
   let ragu = new Set(data.attempt.ragu || []);
 
-  // perubahan yang belum terkirim (juga disimpan di HP sebagai cadangan)
-  let pending = {}, raguDirty = false;
-  try {
+  // pending     : perubahan yang belum dikirim
+  // dalamKirim  : perubahan yang sedang dikirim (belum dikonfirmasi server)
+  // Cadangan di perangkat selalu berisi keduanya, dan baru dihapus setelah server mengonfirmasi pengiriman akhir.
+  let pending = {}, raguDirty = false, dalamKirim = null, raguDalamKirim = false;
+  if (!PRATINJAU) try {
     const cad = JSON.parse(localStorage.getItem(LS) || "null");
     if (cad) {
       pending = cad.ubah || {};
@@ -115,27 +191,48 @@
     }
   } catch (_) {}
   let cur = 0;
-  try { cur = Math.min(+localStorage.getItem(LS + "_cur") || 0, soal.length - 1); } catch (_) {}
+  if (!PRATINJAU) try { cur = Math.min(+localStorage.getItem(LS + "_cur") || 0, N - 1); } catch (_) {}
 
   $("judul").textContent = data.judul;
   $("loading").classList.add("hidden");
   $("exam").classList.remove("hidden");
   $("bottom").classList.remove("hidden");
 
-  // ---------- navigasi ----------
+  // ---------- pratinjau admin ----------
+  let tampilKunci = false;
+  if (PRATINJAU) {
+    document.title = "Pratinjau: " + data.judul + " — CPNS Berhasil";
+    $("pvBar").classList.remove("hidden");
+    $("pvKunciCb").onchange = () => { tampilKunci = $("pvKunciCb").checked; render(); };
+    if (tryoutPv.acak_opsi) {
+      $("pvAcakL").classList.remove("hidden");
+      const acak = (on) => soal.forEach((q) => {
+        if (!on || opsiTetap(q)) { q.urutan_opsi = null; return; }
+        const k = Object.keys(q.opsi || {});
+        for (let i = k.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [k[i], k[j]] = [k[j], k[i]]; }
+        q.urutan_opsi = k;
+      });
+      $("pvAcakCb").checked = true; acak(true);
+      $("pvAcakCb").onchange = () => { acak($("pvAcakCb").checked); render(); };
+    }
+  }
+
+  // ---------- navigasi nomor ----------
   function buildNav() {
     let html = "", last = "";
     soal.forEach((q, i) => {
-      if (q.subtes !== last) { if (last) html += "</div>"; html += `<div class="subhead">${q.subtes}</div><div class="qnav">`; last = q.subtes; }
-      html += `<button data-i="${i}" aria-label="Soal ${i + 1}">${i + 1}</button>`;
+      if (q.subtes !== last) { if (last) html += "</div>"; html += `<div class="subhead">${esc(q.subtes)}</div><div class="qnav">`; last = q.subtes; }
+      html += `<button type="button" data-i="${i}">${i + 1}</button>`;
     });
     $("nav").innerHTML = html + "</div>";
-    $("nav").querySelectorAll("button").forEach((b) => (b.onclick = () => go(+b.dataset.i)));
+    $("nav").querySelectorAll("button").forEach((b) => (b.onclick = () => { tutupSheet(false); go(+b.dataset.i); }));
   }
   function paintNav() {
     $("nav").querySelectorAll("button").forEach((b) => {
-      const q = soal[+b.dataset.i];
-      b.className = (ragu.has(q.id) ? "ragu" : jawaban[q.id] ? "ans" : "") + (+b.dataset.i === cur ? " cur" : "");
+      const i = +b.dataset.i, q = soal[i], j = !!jawaban[q.id], r = ragu.has(q.id);
+      b.className = (j ? "ans" : "") + (r ? " ragu" : "") + (i === cur ? " cur" : "");
+      b.setAttribute("aria-label", `Soal ${i + 1}, ${j ? "terjawab" : "kosong"}${r ? ", ditandai ragu-ragu" : ""}`);
+      if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
   }
   // ukuran huruf soal: 5 tingkat, bawaan tingkat 3 (tengah); diingat di perangkat ini
@@ -157,30 +254,64 @@
   $("fsBesar").onclick = () => aturFs(fsTingkat + 1, true);
   aturFs(fsTingkat, false);
 
-  function render() {
-    const q = soal[cur];
-    $("qNo").textContent = "Soal " + (cur + 1);
-    $("qSub").textContent = q.subtes;
-    $("qTopik").textContent = q.topik || "";
-    $("qCount").textContent = Object.keys(jawaban).length + "/" + soal.length + " dijawab";
-    $("qImg").innerHTML = q.gambar ? `<img src="${App.esc(q.gambar)}" alt="" style="margin-bottom:12px;border-radius:8px">` : "";
-    $("qText").textContent = App.teksSoal(q.soal);
-    // kunci opsi asli (A–E) disimpan sebagai jawaban; huruf tampilan mengikuti urutan acak
-    $("qOpts").innerHTML = opsiUrut(q)
-      .map((k, i) => `<button class="opt${jawaban[q.id] === k ? " sel" : ""}" data-k="${k}"><span class="l">${HURUF[i]}</span><span class="t">${App.esc(q.opsi[k])}</span></button>`).join("");
-    $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
-    $("cbRagu").checked = ragu.has(q.id);
-    $("btnPrev").disabled = cur === 0;
-    $("btnNext").textContent = cur === soal.length - 1 ? "Selesai" : "Berikutnya ›";
-    paintNav();
-    try { localStorage.setItem(LS + "_cur", cur); } catch (_) {}
-  }
   const HURUF = ["A", "B", "C", "D", "E"];
   function opsiUrut(q) {
     const ada = (k) => q.opsi[k] != null && q.opsi[k] !== "";
     return (Array.isArray(q.urutan_opsi) && q.urutan_opsi.length ? q.urutan_opsi : HURUF).filter(ada);
   }
-  function go(i) { cur = Math.max(0, Math.min(soal.length - 1, i)); render(); window.scrollTo({ top: 0 }); }
+  function hitungDijawab() {
+    const dj = soal.filter((q) => jawaban[q.id]).length;
+    $("qCount").textContent = dj + "/" + N + " dijawab";
+    $("npCount").textContent = dj + " dari " + N + " terjawab";
+  }
+  function render() {
+    const q = soal[cur], no = cur + 1;
+    $("qNo").innerHTML = `Soal ${no}<span class="sr-only"> dari ${N}</span>`;
+    $("qSub").textContent = q.subtes;
+    $("qTopik").textContent = q.topik || "";
+    $("navHpLbl").textContent = `Soal ${no}/${N}`;
+    hitungDijawab();
+    $("qImg").innerHTML = q.gambar
+      ? `<button type="button" class="q-img" id="btnImg" aria-label="Perbesar gambar soal nomor ${no}"><img src="${esc(q.gambar)}" alt="Gambar soal nomor ${no}"><span class="q-img-tip" aria-hidden="true">Ketuk untuk memperbesar</span></button>` : "";
+    if (q.gambar) {
+      const img = $("qImg").querySelector("img");
+      img.onerror = () => { $("qImg").innerHTML = `<div class="alert alert-warn">Gambar soal nomor ${no} tidak dapat dimuat. Periksa koneksi, lalu muat ulang halaman. Jika tetap kosong, laporkan ke admin.</div>`; };
+      $("btnImg").onclick = () => bukaGambar(q.gambar, no);
+    }
+    $("qText").textContent = App.teksSoal(q.soal);
+    // kunci opsi asli (A–E) disimpan sebagai jawaban; huruf tampilan mengikuti urutan acak
+    const urut = opsiUrut(q);
+    $("qOpts").innerHTML = urut.map((k, i) => {
+      const sel = jawaban[q.id] === k;
+      let tag = "", kls = "";
+      if (PRATINJAU && tampilKunci) {
+        if (q.bobot) tag = `<span class="pv-tag">Nilai ${esc(String(q.bobot[k] ?? 0))}</span>`;
+        else if (k === q.kunci) { tag = '<span class="pv-tag ok">Kunci</span>'; kls = " pv-kunci"; }
+      }
+      return `<button type="button" class="opt${sel ? " sel" : ""}${kls}" data-k="${k}" aria-pressed="${sel}"><span class="l">${HURUF[i]}</span><span class="t">${esc(q.opsi[k])}</span>${tag}</button>`;
+    }).join("");
+    $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
+    if (PRATINJAU && tampilKunci) {
+      const posKunci = urut.indexOf(q.kunci);
+      const kunci = q.bobot ? "Soal berbobot (TKP): nilai tiap pilihan tertera di atas."
+        : q.kunci ? `Kunci: ${posKunci > -1 ? HURUF[posKunci] : "?"}${posKunci > -1 && HURUF[posKunci] !== q.kunci ? " (huruf asli " + q.kunci + ")" : ""}`
+        : "Kunci belum diisi.";
+      $("pvInfo").innerHTML = `<div class="pemb pv-pemb"><b>${esc(kunci)}</b>${q.pembahasan ? "\n" + esc(q.pembahasan) : '\n<span class="pv-kosong">Pembahasan belum diisi.</span>'}</div>`;
+    } else $("pvInfo").innerHTML = "";
+    $("cbRagu").checked = ragu.has(q.id);
+    $("btnPrev").disabled = cur === 0;
+    $("btnNext").textContent = cur === N - 1 ? "Selesai" : "Berikutnya ›";
+    paintNav();
+    if (!PRATINJAU) try { localStorage.setItem(LS + "_cur", cur); } catch (_) {}
+  }
+  function go(i, fokus = true) {
+    cur = Math.max(0, Math.min(N - 1, i));
+    render();
+    // tampilkan awal soal (di bawah header yang menempel), lalu pindahkan fokus ke judul soal
+    const atas = $("qcard").getBoundingClientRect().top + window.scrollY - $("examTop").offsetHeight - 12;
+    window.scrollTo({ top: Math.max(0, atas) });
+    if (fokus) $("qNo").focus({ preventScroll: true });
+  }
 
   function pilih(k) {
     const q = soal[cur];
@@ -193,14 +324,66 @@
     $("cbRagu").checked ? ragu.add(q.id) : ragu.delete(q.id);
     raguDirty = true; paintNav(); jadwalSimpan();
   };
-  $("btnNav").onclick = () => {
-    const c = $("navpanel").classList.toggle("collapsed");
-    $("btnNav").textContent = c ? "Tampilkan" : "Sembunyikan"; $("btnNav").setAttribute("aria-expanded", String(!c));
-  };
   $("btnPrev").onclick = () => go(cur - 1);
-  $("btnNext").onclick = () => (cur === soal.length - 1 ? bukaModal() : go(cur + 1));
+  $("btnNext").onclick = () => (cur === N - 1 ? bukaModal() : go(cur + 1));
+
+  // ---------- panel nomor (HP: lembar dari bawah) ----------
+  function bukaSheet() {
+    $("navpanel").classList.add("buka"); $("navBg").classList.remove("hidden");
+    $("btnNavHp").setAttribute("aria-expanded", "true");
+    const b = $("nav").querySelector(`[data-i="${cur}"]`);
+    if (b) { b.scrollIntoView({ block: "nearest" }); b.focus({ preventScroll: true }); }
+  }
+  function tutupSheet(fokusBalik) {
+    if (!$("navpanel").classList.contains("buka")) return;
+    $("navpanel").classList.remove("buka"); $("navBg").classList.add("hidden");
+    $("btnNavHp").setAttribute("aria-expanded", "false");
+    if (fokusBalik) $("btnNavHp").focus();
+  }
+  $("btnNavHp").onclick = () => ($("navpanel").classList.contains("buka") ? tutupSheet(true) : bukaSheet());
+  $("btnNavTutup").onclick = () => tutupSheet(true);
+  $("navBg").onclick = () => tutupSheet(true);
+
+  // ---------- gambar diperbesar ----------
+  let lbSkala = 1, lbAsal = null;
+  function aturSkala(s) {
+    lbSkala = Math.min(4, Math.max(1, s));
+    const img = $("lbImg"), isi = $("lbIsi");
+    if (lbSkala === 1) { img.style.width = ""; img.classList.add("pas"); }
+    else {
+      const rasio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      const pas = Math.min(isi.clientWidth, isi.clientHeight * rasio);
+      img.classList.remove("pas"); img.style.width = Math.round(pas * lbSkala) + "px";
+    }
+    $("lbPct").textContent = Math.round(lbSkala * 100) + "%";
+    $("lbKecil").disabled = lbSkala === 1; $("lbBesar").disabled = lbSkala === 4;
+  }
+  function bukaGambar(src, no) {
+    lbAsal = document.activeElement;
+    $("lbImg").src = src; $("lbImg").alt = "Gambar soal nomor " + no;
+    $("lbJudul").textContent = "Gambar soal nomor " + no;
+    $("lb").classList.remove("hidden"); document.body.classList.add("kunci-gulir");
+    aturSkala(1); $("lbTutup").focus();
+  }
+  function tutupGambar() {
+    $("lb").classList.add("hidden"); document.body.classList.remove("kunci-gulir");
+    if (lbAsal) lbAsal.focus();
+  }
+  $("lbKecil").onclick = () => aturSkala(lbSkala - 0.5);
+  $("lbBesar").onclick = () => aturSkala(lbSkala + 0.5);
+  $("lbImg").onclick = () => aturSkala(lbSkala > 1 ? 1 : 2);
+  $("lbTutup").onclick = tutupGambar;
+
+  // ---------- keyboard ----------
+  const terbuka = (id) => !$(id).classList.contains("hidden");
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input:not([type=checkbox]),textarea,select") || !$("modal").classList.contains("hidden") || !$("modalTab").classList.contains("hidden")) return;
+    if (e.key === "Escape") {
+      if (terbuka("lb")) return tutupGambar();
+      if (terbuka("modal") && !mengirim) return tutupModal();
+      if ($("navpanel").classList.contains("buka")) return tutupSheet(true);
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches("input:not([type=checkbox]),textarea,select") || terbuka("modal") || terbuka("modalTab") || terbuka("lb")) return;
     const k = e.key.toUpperCase();
     const idx = HURUF.indexOf(k), urut = opsiUrut(soal[cur]);
     if (k.length === 1 && idx > -1 && urut[idx]) pilih(urut[idx]);
@@ -209,84 +392,172 @@
   });
 
   // ---------- simpan otomatis ----------
-  let timerSimpan = null, sedangKirim = false, gagal = 0, berakhir = false;
-  const stat = (t) => ($("saveStat").textContent = t);
+  let timerSimpan = null, kirimJalan = null, gagal = 0, berakhir = false, mengirim = false, terakhirTersimpan = null;
+  const adaPending = () => Object.keys(pending).length > 0 || raguDirty;
+  const jam = (d) => d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  function statusSimpan(jenis, teks) {   // jenis: proses | ok | gagal
+    $("saveStat").dataset.s = jenis; $("saveStat").textContent = teks;
+    $("btnCoba").classList.toggle("hidden", jenis !== "gagal" || berakhir);
+  }
+  const tersimpan = () => statusSimpan("ok", terakhirTersimpan ? "✓ Tersimpan " + jam(terakhirTersimpan) : "✓ Tersimpan");
   function simpanLokal() {
-    try { localStorage.setItem(LS, JSON.stringify({ ubah: pending, ragu: raguDirty ? [...ragu] : null })); } catch (_) {}
+    if (PRATINJAU) return;
+    try {
+      localStorage.setItem(LS, JSON.stringify({ ubah: Object.assign({}, dalamKirim || {}, pending),
+                                                ragu: raguDirty || raguDalamKirim ? [...ragu] : null }));
+    } catch (_) {}
   }
   function jadwalSimpan() {
-    simpanLokal(); stat("Menyimpan…");
+    if (PRATINJAU) return;
+    simpanLokal(); statusSimpan("proses", "Menyimpan…");
     clearTimeout(timerSimpan); timerSimpan = setTimeout(kirim, 500);
   }
-  async function kirim() {
-    if (sedangKirim || berakhir) return;
-    if (!Object.keys(pending).length && !raguDirty) { stat("✓ Tersimpan"); return; }
-    sedangKirim = true;
+  function kirim() {
+    if (PRATINJAU || berakhir) return Promise.resolve();
+    if (kirimJalan) return kirimJalan;           // satu permintaan simpan pada satu waktu
+    clearTimeout(timerSimpan);
+    if (!adaPending()) { tersimpan(); return Promise.resolve(); }
     const ubah = pending, kirimRagu = raguDirty ? [...ragu] : null;
-    pending = {}; raguDirty = false;
-    try {
-      await App.rpc("simpan_jawaban", { p_attempt: attemptId, p_ubah: ubah, p_ragu: kirimRagu });
-      gagal = 0; simpanLokal();
-      stat(Object.keys(pending).length ? "Menyimpan…" : "✓ Tersimpan");
-    } catch (e) {
-      const kode = App.kodeError(e);
-      if (kode === "WAKTU_HABIS" || kode === "SUDAH_SELESAI") { selesai(true); return; }
-      pending = Object.assign({}, ubah, pending);       // kembalikan, coba lagi
-      if (kirimRagu && !raguDirty) raguDirty = true;
-      simpanLokal(); gagal++;
-      stat(navigator.onLine ? "⚠ Gagal tersimpan, mencoba lagi…" : "⚠ Offline: jawaban belum tersimpan");
-      clearTimeout(timerSimpan); timerSimpan = setTimeout(kirim, Math.min(15000, 2000 * gagal));
-    } finally { sedangKirim = false; }
-    if (!berakhir && gagal === 0 && (Object.keys(pending).length || raguDirty)) {
-      clearTimeout(timerSimpan); timerSimpan = setTimeout(kirim, 300);
-    }
+    dalamKirim = ubah; raguDalamKirim = !!kirimRagu; pending = {}; raguDirty = false;
+    statusSimpan("proses", "Menyimpan…");
+    kirimJalan = (async () => {
+      let akhiri = false;
+      try {
+        await App.rpc("simpan_jawaban", { p_attempt: attemptId, p_ubah: ubah, p_ragu: kirimRagu });
+        gagal = 0; terakhirTersimpan = new Date();
+      } catch (e) {
+        pending = Object.assign({}, ubah, pending);   // kembalikan; perubahan yang lebih baru tetap menang
+        if (kirimRagu) raguDirty = true;
+        const kode = App.kodeError(e);
+        if (kode === "WAKTU_HABIS" || kode === "SUDAH_SELESAI") akhiri = true;
+        else {
+          gagal++;
+          if (gagal === 1) umumkan("Jawaban belum tersimpan. Kami mencoba lagi otomatis.");
+          if (!berakhir) timerSimpan = setTimeout(kirim, Math.min(15000, 2000 * gagal));
+        }
+      } finally {
+        dalamKirim = null; raguDalamKirim = false; simpanLokal(); kirimJalan = null;
+      }
+      if (akhiri) { selesai(true); return; }
+      if (berakhir) return;
+      if (gagal) statusSimpan("gagal", navigator.onLine ? "⚠ Belum tersimpan" : "⚠ Offline: belum tersimpan");
+      else if (adaPending()) { statusSimpan("proses", "Menyimpan…"); timerSimpan = setTimeout(kirim, 300); }
+      else tersimpan();
+    })();
+    return kirimJalan;
   }
-  window.addEventListener("online", kirim);
+  $("btnCoba").onclick = () => { clearTimeout(timerSimpan); kirim(); };
+  window.addEventListener("online", () => { if (menungguWaktuHabis) selesai(true); else kirim(); });
   window.addEventListener("beforeunload", (e) => {
-    if (!berakhir && (Object.keys(pending).length || raguDirty)) { e.preventDefault(); e.returnValue = ""; }
+    if (!PRATINJAU && !berakhir && (adaPending() || dalamKirim)) { e.preventDefault(); e.returnValue = ""; }
   });
 
   // ---------- timer ----------
+  let waktuHabis = false, menungguWaktuHabis = false, diumumkan = {};
   function tick() {
     const sisa = Math.max(0, batas - (Date.now() + offset));
     const m = Math.floor(sisa / 60000), d = Math.floor((sisa % 60000) / 1000);
     const h = Math.floor(m / 60);
     $("timer").textContent = (h ? h + ":" + String(m % 60).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(d).padStart(2, "0");
-    $("timer").classList.toggle("low", sisa < 5 * 60000);
-    if (sisa <= 0) selesai(true);
+    $("timerBox").classList.toggle("low", sisa < 5 * 60000);
+    [10, 5, 1].forEach((x) => { if (sisa <= x * 60000 && sisa > (x * 60000 - 5000) && !diumumkan[x]) { diumumkan[x] = 1; umumkan("Sisa waktu " + x + " menit."); } });
+    if (sisa <= 0 && !waktuHabis) { waktuHabis = true; selesai(true); }
   }
   setInterval(tick, 1000); tick();
 
-  // ---------- selesai ----------
+  // ---------- ringkasan & kirim ----------
+  function daftarNo(judul, arr, kls) {
+    if (!arr.length) return "";
+    const MAX = 40;
+    return `<div class="ks-daftar"><div class="ks-jd">${judul}</div><div class="ks-nos">${arr.slice(0, MAX)
+      .map((i) => `<button type="button" class="ks-no ${kls}" data-i="${i}" aria-label="Buka soal ${i + 1}">${i + 1}</button>`).join("")}${arr.length > MAX ? `<span class="small muted">+${arr.length - MAX} lagi</span>` : ""}</div></div>`;
+  }
+  function isiModal(otomatis) {
+    const kosong = [], raguL = [];
+    soal.forEach((q, i) => { if (!jawaban[q.id]) kosong.push(i); if (ragu.has(q.id)) raguL.push(i); });
+    const proses = Object.keys(Object.assign({}, dalamKirim || {}, pending)).length;
+    const kotak = (lbl, n, k) => `<div class="ks ${n ? k : ""}"><b>${n}</b><span>${lbl}</span></div>`;
+    $("mJudul").textContent = PRATINJAU ? "Akhiri pratinjau?" : otomatis ? "Waktu habis" : "Kirim jawaban?";
+    $("mRingkas").innerHTML = kotak("Terjawab", N - kosong.length, "ok") + kotak("Kosong", kosong.length, "bad")
+      + kotak("Ragu-ragu", raguL.length, "warn") + (PRATINJAU ? "" : kotak("Belum terkirim", proses, "warn"));
+    $("mDaftar").innerHTML = otomatis ? "" : daftarNo("Soal kosong", kosong, "kosong") + daftarNo("Soal ragu-ragu", raguL, "ragu");
+    $("mDaftar").querySelectorAll(".ks-no").forEach((b) => (b.onclick = () => { tutupModal(); go(+b.dataset.i); }));
+    $("mCatatan").textContent = PRATINJAU ? "Pratinjau tidak menyimpan jawaban dan tidak masuk ranking."
+      : (proses ? proses + " jawaban terakhir belum terkirim dan akan ikut dikirim sekarang. " : "")
+        + "Setelah dikirim, jawaban tidak bisa diubah lagi.";
+    $("mYa").textContent = PRATINJAU ? "Akhiri pratinjau" : "Kirim jawaban";
+    $("mYa").disabled = false; $("mBatal").disabled = false; $("mBatal").classList.toggle("hidden", !!otomatis);
+    $("mStat").innerHTML = "";
+  }
   function bukaModal() {
-    const dijawab = Object.keys(jawaban).length;
-    $("mInfo").innerHTML = `Dijawab: <b>${dijawab}</b> dari ${soal.length}. Belum dijawab: <b>${soal.length - dijawab}</b>. Ditandai: <b>${ragu.size}</b>.`;
-    $("modal").classList.remove("hidden");
+    if (mengirim) return;
+    tutupSheet(false); isiModal(false);
+    $("modal").classList.remove("hidden"); $("mBatal").focus();
+  }
+  function tutupModal() { $("modal").classList.add("hidden"); $("btnSelesai").focus(); }
+  function statusKirim(jenis, teks) {
+    $("mStat").innerHTML = teks ? `<div class="alert ${jenis === "gagal" ? "alert-bad" : "alert-info"}">${esc(teks)}</div>` : "";
+    const proses = jenis === "proses";
+    $("mYa").disabled = proses; $("mBatal").disabled = proses;
+    $("mYa").textContent = proses ? "Mengirim…" : jenis === "gagal" ? "Coba kirim lagi" : "Kirim jawaban";
   }
   $("btnSelesai").onclick = bukaModal;
-  $("mBatal").onclick = () => $("modal").classList.add("hidden");
-  $("mYa").onclick = () => selesai(false);
+  $("mBatal").onclick = tutupModal;
+  $("mYa").onclick = () => (PRATINJAU ? (location.href = "admin.html") : selesai(false));
+
+  async function selesaikanServer(ubah, kr) {
+    try { return await App.rpc("selesaikan", { p_attempt: attemptId, p_ubah: ubah, p_ragu: kr }); }
+    catch (e) {
+      const m = ((e && e.message) || "") + " " + ((e && e.code) || "");
+      if (!/PGRST202|could not find the function/i.test(m)) throw e;
+      // server belum memakai migrasi v3_9: simpan sisa jawaban dulu, lalu selesaikan
+      if (ubah || kr) {
+        try { await App.rpc("simpan_jawaban", { p_attempt: attemptId, p_ubah: ubah || {}, p_ragu: kr }); }
+        catch (e2) { const k = App.kodeError(e2); if (k !== "SUDAH_SELESAI" && k !== "WAKTU_HABIS") throw e2; }
+      }
+      return await App.rpc("selesaikan", { p_attempt: attemptId });
+    }
+  }
 
   async function selesai(otomatis) {
-    if (berakhir) return;
-    berakhir = true;
-    $("mYa").disabled = true;
-    stat(otomatis ? "Waktu habis, menyimpan…" : "Mengirim jawaban…");
-    // kirim sisa jawaban terakhir
-    for (let i = 0; i < 3 && (Object.keys(pending).length || raguDirty); i++) {
-      try { await App.rpc("simpan_jawaban", { p_attempt: attemptId, p_ubah: pending, p_ragu: raguDirty ? [...ragu] : null }); pending = {}; raguDirty = false; }
-      catch (e) { const k = App.kodeError(e); if (k === "WAKTU_HABIS" || k === "SUDAH_SELESAI") break; await new Promise((r) => setTimeout(r, 1500)); }
-    }
-    for (let i = 0; i < 5; i++) {
+    if (PRATINJAU) { if (otomatis) { isiModal(true); $("modal").classList.remove("hidden"); } return; }
+    if (mengirim) return;
+    mengirim = true; berakhir = true; menungguWaktuHabis = false; clearTimeout(timerSimpan);
+    if (otomatis || !terbuka("modal")) { tutupSheet(false); isiModal(otomatis); $("modal").classList.remove("hidden"); }
+    statusKirim("proses", otomatis ? "Waktu habis. Mengirim jawaban…" : "Mengirim jawaban…");
+    statusSimpan("proses", "Mengirim jawaban…");
+    // tunggu permintaan simpan yang masih berjalan; bila gagal, isinya kembali ke "pending" dan ikut dikirim di bawah
+    if (kirimJalan) { try { await kirimJalan; } catch (_) {} }
+    for (let i = 0; i < 3; i++) {
+      const ubah = Object.keys(pending).length ? Object.assign({}, pending) : null, kr = raguDirty ? [...ragu] : null;
       try {
-        await App.rpc("selesaikan", { p_attempt: attemptId });
+        await selesaikanServer(ubah, kr);
+        pending = {}; raguDirty = false;
         try { localStorage.removeItem(LS); localStorage.removeItem(LS + "_cur"); } catch (_) {}
+        statusKirim("proses", "Terkirim. Membuka hasil…");
         location.replace("hasil.html?a=" + attemptId);
         return;
-      } catch (e) { await new Promise((r) => setTimeout(r, 2000)); }
+      } catch (e) {
+        if (App.kodeError(e) === "TIDAK_DITEMUKAN") break;
+        await tidur(1500 * (i + 1));
+      }
     }
-    stat("Gagal mengirim. Periksa koneksi lalu muat ulang halaman.");
-    App.toast("Koneksi bermasalah. Jawaban yang sudah tersimpan aman. Muat ulang halaman.", 8000);
+    // gagal: jangan anggap selesai. Jawaban tetap di perangkat ini.
+    mengirim = false;
+    const sisa = batas - (Date.now() + offset);
+    if (sisa > 20000 && !otomatis) {
+      berakhir = false;                       // ujian berlanjut; simpan otomatis jalan lagi
+      statusSimpan("gagal", "⚠ Belum terkirim");
+      if (adaPending()) timerSimpan = setTimeout(kirim, 3000);
+      statusKirim("gagal", "Jawaban belum terkirim karena koneksi bermasalah. Semua jawaban aman di perangkat ini. Periksa internet, lalu tekan Coba kirim lagi.");
+      $("mYa").focus();
+    } else {
+      menungguWaktuHabis = true;
+      statusSimpan("gagal", "⚠ Belum terkirim");
+      statusKirim("gagal", "Waktu habis, tetapi jawaban belum terkirim. Jangan tutup halaman ini. Kami mencoba lagi otomatis setiap 5 detik.");
+      $("mYa").disabled = false;
+      setTimeout(() => { if (menungguWaktuHabis) selesai(true); }, 5000);
+    }
   }
 
   // ---------- deteksi pindah tab ----------
@@ -295,24 +566,27 @@
     $("tabInfo").textContent = "Pindah tab: " + pindah + "×";
     $("tabInfo").classList.toggle("hidden", pindah === 0);
   }
-  document.addEventListener("visibilitychange", () => {
-    if (berakhir) return;
-    if (document.hidden) {
-      keluarSejak = Date.now(); pindah++; infoTab();
-      App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "keluar" })
-        .then((r) => { if (r && typeof r.jumlah === "number") { pindah = r.jumlah; infoTab(); } }).catch(() => {});
-    } else if (keluarSejak) {
-      const detik = Math.round((Date.now() - keluarSejak) / 1000); keluarSejak = null;
-      App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "kembali", p_durasi: detik }).catch(() => {});
-      $("tabIsi").innerHTML = `Terdeteksi meninggalkan halaman ujian selama <b>${detik} detik</b>. Total: <b>${pindah} kali</b>.`;
-      $("modalTab").classList.remove("hidden"); $("tabOk").focus();
-    }
-  });
+  if (!PRATINJAU) {
+    document.addEventListener("visibilitychange", () => {
+      if (berakhir) return;
+      if (document.hidden) {
+        keluarSejak = Date.now(); pindah++; infoTab();
+        App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "keluar" })
+          .then((r) => { if (r && typeof r.jumlah === "number") { pindah = r.jumlah; infoTab(); } }).catch(() => {});
+      } else if (keluarSejak) {
+        const detik = Math.round((Date.now() - keluarSejak) / 1000); keluarSejak = null;
+        App.rpc("catat_pindah_tab", { p_attempt: attemptId, p_jenis: "kembali", p_durasi: detik }).catch(() => {});
+        $("tabIsi").innerHTML = `Terdeteksi meninggalkan halaman ujian selama <b>${detik} detik</b>. Total: <b>${pindah} kali</b>.`;
+        $("modalTab").classList.remove("hidden"); $("tabOk").focus();
+      }
+    });
+  }
   $("tabOk").onclick = () => $("modalTab").classList.add("hidden");
   infoTab();
 
   buildNav(); render();
-  if (Object.keys(pending).length || raguDirty) kirim(); else stat("✓ Tersimpan");
+  if (PRATINJAU) statusSimpan("ok", "Mode pratinjau");
+  else if (adaPending()) kirim(); else tersimpan();
 })();
 </script>
 </body>

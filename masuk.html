@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -70,7 +70,7 @@
         if (pass !== $("aPass2").value) { info("alert-bad", "Password tidak sama."); return; }
         const { data, error } = await App.sb.auth.signUp({
           email, password: pass,
-          options: { data: { full_name: $("aNama").value.trim() }, emailRedirectTo: location.origin + "/dashboard.html" },
+          options: { data: { full_name: $("aNama").value.trim() }, emailRedirectTo: location.origin + App.tujuanSetelahLogin() },
         });
         if (error) throw error;
         if (data.user && data.user.identities && data.user.identities.length === 0) { info("alert-bad", "Email ini sudah terdaftar. Silakan masuk."); setMode("masuk"); return; }
