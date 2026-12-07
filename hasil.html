@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -35,11 +35,14 @@
   const subtes = App.urutSubtes(Object.keys(maks).length ? Object.keys(maks) : Object.keys(rinci));
   const totalMaks = subtes.reduce((a, k) => a + (maks[k] || 0), 0);
   const durasi = Math.max(0, Math.round((new Date(h.selesai) - new Date(h.mulai)) / 1000));
+  const pct = (v, m) => Math.max(0, Math.min(100, (v / (m || 1)) * 100));
   const bar = (k) => {
     const v = rinci[k] || 0, m = maks[k] || 1, ada = pg[k] != null, ok = ada ? v >= pg[k] : null;
-    return `<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${esc(k)}</b>
-      <span><b>${v}</b> <span class="muted small">/ ${m}${ada ? " · minimal " + pg[k] : ""}</span> ${ok === true ? '<span class="badge b-ok">Memenuhi</span>' : ok === false ? '<span class="badge b-bad">Belum</span>' : ""}</span></div>
-      <div class="bar"><i class="${ok === false ? "bad" : ok ? "ok" : ""}" style="width:${Math.max(0, Math.min(100, (v / m) * 100))}%"></i></div></div>`;
+    const selisih = ada ? (ok ? `${v - pg[k] ? "+" + (v - pg[k]) + " di atas" : "tepat di"} nilai minimal` : `kurang ${pg[k] - v} poin`) : "";
+    return `<div class="kat-baris"><div class="row" style="justify-content:space-between"><b>${esc(k)}</b>
+      <span><b class="num">${v}</b> <span class="muted small">/ ${m}${ada ? " · minimal " + pg[k] : ""}</span></span></div>
+      <div class="bar bar-target"><i class="${ok === false ? "bad" : ok ? "ok" : ""}" style="width:${pct(v, m)}%"></i>${ada ? `<b class="pg-mark" style="left:${pct(pg[k], m)}%" title="Nilai minimal ${pg[k]}"></b>` : ""}</div>
+      ${ada ? `<div class="kat-ket ${ok ? "ok" : "bad"}">${ok ? "✓ Memenuhi" : "✗ Belum memenuhi"}, ${selisih}</div>` : ""}</div>`;
   };
   const statusLulus = sk.lulus === true ? '<span class="badge b-ok" style="font-size:14px;padding:6px 14px">Memenuhi nilai minimal</span>'
     : sk.lulus === false ? '<span class="badge b-bad" style="font-size:14px;padding:6px 14px">Belum memenuhi nilai minimal</span>' : "";
@@ -65,8 +68,9 @@
     </div>
     <div class="card"><h3>Skor per kategori</h3>${subtes.map(bar).join("")}${h.pg_total != null ? `<p class="small muted">Nilai minimal total: ${h.pg_total}</p>` : ""}</div>
   </div>
+  ${langkahBerikut()}
   ${analisisTopik()}
-  <h2 style="margin-top:12px" id="pemb">Tinjau soal & pembahasan</h2>`;
+  <h2 style="margin-top:12px" id="pemb">Tinjau soal &amp; pembahasan</h2>`;
 
   // ---- analisis per sub-materi: urut dari yang paling perlu dilatih ----
   function analisisTopik() {
@@ -84,7 +88,7 @@
     const baris = (t) => {
       const ket = t.subtes === "TKP" ? `${t.poin}/${t.maks} poin` : `${t.benar}/${t.jumlah} benar`;
       return `<button type="button" class="tp-baris tp-${tingkat(t.p)}" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}" title="${esc(ket)}. ${h.pembahasan_dibuka ? "Klik untuk melihat soalnya" : ""}">
-        <span class="tp-nama">${esc(t.topik)}</span><span class="tp-bar" aria-hidden="true"><i style="width:${t.p}%"></i></span><span class="tp-p">${t.p}%</span><span class="sr-only">, ${esc(ket)}</span></button>`;
+        <span class="tp-nama">${esc(t.topik)}${t.jumlah < 3 ? ' <small class="tp-sedikit">sedikit soal</small>' : ""}</span><span class="tp-bar" aria-hidden="true"><i style="width:${t.p}%"></i></span><span class="tp-p">${t.p}%<small>${t.subtes === "TKP" ? t.poin + "/" + t.maks : t.benar + "/" + t.jumlah}</small></span><span class="sr-only">, ${esc(ket)}</span></button>`;
     };
     const kolom = subs.map((s, i) => {
       const isi = semuaT.filter((t) => t.subtes === s).sort((a, b) => a.p - b.p);
@@ -92,7 +96,7 @@
     }).join("");
     const fokus = semuaT.filter((t) => t.p < 80).sort((a, b) => a.p - b.p).slice(0, 3);
     return `<div class="card tp-card"><h3 style="margin-bottom:2px">Penguasaan sub-materi</h3>
-      <p class="small muted" style="margin:0">Persentase benar per sub-materi${h.pembahasan_dibuka ? ". Klik sub-materi untuk melihat soal dan pembahasannya." : "."}</p>
+      <p class="small muted" style="margin:0">Persentase benar per sub-materi, dari ${tp.reduce((a, t) => a + (t.jumlah || 0), 0)} soal. Angka kecil: benar/jumlah soal (TKP: poin/maksimal)${h.pembahasan_dibuka ? ". Klik sub-materi untuk melihat soalnya." : "."}</p>
       <div class="tp-ring"><span class="tp-chip tp-w">${hit("w")} perlu latihan</span><span class="tp-chip tp-m">${hit("m")} cukup</span><span class="tp-chip tp-k">${hit("k")} kuat</span></div>
       ${fokus.length ? `<div class="tp-fokus"><p class="tp-fokus-j">Fokus latihan berikutnya</p>${fokus.map((t) => `<button type="button" class="tp-baris tp-fokus-b" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}"><span class="tp-nama">${esc(t.topik)} <small>${esc(t.subtes)}</small></span><span class="tp-p">${t.p}%</span></button>`).join("")}</div>`
         : `<div class="tp-fokus tp-fokus-ok"><p class="tp-fokus-j">Semua sub-materi sudah kuat (≥80%). Pertahankan!</p></div>`}
@@ -101,41 +105,97 @@
       <p class="tp-legend small muted"><i class="tp-w"></i>&lt;50% perlu latihan <i class="tp-m"></i>50–79% cukup <i class="tp-k"></i>≥80% kuat</p></div>`;
   }
 
+  // ---- status tiap soal (dipakai langkah berikutnya dan tinjauan) ----
+  function statusSoal(q) {
+    if (q.bobot) {
+      const top = Math.max(...Object.values(q.bobot)), poin = q.jawab ? q.bobot[q.jawab] || 0 : 0;
+      return !q.jawab ? "kosong" : poin >= top ? "benar" : "salah";
+    }
+    return !q.jawab ? "kosong" : q.jawab === q.kunci ? "benar" : "salah";
+  }
+  function persenTopik(t) {
+    const tkp = t.subtes === "TKP" || (t.benar === 0 && t.poin > 0);
+    return tkp ? Math.round(100 * t.poin / (t.maks || 1)) : Math.round(100 * t.benar / (t.jumlah || 1));
+  }
+
+  // ---- satu langkah konkret: kategori yang paling jauh dari nilai minimal → sub-materi terlemah di kategori itu ----
+  function langkahBerikut() {
+    const tp = (Array.isArray(h.topik) ? h.topik : []).map((t) => ({ ...t, p: persenTopik(t) }));
+    const kurang = subtes.filter((k) => pg[k] != null && (rinci[k] || 0) < pg[k])
+      .map((k) => ({ k, gap: pg[k] - (rinci[k] || 0) })).sort((a, b) => b.gap - a.gap);
+    const fokusK = kurang[0] && kurang[0].k;
+    const urutLemah = (l) => l.filter((t) => t.p < 80 && t.jumlah >= 2).sort((a, b) => a.p - b.p);
+    const lemah = urutLemah(tp.filter((t) => !fokusK || t.subtes === fokusK))[0] || urutLemah(tp)[0];
+    const soal = Array.isArray(h.soal) ? h.soal : [];
+    const salahDi = (fn) => soal.filter((q) => fn(q) && statusSoal(q) !== "benar").length;
+    let judul, isi, tombol = "";
+    if (fokusK) {
+      judul = `${esc(fokusK)} kurang ${kurang[0].gap} poin dari nilai minimal`;
+      isi = `Nilai ${esc(fokusK)} kamu ${rinci[fokusK] || 0}, minimal ${pg[fokusK]}.` + (kurang.length > 1 ? ` Kategori lain yang belum memenuhi: ${kurang.slice(1).map((x) => esc(x.k) + " (kurang " + x.gap + ")").join(", ")}.` : "");
+    } else if (lemah) {
+      judul = sk.lulus ? "Nilai minimal sudah terpenuhi. Perkuat sub-materi terlemah" : "Perkuat sub-materi terlemah";
+      isi = "";
+    } else {
+      judul = "Semua kategori dan sub-materi sudah kuat";
+      isi = "Pertahankan dengan mengerjakan Try Out berikutnya.";
+      tombol = `<a class="btn btn-primary" href="dashboard.html?program=${progH}&v=tryout">Lihat Try Out berikutnya</a>`;
+    }
+    if (lemah) {
+      const n = salahDi((q) => q.subtes === lemah.subtes && q.topik === lemah.topik);
+      isi += ` Mulai dari <b>${esc(lemah.topik)}</b> (${esc(lemah.subtes)}): ${lemah.subtes === "TKP" ? lemah.poin + " dari " + lemah.maks + " poin" : lemah.benar + " dari " + lemah.jumlah + " soal benar"}.`;
+      tombol = h.pembahasan_dibuka && n
+        ? `<button type="button" class="btn btn-primary" data-langkah-topik="${esc(lemah.subtes + "|" + lemah.topik)}">Tinjau ${n} soal ${esc(lemah.topik)} yang belum tepat</button>`
+        : `<a class="btn btn-primary" href="materi.html?program=${progH}">Pelajari materi ${esc(lemah.subtes)}</a>`;
+    } else if (fokusK) {
+      const n = salahDi((q) => q.subtes === fokusK);
+      tombol = h.pembahasan_dibuka && n ? `<button type="button" class="btn btn-primary" data-langkah-sub="${esc(fokusK)}">Tinjau ${n} soal ${esc(fokusK)} yang belum tepat</button>`
+        : `<a class="btn btn-primary" href="materi.html?program=${progH}">Pelajari materi ${esc(fokusK)}</a>`;
+    }
+    const kedua = h.pembahasan_dibuka && salahDi(() => true) > 0 ? `<button type="button" class="btn btn-ghost" data-langkah-salah>Tinjau semua yang belum tepat</button>` : "";
+    return `<section class="card langkah" aria-labelledby="lgJudul"><p class="langkah-eyebrow">Langkah berikutnya</p>
+      <h2 id="lgJudul">${judul}</h2>${isi ? `<p>${isi.trim()}</p>` : ""}<div class="row">${tombol}${kedua}</div></section>`;
+  }
+
   const HURUF = ["A", "B", "C", "D", "E"];
+  const hitung = { benar: 0, salah: 0, kosong: 0 };
   if (!h.pembahasan_dibuka) {
     html += `<div class="alert alert-info">Pembahasan dibuka setelah periode Try Out ditutup (${App.fmtTgl(h.selesai_tryout)}), supaya adil untuk peserta lain. Kembali ke halaman ini setelah itu.</div>`;
   } else {
     const kartu = h.soal.map((q, i) => {
+      // huruf yang dilihat peserta saat ujian (opsi bisa diacak); kunci dan jawaban disimpan dengan huruf asli
       const urut = (Array.isArray(q.urutan_opsi) && q.urutan_opsi.length ? q.urutan_opsi : HURUF).filter((k) => q.opsi[k]);
       const label = (k) => HURUF[urut.indexOf(k)] || k;
-      let cls, ket;
-      if (q.bobot) {
-        const poin = q.jawab ? q.bobot[q.jawab] || 0 : 0, top = Math.max(...Object.values(q.bobot));
-        cls = !q.jawab ? "kosong" : poin >= top ? "benar" : "salah";
-        ket = q.jawab ? `Poin <b>${poin}</b> / ${top}` : "Tidak dijawab";
-      } else {
-        cls = !q.jawab ? "kosong" : q.jawab === q.kunci ? "benar" : "salah";
-        ket = cls === "benar" ? `Benar (+${h.nilai_benar})` : cls === "salah" ? `Salah${h.nilai_salah ? " (" + h.nilai_salah + ")" : ""}` : "Tidak dijawab";
-      }
+      const diacak = urut.some((k, x) => HURUF[x] !== k);
+      const cls = statusSoal(q); hitung[cls]++;
       const top = q.bobot ? Math.max(...Object.values(q.bobot)) : null;
+      const poin = q.bobot && q.jawab ? q.bobot[q.jawab] || 0 : 0;
+      const ket = q.bobot ? (q.jawab ? `Poin ${poin} dari ${top}` : "Tidak dijawab")
+        : cls === "benar" ? `Benar, +${h.nilai_benar}` : cls === "salah" ? `Salah${h.nilai_salah ? ", " + h.nilai_salah : ""}` : "Tidak dijawab";
+      // TKP tidak punya jawaban salah: pilihan di bawah poin tertinggi ditandai "kurang", bukan merah
+      const tampil = q.bobot && cls === "salah" ? "kurang" : cls;
+      const ikon = tampil === "benar" ? "✓" : tampil === "salah" ? "✗" : tampil === "kurang" ? "◐" : "–";
+      const kunciK = q.bobot ? urut.filter((k) => q.bobot[k] === top) : [q.kunci];
       const opsi = urut.map((k) => {
-        let c = q.bobot ? (q.bobot[k] === top ? "kunci" : "") : k === q.kunci ? "kunci" : "";
-        if (k === q.jawab && c !== "kunci") c = "salah";
-        const tag = q.bobot ? ` <span class="muted small">(poin ${q.bobot[k] || 0})</span>` : "";
-        return `<div class="ropt ${c}"><b>${label(k)}.</b> ${esc(q.opsi[k])}${tag}${k === q.jawab ? ' <span class="badge b-info">jawabanmu</span>' : ""}</div>`;
+        let c = kunciK.includes(k) ? "kunci" : "";
+        if (k === q.jawab && c !== "kunci") c = q.bobot ? "kurang" : "salah";
+        const tag = (q.bobot ? ` <span class="muted small">poin ${q.bobot[k] || 0}</span>` : "")
+          + (k === q.jawab ? ' <span class="badge b-info">jawabanmu</span>' : "")
+          + (kunciK.includes(k) ? ` <span class="badge b-ok">${q.bobot ? "poin tertinggi" : "jawaban benar"}</span>` : "");
+        return `<div class="ropt ${c}"><b>${label(k)}.</b> ${esc(q.opsi[k])}${tag}${diacak && label(k) !== k ? ` <span class="ropt-asli">huruf asli ${k}</span>` : ""}</div>`;
       }).join("");
-      const kunciTxt = q.bobot ? "" : `<div class="small" style="margin-top:6px">Jawaban benar: <b>${label(q.kunci)}</b></div>`;
-      return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${esc(q.subtes)}" data-topik="${esc(q.topik || "")}">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</b><span class="small">${ket}</span></div>
-        ${q.gambar ? `<img src="${esc(q.gambar)}" alt="" style="margin-bottom:10px;border-radius:8px">` : ""}
-        <div class="rsoal" style="white-space:pre-wrap;margin-bottom:8px">${esc(App.teksSoal(q.soal))}</div>${opsi}${kunciTxt}
-        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan:</b>\n${esc(q.pembahasan)}</div>` : ""}</div>`;
+      const ringkas = `<div class="jw-ring"><span>Jawabanmu: <b>${q.jawab ? label(q.jawab) : "tidak dijawab"}</b></span><span>${q.bobot ? "Poin tertinggi" : "Jawaban benar"}: <b>${kunciK.map(label).join(", ") || "-"}</b></span></div>`;
+      return `<article class="card rev ${tampil}" data-cls="${cls}" data-sub="${esc(q.subtes)}" data-topik="${esc(q.topik || "")}" aria-labelledby="rv${i}">
+        <div class="rev-head"><h3 id="rv${i}">No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</h3><span class="rev-st st-${tampil}"><span aria-hidden="true">${ikon}</span> ${ket}</span></div>
+        ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${i + 1}" class="rev-img">` : ""}
+        <div class="rsoal">${esc(App.teksSoal(q.soal))}</div>${ringkas}${opsi}
+        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${esc(q.pembahasan)}</div>` : ""}</article>`;
     }).join("");
-    html += `<div class="row" style="margin-bottom:12px">
-      <select id="fSub" style="width:auto" aria-label="Filter kategori"><option value="">Semua kategori</option>${subtes.map((k) => `<option>${esc(k)}</option>`).join("")}</select>
+    const chip = (v, l, n) => `<button type="button" data-cls="${v}" aria-pressed="${v === ""}">${l} <span class="seg-n">${n}</span></button>`;
+    html += `<div class="rev-alat">
+      <div class="seg rev-seg" role="group" aria-label="Saring status jawaban">${chip("", "Semua", h.soal.length)}${chip("salah", "Belum tepat", hitung.salah + hitung.kosong)}${chip("kosong", "Kosong", hitung.kosong)}${chip("benar", "Benar", hitung.benar)}</div>
+      <div class="row"><select id="fSub" style="width:auto" aria-label="Filter kategori"><option value="">Semua kategori</option>${subtes.map((k) => `<option>${esc(k)}</option>`).join("")}</select>
       ${h.soal.some((q) => q.topik) ? `<select id="fTopik" style="width:auto" aria-label="Filter sub-materi"><option value="">Semua sub-materi</option>${[...new Set(h.soal.filter((q) => q.topik).map((q) => q.subtes + "|" + q.topik))].map((k) => `<option value="${esc(k)}">${esc(k.replace("|", " – "))}</option>`).join("")}</select>` : ""}
-      <select id="fCls" style="width:auto" aria-label="Filter status"><option value="">Semua soal</option><option value="salah">Salah / poin kurang</option><option value="kosong">Tidak dijawab</option><option value="benar">Benar</option></select>
-      <span class="small muted" id="fInfo"></span></div><div id="revs" class="tanpa-salin">${kartu}</div>`;
+      <span class="small muted" id="fInfo" aria-live="polite"></span></div></div><div id="revs" class="tanpa-salin">${kartu}</div>`;
   }
   box.innerHTML = html;
   // tab TWK / TIU / TKP pada analisis sub-materi (di HP)
@@ -143,23 +203,34 @@
     document.querySelectorAll(".tp-tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
     document.querySelectorAll(".tp-kol").forEach((k) => k.classList.toggle("on", k.dataset.kol === b.dataset.tab));
   }));
+  const $ = (id) => document.getElementById(id);
+  let fCls = "";
   const f = () => {
-    const sub = document.getElementById("fSub").value, cls = document.getElementById("fCls").value;
-    const ft = document.getElementById("fTopik"), tpk = ft ? ft.value : "";
+    const sub = $("fSub").value, ft = $("fTopik"), tpk = ft ? ft.value : "";
     let n = 0;
-    document.querySelectorAll("#revs .rev").forEach((el) => { const hide = (sub && el.dataset.sub !== sub) || (cls && el.dataset.cls !== cls) || (tpk && el.dataset.sub + "|" + el.dataset.topik !== tpk); el.classList.toggle("hidden", hide); if (!hide) n++; });
-    document.getElementById("fInfo").textContent = n + " soal ditampilkan";
+    document.querySelectorAll("#revs .rev").forEach((el) => {
+      // "Belum tepat" = salah + tidak dijawab
+      const cocokCls = !fCls || (fCls === "salah" ? el.dataset.cls !== "benar" : el.dataset.cls === fCls);
+      const hide = (sub && el.dataset.sub !== sub) || !cocokCls || (tpk && el.dataset.sub + "|" + el.dataset.topik !== tpk);
+      el.classList.toggle("hidden", hide); if (!hide) n++;
+    });
+    $("fInfo").textContent = n + " soal ditampilkan";
+    document.querySelectorAll(".rev-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cls === fCls)));
   };
-  if (document.getElementById("fSub")) {
-    document.getElementById("fSub").onchange = f; document.getElementById("fCls").onchange = f;
-    const ft = document.getElementById("fTopik"); if (ft) ft.onchange = f;
+  const saring = ({ cls = "", sub = "", topik = "" }) => {
+    fCls = cls; $("fSub").value = sub; if ($("fTopik")) $("fTopik").value = topik;
+    f(); $("pemb").scrollIntoView({ behavior: "smooth" });
+  };
+  if ($("fSub")) {
+    $("fSub").onchange = f;
+    const ft = $("fTopik"); if (ft) ft.onchange = f;
+    document.querySelectorAll(".rev-seg button").forEach((b) => (b.onclick = () => { fCls = b.dataset.cls; f(); }));
     // klik baris analisis: tampilkan soal sub-materi itu
-    document.querySelectorAll(".tp-baris").forEach((b) => (b.onclick = () => {
-      if (!ft) return;
-      ft.value = b.dataset.sub + "|" + b.dataset.topik; document.getElementById("fSub").value = ""; document.getElementById("fCls").value = "";
-      f(); document.getElementById("pemb").scrollIntoView({ behavior: "smooth" });
-    }));
-    if (App.param("lihat") === "salah") { document.getElementById("fCls").value = "salah"; document.getElementById("pemb").scrollIntoView(); }
+    document.querySelectorAll(".tp-baris").forEach((b) => (b.onclick = () => { if (ft) saring({ topik: b.dataset.sub + "|" + b.dataset.topik }); }));
+    document.querySelectorAll("[data-langkah-topik]").forEach((b) => (b.onclick = () => saring({ cls: "salah", topik: b.dataset.langkahTopik })));
+    document.querySelectorAll("[data-langkah-sub]").forEach((b) => (b.onclick = () => saring({ cls: "salah", sub: b.dataset.langkahSub })));
+    document.querySelectorAll("[data-langkah-salah]").forEach((b) => (b.onclick = () => saring({ cls: "salah" })));
+    if (App.param("lihat") === "salah") { fCls = "salah"; f(); $("pemb").scrollIntoView(); }
     f();
   }
 })();

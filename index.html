@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -109,7 +109,7 @@
   App.footer(document.getElementById("foot"));
   document.getElementById("lnkIG").href = App.K.INSTAGRAM;
   document.getElementById("lnkGrup").href = App.K.LINK_GRUP;
-  if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Buka dashboard"; b.href = "dashboard.html"; }
+  if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; }
 
   const BATAS = 4;
   let semua = [], filter = "", semuaTampil = false;
@@ -175,6 +175,13 @@
   semua = pub || [];
   (dt || []).forEach((t) => (milik[t.id] = t));
   render();
+  // CTA utama: lanjutkan ujian yang berjalan / lanjutkan latihan / coba Try Out gratis yang sedang dibuka
+  const btnMulai = document.getElementById("btnMulai"), now = Date.now();
+  const jalan = (dt || []).find((t) => t.attempt_id && !t.attempt_selesai);
+  const gratisBuka = semua.find((t) => t.mode_akses === "gratis" && !t.perlu_voucher && (t.pakai_jadwal === false || (new Date(t.mulai) <= now && new Date(t.selesai) > now)));
+  if (jalan) { btnMulai.textContent = "Lanjutkan Try Out"; btnMulai.href = "ujian.html?a=" + jalan.attempt_id; }
+  else if (s) { btnMulai.textContent = "Lanjutkan latihan"; btnMulai.href = gratisBuka && !(milik[gratisBuka.id] || {}).attempt_id ? tujuanPaket(gratisBuka).slice(1) : "dashboard.html"; }
+  else if (gratisBuka) btnMulai.href = lewatLogin(gratisBuka);
 })();
 </script>
 <script>document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=App.ico(e.dataset.ic));</script>
