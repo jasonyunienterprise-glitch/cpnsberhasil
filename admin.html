@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -40,7 +40,7 @@
           <div class="grid grid-2">
             <div class="grid grid-2" style="gap:12px">
               <div><label>Program *</label><select id="toProgram"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
-              <div><label>Tipe *</label><select id="toTipe"><option value="FULL">Try Out</option><option value="MINI">Mini Try Out (5–15 soal)</option></select></div>
+              <div><label>Tipe *</label><select id="toTipe"><option value="FULL">Try Out</option><option value="MINI">Mini Try Out (20–30 soal)</option></select></div>
             </div>
             <div><label>Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1"></div>
           </div>
@@ -79,13 +79,13 @@
           <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Simpan</button><button class="btn btn-ghost" type="button" id="toReset">Kosongkan form</button></div>
         </form>
       </div>
-      <div class="card"><h2>Daftar paket</h2><div id="toList" class="tbl-wrap"></div></div>
+      <div class="card"><h2>Daftar paket</h2><div id="toSaring"></div><div id="toList" class="tbl-wrap"></div></div>
     </section>
 
     <!-- ============ SOAL ============ -->
     <section id="tSoal" class="hidden">
       <div class="card">
-        <label style="margin-top:0">Pilih paket</label><select class="pilihTo" id="soalTo"></select>
+        <h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="soalTo" aria-label="Paket"></select>
         <p class="small muted" id="soalInfo"></p>
       </div>
       <div class="card">
@@ -102,7 +102,7 @@
           <button class="btn btn-ghost btn-sm" id="btnTemplateSkb">Template SKB Hukum</button>
           <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file (Excel / CSV)<input type="file" id="fileCsv" accept=".xlsx,.csv,.tsv,.txt" class="hidden"></label>
         </div>
-        <textarea id="soalTeks" placeholder="Tempel data soal dari Google Sheets di sini…"></textarea>
+        <textarea id="soalTeks" aria-label="Data soal" placeholder="Tempel data soal dari Google Sheets di sini…"></textarea>
         <div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="btnCek">Periksa</button><button class="btn btn-primary" id="btnImport" disabled>Import soal</button></div>
         <div id="cekHasil" style="margin-top:12px"></div>
       </div>
@@ -138,7 +138,7 @@
 
     <!-- ============ VOUCHER ============ -->
     <section id="tVoucher" class="hidden">
-      <div class="card"><label style="margin-top:0">Pilih paket</label><select class="pilihTo" id="vTo"></select></div>
+      <div class="card"><h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="vTo" aria-label="Paket"></select></div>
       <div class="card">
         <h2>Buat voucher</h2>
         <form id="fV">
@@ -160,11 +160,11 @@
 
     <!-- ============ PESERTA ============ -->
     <section id="tPeserta" class="hidden">
-      <div class="card"><label style="margin-top:0">Pilih paket</label><select class="pilihTo" id="pTo"></select></div>
+      <div class="card"><h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="pTo" aria-label="Paket"></select></div>
       <div class="kpi" id="pStat" style="margin-bottom:16px"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Peserta <span class="muted small" id="pJudul"></span></h2>
-          <div class="row"><input id="pCari" placeholder="Cari nama/email…" style="width:200px"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh Excel</button></div></div>
+          <div class="row"><input id="pCari" type="search" placeholder="Cari nama/email…" aria-label="Cari peserta" class="cari-kecil"><button class="btn btn-ghost btn-sm" id="btnPmuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="btnPcsv">Unduh Excel</button></div></div>
         <p class="small muted">Tombol <b>Reset</b> mengarsipkan hasil (tidak dihapus, tidak masuk ranking) lalu peserta bisa mengerjakan sekali lagi. <b>+ Waktu</b> untuk gangguan teknis. Kolom <b>Pindah tab</b> bisa diklik untuk melihat rinciannya. Semua tercatat di Log Audit.</p>
         <div id="pList" class="tbl-wrap" style="margin-top:8px"></div>
       </div>
@@ -185,10 +185,10 @@
         <p class="small muted">Semua akun terdaftar beserta data profilnya, untuk info TO terbaru via WhatsApp. Nomor WA sudah dalam format 628…. Excel dan salinan nomor mengikuti filter di bawah.</p>
         <div class="kpi" id="dbStat" style="margin:10px 0"></div>
         <div class="row" style="gap:10px;align-items:center">
-          <select id="dbMinat" style="width:auto"><option value="">Semua program</option><option value="SKD">Minat SKD</option><option value="SKB">Minat SKB Hukum</option></select>
+          <select id="dbMinat" style="width:auto" aria-label="Saring program"><option value="">Semua program</option><option value="SKD">Minat SKD</option><option value="SKB">Minat SKB Hukum</option></select>
           <label class="check" style="margin:0"><input type="checkbox" id="dbSetuju" checked> Hanya yang setuju info WA</label>
           <label class="check" style="margin:0"><input type="checkbox" id="dbLengkap"> Hanya profil lengkap</label>
-          <input id="dbCari" placeholder="Cari nama/email/instansi…" style="width:220px">
+          <input id="dbCari" type="search" placeholder="Cari nama/email/instansi…" aria-label="Cari database peserta" class="cari-kecil">
         </div>
         <div id="dbList" class="tbl-wrap" style="margin-top:10px"></div>
       </div>
@@ -198,7 +198,7 @@
     <section id="tMateri" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kategori materi</h2>
-          <select id="mProg" style="width:auto"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
+          <select id="mProg" style="width:auto" aria-label="Program materi"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
         <p class="small muted">Kategori mengelompokkan materi (mis. TWK, TIU, TKP, atau Hukum Perdata). Akses materi dibuka per kategori: lewat pembelian paket atau diberikan admin di menu Pengguna.</p>
         <div id="katList" class="tbl-wrap"></div>
         <form id="fKat" class="grid grid-3" style="align-items:end;margin-top:12px">
@@ -241,7 +241,7 @@
     <!-- ============ PENGGUNA ============ -->
     <section id="tUser" class="hidden">
       <div class="card">
-        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pengguna</h2><input id="uCari" placeholder="Cari nama/email…" style="width:220px"></div>
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pengguna</h2><input id="uCari" type="search" placeholder="Cari nama/email…" aria-label="Cari pengguna" class="cari-kecil"></div>
         <p class="small muted">Menampilkan 200 pengguna terbaru. Perubahan status admin tercatat di Log Audit.</p>
         <div id="uList" class="tbl-wrap"></div>
       </div>
@@ -294,6 +294,10 @@
     a.download = nama; a.click();
   }
 
+  // label tanpa atribut for: hubungkan ke kolom isian di sebelahnya (pembaca layar)
+  document.querySelectorAll("#panel label:not([for]):not(.check):not(.btn)").forEach((l) => {
+    const c = l.nextElementSibling; if (c && /^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName) && c.id) l.htmlFor = c.id;
+  });
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     ["tTo", "tSoal", "tMateri", "tVoucher", "tHarga", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
@@ -311,21 +315,124 @@
     });
     return ok ? (Object.keys(o).length ? o : null) : undefined;
   }
+  // ---------- Kategori paket: SKD · Mini TO SKD · SKB · Mini TO SKB ----------
+  const KAT = [["SKD", "SKD"], ["MINI_SKD", "Mini TO SKD"], ["SKB", "SKB"], ["MINI_SKB", "Mini TO SKB"]];
+  const katTo = (t) => {
+    const prog = t.program || (t.jenis === "SKB" ? "SKB" : "SKD"), tipe = t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
+    return (tipe === "MINI" ? "MINI_" : "") + (prog === "SKB" ? "SKB" : "SKD");
+  };
+  const namaKat = (t) => (KAT.find((k) => k[0] === katTo(t)) || ["", ""])[1];
+  const aksesTeks = (t) => (t.mode_akses === "berbayar" ? "Berbayar" : t.mode_akses === "voucher" || (!t.mode_akses && t.perlu_voucher) ? "Voucher" : "Gratis");
+  const tglP = (d) => new Date(d).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" });
+  const jadwalTeks = (t) => (t.pakai_jadwal === false ? "Kapan saja" : tglP(t.mulai) + " – " + tglP(t.selesai));
+  function statusTo(t) {
+    if (!t.aktif) return ['<span class="badge b-bad">Disembunyikan</span>', 4];
+    if (t.pakai_jadwal === false) return ['<span class="badge b-ok">Dibuka</span>', 1];
+    const now = Date.now();
+    if (now < new Date(t.mulai)) return ['<span class="badge b-info">Terjadwal</span>', 2];
+    if (now > new Date(t.selesai)) return ['<span class="badge b-warn">Ditutup</span>', 3];
+    return ['<span class="badge b-ok">Dibuka</span>', 1];
+  }
+  let jumlahSoal = {}, tanpaPemb = {};
+  async function hitungSoal() {
+    const hasil = await Promise.all(tryouts.map(async (t) => {
+      const [a, b] = await Promise.all([
+        sb.from("questions").select("id", { count: "exact", head: true }).eq("tryout_id", t.id),
+        sb.from("questions").select("id", { count: "exact", head: true }).eq("tryout_id", t.id).or("pembahasan.is.null,pembahasan.eq."),
+      ]);
+      return [t.id, a.count, b.count];
+    }));
+    hasil.forEach(([id, n, k]) => { if (n != null) jumlahSoal[id] = n; if (k != null) tanpaPemb[id] = k; });
+    pemilih.forEach((p) => p.render());
+    tampilToList();
+  }
+  const ingat = { get: () => { try { return localStorage.getItem("cb_admin_paket") || ""; } catch (e) { return ""; } }, set: (v) => { try { localStorage.setItem("cb_admin_paket", v); } catch (e) {} } };
+  const ingatKat = { get: () => { try { return localStorage.getItem("cb_admin_kat") || "SKD"; } catch (e) { return "SKD"; } }, set: (v) => { try { localStorage.setItem("cb_admin_kat", v); } catch (e) {} } };
+
+  // Pemilih paket: dipakai di tab Soal, Voucher, dan Peserta & Hasil. Nilai tetap disimpan di <select> tersembunyi.
+  const pemilih = [];
+  function buatPemilih(sel) {
+    const box = document.createElement("div"); box.className = "pp"; sel.insertAdjacentElement("beforebegin", box);
+    const st = { kat: ingatKat.get(), cari: "", urut: "baru", arsip: false };
+    const uid = sel.id;
+    box.innerHTML = `<div class="pp-tabs" role="tablist" aria-label="Kategori paket">${KAT.map(([k, n]) => `<button type="button" role="tab" data-kat="${k}">${n}<small></small></button>`).join("")}</div>
+      <div class="pp-cari"><input type="search" placeholder="Cari judul paket" aria-label="Cari judul paket"><select aria-label="Urutkan"><option value="baru">Terbaru dulu</option><option value="judul">Judul A–Z</option><option value="lengkap">Perlu dilengkapi</option></select></div>
+      <div class="pp-list" role="radiogroup" aria-label="Daftar paket"></div>
+      <button type="button" class="pp-arsip btn btn-ghost btn-sm hidden"></button>
+      <div class="pp-aktif" aria-live="polite"></div>`;
+    const list = box.querySelector(".pp-list");
+    const pilih = (id, kabar) => {
+      sel.value = id; ingat.set(id);
+      const t = tryouts.find((x) => x.id === id); if (t) { st.kat = katTo(t); ingatKat.set(st.kat); }
+      render();
+      if (kabar) sel.dispatchEvent(new Event("change"));
+    };
+    function render() {
+      const cur = sel.value;
+      box.querySelectorAll(".pp-tabs button").forEach((b) => {
+        const n = tryouts.filter((t) => katTo(t) === b.dataset.kat && t.aktif).length;
+        b.querySelector("small").textContent = n + " paket";
+        b.classList.toggle("on", b.dataset.kat === st.kat); b.setAttribute("aria-selected", String(b.dataset.kat === st.kat));
+      });
+      let l = tryouts.filter((t) => katTo(t) === st.kat);
+      const nArsip = l.filter((t) => !t.aktif).length;
+      if (!st.arsip) l = l.filter((t) => t.aktif || t.id === cur);
+      if (st.cari) l = l.filter((t) => t.judul.toLowerCase().includes(st.cari));
+      if (st.urut === "judul") l = l.slice().sort((a, b) => a.judul.localeCompare(b.judul, "id"));
+      if (st.urut === "lengkap") l = l.slice().sort((a, b) => ((jumlahSoal[a.id] || 0) === 0 ? -1e9 : -(tanpaPemb[a.id] || 0)) - ((jumlahSoal[b.id] || 0) === 0 ? -1e9 : -(tanpaPemb[b.id] || 0)));
+      list.innerHTML = l.length ? l.map((t) => {
+        const n = jumlahSoal[t.id], k = tanpaPemb[t.id];
+        const peringatan = n === 0 ? "Belum ada soal" : k ? k + " tanpa pembahasan" : "";
+        return `<label class="pp-item${t.id === cur ? " on" : ""}"><input type="radio" name="pp-${uid}" value="${t.id}"${t.id === cur ? " checked" : ""}>
+          <span class="pp-isi"><b>${esc(t.judul)}</b><span class="pp-meta">${aksesTeks(t)} · ${jadwalTeks(t)}${n != null ? " · " + n + " soal" : ""}</span></span>
+          <span class="pp-st">${statusTo(t)[0]}${peringatan ? `<span class="pp-warn">${peringatan}</span>` : ""}</span></label>`;
+      }).join("") : `<p class="small muted" style="margin:12px">${st.cari ? "Tidak ada paket yang cocok." : "Belum ada paket di kategori ini."}</p>`;
+      list.querySelectorAll("input").forEach((r) => (r.onchange = () => pilih(r.value, true)));
+      const ba = box.querySelector(".pp-arsip");
+      ba.classList.toggle("hidden", !nArsip); ba.textContent = st.arsip ? "Sembunyikan paket yang disembunyikan" : `Tampilkan paket yang disembunyikan (${nArsip})`;
+      const t = tryouts.find((x) => x.id === cur);
+      box.querySelector(".pp-aktif").innerHTML = t ? `<span>Sedang dipilih</span><b>[${esc(namaKat(t))}] ${esc(t.judul)}${jumlahSoal[t.id] != null ? " · " + jumlahSoal[t.id] + " soal" : ""}</b>` : `<span>Belum ada paket dipilih</span>`;
+    }
+    box.querySelectorAll(".pp-tabs button").forEach((b) => (b.onclick = () => { st.kat = b.dataset.kat; ingatKat.set(st.kat); render(); }));
+    box.querySelector(".pp-cari input").oninput = (e) => { st.cari = e.target.value.trim().toLowerCase(); render(); };
+    box.querySelector(".pp-cari select").onchange = (e) => { st.urut = e.target.value; render(); };
+    box.querySelector(".pp-arsip").onclick = () => { st.arsip = !st.arsip; render(); };
+    const obj = { sel, render, pilih, st };
+    pemilih.push(obj); return obj;
+  }
+  document.querySelectorAll(".pilihTo").forEach(buatPemilih);
+
+  // Daftar paket di tab Paket Try Out: dikelompokkan dengan kategori yang sama
+  const stTo = { kat: ingatKat.get(), arsip: false };
+  function tampilToList() {
+    const semuaKat = tryouts.filter((t) => katTo(t) === stTo.kat), nArsip = semuaKat.filter((t) => !t.aktif).length;
+    const data = stTo.arsip ? semuaKat : semuaKat.filter((t) => t.aktif);
+    $("toSaring").innerHTML = `<div class="pp-tabs" role="tablist" aria-label="Kategori paket">${KAT.map(([k, n]) => `<button type="button" role="tab" data-kat="${k}" class="${k === stTo.kat ? "on" : ""}" aria-selected="${k === stTo.kat}">${n}<small>${tryouts.filter((t) => katTo(t) === k && t.aktif).length} paket</small></button>`).join("")}</div>
+      ${nArsip ? `<button type="button" class="btn btn-ghost btn-sm" id="toArsip" style="margin:10px 0 0">${stTo.arsip ? "Sembunyikan paket yang disembunyikan" : `Tampilkan paket yang disembunyikan (${nArsip})`}</button>` : ""}`;
+    $("toSaring").querySelectorAll("[data-kat]").forEach((b) => (b.onclick = () => { stTo.kat = b.dataset.kat; tampilToList(); }));
+    if ($("toArsip")) $("toArsip").onclick = () => { stTo.arsip = !stTo.arsip; tampilToList(); };
+    $("toList").innerHTML = data.length ? `<table><thead><tr><th>Paket</th><th>Periode</th><th>Akses</th><th class="num">Soal</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
+      <td><b>${esc(t.judul)}</b> ${statusTo(t)[0]}</td>
+      <td class="small">${t.pakai_jadwal === false ? "Tanpa jadwal" : App.fmtTgl(t.mulai) + "<br>s.d. " + App.fmtTgl(t.selesai)}<br>Ranking: ${t.mode_ranking === "langsung" ? "langsung" : t.mode_ranking === "tanggal" ? (t.pengumuman ? App.fmtTgl(t.pengumuman) : "belum diatur") : "setelah ditutup"}</td>
+      <td>${t.mode_akses === "berbayar" ? '<span class="badge b-info">Berbayar</span>' : t.mode_akses === "voucher" ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
+      <td class="num">${jumlahSoal[t.id] != null ? jumlahSoal[t.id] : "…"}</td>
+      <td><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket di kategori ini.</div>';
+    $("toList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => isiFormTo(tryouts.find((t) => t.id === b.dataset.edit))));
+  }
   async function muatTo() {
     const { data, error } = await sb.from("tryouts").select("*").order("created_at", { ascending: false });
     if (error) return App.toast(App.pesanError(error));
     tryouts = data;
-    $("toList").innerHTML = data.length ? `<table><thead><tr><th>Paket</th><th>Periode</th><th>Akses</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
-      <td>${App.badgeJenis(t.jenis)} <b>${esc(t.judul)}</b>${t.aktif ? "" : ' <span class="badge b-bad">disembunyikan</span>'}</td>
-      <td class="small">${t.pakai_jadwal === false ? "Tanpa jadwal" : App.fmtTgl(t.mulai) + "<br>s.d. " + App.fmtTgl(t.selesai)}<br>Ranking: ${t.mode_ranking === "langsung" ? "langsung" : t.mode_ranking === "tanggal" ? (t.pengumuman ? App.fmtTgl(t.pengumuman) : "belum diatur") : "setelah ditutup"}</td>
-      <td>${t.mode_akses === "berbayar" ? '<span class="badge b-info">Berbayar</span>' : t.mode_akses === "voucher" ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
-      <td><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket.</div>';
-    $("toList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => isiFormTo(tryouts.find((t) => t.id === b.dataset.edit))));
+    const terakhir = ingat.get();
     document.querySelectorAll(".pilihTo").forEach((sel) => {
-      const v = sel.value;
-      sel.innerHTML = data.map((t) => `<option value="${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("") || "<option value=''>— buat paket dulu —</option>";
+      const v = sel.value || terakhir;
+      sel.innerHTML = data.map((t) => `<option value="${t.id}">[${esc(namaKat(t))}] ${esc(t.judul)}</option>`).join("") || "<option value=''>— buat paket dulu —</option>";
       if (v && data.some((t) => t.id === v)) sel.value = v;
+      else { const a = data.find((t) => t.aktif && katTo(t) === ingatKat.get()) || data.find((t) => t.aktif) || data[0]; if (a) sel.value = a.id; }
     });
+    pemilih.forEach((p) => { const t = tryouts.find((x) => x.id === p.sel.value); if (t) p.st.kat = katTo(t); p.render(); });
+    tampilToList();
+    hitungSoal();
   }
   function isiFormTo(t) {
     $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket Try Out";
@@ -410,7 +517,7 @@
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
-      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 5–15 soal." : "");
+      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 20–30 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
 
@@ -546,7 +653,7 @@
         return;
       }
     }
-    const err = [], warn = [], hasil = [];
+    const err = [], warn = [], hasil = []; let catatanGbr = 0;
     rows.forEach((r, i) => {
       const no = i + 1, c = r.map((x) => (x || "").trim());
       const [sub0, topik, soal, A, B, C, D, E, kunci0, pemb, gbr] = peta.map((k) => (k < 0 ? "" : c[k] || ""));
@@ -574,6 +681,10 @@
         item.kunci = kunci;
       }
       if (!pemb) warn.push(`Baris ${no}: belum ada pembahasan`);
+      if (App.adaCatatanGambar(soal)) {
+        warn.push(`Baris ${no}: teks soal berisi catatan "(Lihat gambar: …)". Catatan ini disembunyikan dari peserta${gbr ? "" : ", tapi kolom gambar masih kosong: isi nama file gambarnya di kolom gambar"}.`);
+        catatanGbr++;
+      }
       if (c.some((x) => x.includes("\uFFFD"))) return err.push(`Baris ${no}: ada karakter yang tidak terbaca (�). Simpan ulang file dari Excel dengan pilihan "CSV UTF-8 (Comma delimited)".`);
       hasil.push(item);
     });
@@ -615,6 +726,7 @@
       const berGambar = hasil.filter((q) => /^https?:\/\//i.test(q.gambar)).length;
       if (berGambar) html += `<p class="small muted" style="margin:8px 0 0">Gambar terpasang di <b>${berGambar}</b> soal. ${esc(infoGambar)}</p>`;
     }
+    if (catatanGbr) html += `<div class="alert alert-warn" style="margin-top:8px">${catatanGbr} soal berisi tulisan "(Lihat gambar: nama file)" di teks soal. Tulisan ini tidak tampil ke peserta. Agar gambarnya muncul, tulis nama file di kolom <b>gambar</b>.</div>`;
     if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
     if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
@@ -639,10 +751,10 @@
   $("btnImport").onclick = async () => {
     const id = $("soalTo").value;
     if (!id || !siapImport) return;
-    const judul = tryouts.find((t) => t.id === id).judul;
-    if (!confirm(`Ganti semua soal di "${judul}" dengan ${siapImport.length} soal ini?`)) return;
+    const t = tryouts.find((x) => x.id === id), lama = daftarSoal.length;
+    if (!confirm(`Paket: [${namaKat(t)}] ${t.judul}\nSoal sekarang: ${lama} soal.\n\nGanti ${lama ? "semua " + lama + " soal lama" : "isi paket"} dengan ${siapImport.length} soal baru ini?`)) return;
     $("btnImport").disabled = true;
-    try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); infoSoal(); }
+    try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); jumlahSoal[id] = n; infoSoal(); hitungSoal(); }
     catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; }
   };
   const H = ["kategori", "topik", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"];
@@ -992,7 +1104,7 @@
   async function bukaAkses(id, nama) {
     aksUser = id; $("aksBox").classList.remove("hidden"); $("aksJudul").textContent = "Akses · " + nama;
     const { data: semuaKat } = await sb.from("categories").select("id,program,nama").order("program").order("urutan");
-    $("aksTo").innerHTML = `<optgroup label="Full Akses (semua Try Out, Mini Try Out, dan materi program)"><option value="p:SKD">Full Akses SKD CPNS</option><option value="p:SKB">Full Akses SKB Hukum</option></optgroup><optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(t.jenis)}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
+    $("aksTo").innerHTML = `<optgroup label="Full Akses (semua Try Out, Mini Try Out, dan materi program)"><option value="p:SKD">Full Akses SKD CPNS</option><option value="p:SKB">Full Akses SKB Hukum</option></optgroup><optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(namaKat(t))}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
       ((semuaKat || []).length ? `<optgroup label="Materi (per kategori)">${semuaKat.map((c) => `<option value="c:${c.id}">[${c.program === "SKB" ? "SKB Hukum" : "SKD"}] Materi ${esc(c.nama)}</option>`).join("")}</optgroup>` : "");
     $("aksList").innerHTML = '<div class="loading">Memuat…</div>';
     try {

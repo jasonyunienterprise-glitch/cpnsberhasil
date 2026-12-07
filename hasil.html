@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -76,18 +76,29 @@
       const tkp = t.subtes === "TKP" || (t.benar === 0 && t.poin > 0);
       return tkp ? Math.round(100 * t.poin / (t.maks || 1)) : Math.round(100 * t.benar / (t.jumlah || 1));
     };
-    const grup = App.urutSubtes([...new Set(tp.map((t) => t.subtes))]).map((s) => {
-      const isi = tp.filter((t) => t.subtes === s).sort((a, b) => persen(a) - persen(b));
-      return `<div class="tp-grup"><h4>${esc(s)}</h4>${isi.map((t) => {
-        const p = persen(t), lemah = p < 60;
-        const ket = t.subtes === "TKP" ? `${t.poin}/${t.maks} poin` : `${t.benar}/${t.jumlah} benar`;
-        return `<button type="button" class="tp-baris${lemah ? " lemah" : ""}" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}" title="Lihat soal topik ini">
-          <span class="tp-nama">${esc(t.topik)}${lemah ? ' <span class="badge b-warn">Perlu latihan</span>' : ""}</span>
-          <span class="tp-bar" aria-hidden="true"><i style="width:${p}%"></i></span><span class="tp-ket">${ket}</span></button>`;
-      }).join("")}</div>`;
+    // Tingkat: perlu latihan (<50%), cukup (50–79%), kuat (≥80%)
+    const tingkat = (p) => (p < 50 ? "w" : p < 80 ? "m" : "k");
+    const semuaT = tp.map((t) => ({ ...t, p: persen(t) }));
+    const hit = (k) => semuaT.filter((t) => tingkat(t.p) === k).length;
+    const subs = App.urutSubtes([...new Set(tp.map((t) => t.subtes))]);
+    const baris = (t) => {
+      const ket = t.subtes === "TKP" ? `${t.poin}/${t.maks} poin` : `${t.benar}/${t.jumlah} benar`;
+      return `<button type="button" class="tp-baris tp-${tingkat(t.p)}" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}" title="${esc(ket)}. ${h.pembahasan_dibuka ? "Klik untuk melihat soalnya" : ""}">
+        <span class="tp-nama">${esc(t.topik)}</span><span class="tp-bar" aria-hidden="true"><i style="width:${t.p}%"></i></span><span class="tp-p">${t.p}%</span><span class="sr-only">, ${esc(ket)}</span></button>`;
+    };
+    const kolom = subs.map((s, i) => {
+      const isi = semuaT.filter((t) => t.subtes === s).sort((a, b) => a.p - b.p);
+      return `<div class="tp-kol${i === 0 ? " on" : ""}" data-kol="${esc(s)}" role="tabpanel" aria-label="${esc(s)}"><h4>${esc(s)}<span>${isi.length} topik</span></h4>${isi.map(baris).join("")}</div>`;
     }).join("");
-    return `<div class="card tp-card"><h3 style="margin-bottom:2px">Analisis per sub-materi</h3>
-      <p class="small muted" style="margin:0 0 12px">Diurutkan dari yang paling perlu dilatih. ${h.pembahasan_dibuka ? "Klik sub-materi untuk melihat soal dan pembahasannya." : ""}</p>${grup}</div>`;
+    const fokus = semuaT.filter((t) => t.p < 80).sort((a, b) => a.p - b.p).slice(0, 3);
+    return `<div class="card tp-card"><h3 style="margin-bottom:2px">Penguasaan sub-materi</h3>
+      <p class="small muted" style="margin:0">Persentase benar per sub-materi${h.pembahasan_dibuka ? ". Klik sub-materi untuk melihat soal dan pembahasannya." : "."}</p>
+      <div class="tp-ring"><span class="tp-chip tp-w">${hit("w")} perlu latihan</span><span class="tp-chip tp-m">${hit("m")} cukup</span><span class="tp-chip tp-k">${hit("k")} kuat</span></div>
+      ${fokus.length ? `<div class="tp-fokus"><p class="tp-fokus-j">Fokus latihan berikutnya</p>${fokus.map((t) => `<button type="button" class="tp-baris tp-fokus-b" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}"><span class="tp-nama">${esc(t.topik)} <small>${esc(t.subtes)}</small></span><span class="tp-p">${t.p}%</span></button>`).join("")}</div>`
+        : `<div class="tp-fokus tp-fokus-ok"><p class="tp-fokus-j">Semua sub-materi sudah kuat (≥80%). Pertahankan!</p></div>`}
+      ${subs.length > 1 ? `<div class="tp-tabs" role="tablist" aria-label="Pilih kategori">${subs.map((s, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-tab="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : ""}
+      <div class="tp-kols" style="--n:${subs.length}">${kolom}</div>
+      <p class="tp-legend small muted"><i class="tp-w"></i>&lt;50% perlu latihan <i class="tp-m"></i>50–79% cukup <i class="tp-k"></i>≥80% kuat</p></div>`;
   }
 
   const HURUF = ["A", "B", "C", "D", "E"];
@@ -117,7 +128,7 @@
       return `<div class="card rev ${cls}" data-cls="${cls}" data-sub="${esc(q.subtes)}" data-topik="${esc(q.topik || "")}">
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</b><span class="small">${ket}</span></div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="" style="margin-bottom:10px;border-radius:8px">` : ""}
-        <div class="rsoal" style="white-space:pre-wrap;margin-bottom:8px">${esc(q.soal)}</div>${opsi}${kunciTxt}
+        <div class="rsoal" style="white-space:pre-wrap;margin-bottom:8px">${esc(App.teksSoal(q.soal))}</div>${opsi}${kunciTxt}
         ${q.pembahasan ? `<div class="pemb"><b>Pembahasan:</b>\n${esc(q.pembahasan)}</div>` : ""}</div>`;
     }).join("");
     html += `<div class="row" style="margin-bottom:12px">
@@ -127,6 +138,11 @@
       <span class="small muted" id="fInfo"></span></div><div id="revs" class="tanpa-salin">${kartu}</div>`;
   }
   box.innerHTML = html;
+  // tab TWK / TIU / TKP pada analisis sub-materi (di HP)
+  document.querySelectorAll(".tp-tabs [data-tab]").forEach((b) => (b.onclick = () => {
+    document.querySelectorAll(".tp-tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    document.querySelectorAll(".tp-kol").forEach((k) => k.classList.toggle("on", k.dataset.kol === b.dataset.tab));
+  }));
   const f = () => {
     const sub = document.getElementById("fSub").value, cls = document.getElementById("fCls").value;
     const ft = document.getElementById("fTopik"), tpk = ft ? ft.value : "";

@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -23,7 +23,7 @@
         <h1 id="sapa">Halo, Pejuang CPNS!</h1>
         <p id="heroTeks"></p>
       </div>
-      <div class="mini-stat" id="miniStat" aria-label="Ringkasan"></div>
+      <div class="ms-wrap"><div class="mini-stat" id="miniStat" aria-label="Ringkasan Try Out lengkap"></div><p class="ms-mini hidden" id="miniMini"></p></div>
     </section>
     <div class="sec-head" data-view="tryout riwayat" style="margin-top:18px"><h1 id="judulView" style="margin:0"></h1></div>
 
@@ -69,9 +69,8 @@
     <div data-view="tryout">
       <div class="voucher-bar"><b>Punya kode voucher?</b>
         <form class="fVoucher"><input class="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber btn-sm" type="submit">Pakai</button></form></div>
-      <div class="sec-head" style="margin-top:6px"><span class="small muted" id="infoJumlah"></span>
-        <div class="seg" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua</button><button data-j="FULL">Try Out</button><button data-j="MINI">Mini Try Out</button></div></div>
-      <div class="grid grid-2" id="daftar" aria-live="polite"><div class="loading">Memuat…</div></div>
+      <div class="seg seg-penuh" id="seg" role="group" aria-label="Filter tipe"><button class="on" data-j="">Semua <span class="seg-n" data-n=""></span></button><button data-j="FULL">Try Out <span class="seg-n" data-n="FULL"></span></button><button data-j="MINI">Mini Try Out <span class="seg-n" data-n="MINI"></span></button></div>
+      <div id="daftar" aria-live="polite"><div class="loading">Memuat…</div></div>
     </div>
 
     <!-- ===== RIWAYAT ===== -->
@@ -189,6 +188,8 @@
   }));
 
   const skorMini = (t) => {
+    // Mini Try Out: cukup angka kecil, tidak sebesar kotak nilai Try Out lengkap
+    if (tipeTO(t) === "MINI") { const pc = pctMini(t); return `<p class="skor-kecil">Nilai <b>${t.total}</b>${pc != null ? ` · ${pc}% dari nilai maksimal` : ""}</p>`; }
     const r = t.skor_rinci || {};
     const keys = App.urutSubtes(Object.keys(r));
     // satu kategori saja (mis. Mini Try Out TIU): cukup tampilkan total, tidak dobel
@@ -297,10 +298,46 @@
     box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
     box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = vouc));
   }
+  // Urutan tampil: bisa dikerjakan → segera dibuka → terkunci → selesai → ditutup
+  function urutan(t) {
+    const now = Date.now(), jadwal = t.pakai_jadwal !== false;
+    const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
+    if (t.attempt_id && !t.attempt_selesai) return 0;
+    if (t.attempt_selesai) return 4;
+    if (now < mulai) return 2;
+    if (now > tutup || t.status_akses === "kedaluwarsa" || t.status_akses === "dicabut") return 5;
+    return t.punya_akses ? 1 : 3;
+  }
+  const urutkan = (l) => l.map((t, i) => [t, i]).sort((a, b) => urutan(a[0]) - urutan(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  // Nilai Mini Try Out sebagai persen dari nilai maksimal (jumlah soal × nilai benar)
+  let nilaiBenar = {};
+  const pctMini = (t) => { const maks = (Number(t.jumlah_soal) || 0) * (nilaiBenar[t.id] || 5); return maks ? Math.max(0, Math.min(100, Math.round(100 * (Number(t.total) || 0) / maks))) : null; };
+  // Baris ringkas Mini Try Out, dengan strip warna sesuai status
+  function barisMini(t) {
+    const u = urutan(t);
+    const strip = ["run", "todo", "soon", "lock", "done", "closed"][u];
+    let ket, aksi = "";
+    if (u === 0) { ket = "Sedang dikerjakan"; aksi = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${t.attempt_id}">Lanjutkan</a>`; }
+    else if (u === 1) { ket = "Belum dikerjakan"; aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Kerjakan</button>`; }
+    else if (u === 2) { ket = "Dibuka " + tglPendek(t.mulai); }
+    else if (u === 3) { ket = "Terkunci · khusus Full Akses"; aksi = `<a class="btn btn-ghost btn-sm" href="paket.html?program=${prog}">Lihat paket</a>`; }
+    else if (u === 4) { const pc = pctMini(t); ket = "Selesai"; aksi = `<span class="mr-skor" title="Nilai ${t.total} dari maksimal">${pc == null ? t.total : pc + "%"}</span><a class="btn btn-ghost btn-sm" href="hasil.html?a=${t.attempt_id}">Pembahasan</a>`; }
+    else ket = t.status_akses === "kedaluwarsa" ? "Akses berakhir" : t.status_akses === "dicabut" ? "Akses dicabut" : "Sudah ditutup";
+    return `<article class="mini-row mr-${strip}">
+      <div class="mr-isi"><h3>${App.esc(t.judul)}</h3>
+        <div class="mr-meta"><span>${t.jumlah_soal} soal</span><span>${t.durasi_menit} menit</span><span class="mr-ket">${ket}</span>${t.mode_akses === "gratis" ? '<span class="mr-gratis">Gratis</span>' : ""}</div></div>
+      <div class="mr-aksi">${aksi}</div></article>`;
+  }
   function render() {
-    const list = semua.filter((t) => !filter || tipeTO(t) === filter);
-    $("infoJumlah").textContent = list.length + " try out";
-    $("daftar").innerHTML = list.length ? list.map(kartu).join("") : '<div class="card empty" style="grid-column:1/-1"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + (filter === "MINI" ? "Mini Try Out" : filter === "FULL" ? "Try Out" : "try out") + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
+    const full = urutkan(semua.filter((t) => tipeTO(t) !== "MINI")), mini = urutkan(semua.filter((t) => tipeTO(t) === "MINI"));
+    const n = { "": semua.length, FULL: full.length, MINI: mini.length };
+    document.querySelectorAll("#seg .seg-n").forEach((el) => (el.textContent = n[el.dataset.n]));
+    const kosong = (jenis) => '<div class="card empty" style="grid-column:1/-1;margin:0"><div class="ico">' + App.ico("file") + '</div><b>Belum ada ' + jenis + " " + App.esc(PG.nama) + '</b>Pantau info terbaru di grup komunitas.</div>';
+    const blokFull = full.length ? `<div class="grid grid-2">${full.map(kartu).join("")}</div>` : kosong("Try Out");
+    const blokMini = mini.length ? `<div class="mini-list">${mini.map(barisMini).join("")}</div>` : kosong("Mini Try Out");
+    $("daftar").innerHTML = filter === "FULL" ? blokFull : filter === "MINI" ? blokMini
+      : `<section class="to-grup" aria-labelledby="gFull"><div class="to-grup-head"><h2 id="gFull">Try Out lengkap</h2><span class="small muted">Simulasi penuh seperti SKD asli${PG.kode === "SKD" ? " · 110 soal · 100 menit" : ""}</span></div>${blokFull}</section>
+         <section class="to-grup" aria-labelledby="gMini"><div class="to-grup-head"><h2 id="gMini">Mini Try Out</h2><span class="small muted">Latihan singkat 20–30 soal per topik</span></div>${blokMini}</section>`;
     pasangAksi($("daftar"));
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => {
@@ -311,6 +348,11 @@
     try { hargaTo = (await App.harga()).PER_TO || null; } catch (e) {}
     try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
     catch (err) { $(VIEW === "tryout" ? "daftar" : "siap").innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(err))}</div>`; return; }
+    const idMini = semua.filter((t) => tipeTO(t) === "MINI" && t.attempt_selesai).map((t) => t.id);
+    if (idMini.length) try {
+      const { data } = await App.sb.from("tryouts").select("id,nilai_benar").in("id", idMini);
+      (data || []).forEach((x) => { if (Number(x.nilai_benar) > 0) nilaiBenar[x.id] = Number(x.nilai_benar); });
+    } catch (e) {}
     render();
     const jalan = semuaProgram.filter((t) => t.attempt_id && !t.attempt_selesai);
     $("lanjut").innerHTML = jalan.map((t) => `<div class="cont">
@@ -321,14 +363,24 @@
     const terbuka = (t) => t.pakai_jadwal === false || (new Date(t.mulai) <= now && new Date(t.selesai) > now);
     const siap = semua.filter((t) => !t.attempt_id && t.punya_akses && terbuka(t));
     const perluAkses = semua.filter((t) => !t.attempt_id && !t.punya_akses && t.status_akses === "terkunci" && t.mode_akses !== "gratis" && terbuka(t));
-    const skor = selesai.map((t) => Number(t.total) || 0);
+    // Statistik utama hanya dari Try Out lengkap. Mini Try Out jumlah soal dan nilai maksimalnya berbeda,
+    // jadi dihitung terpisah dalam persen supaya rata-rata tidak turun dan tetap sebanding dengan SKD asli.
+    const selFull = selesai.filter((t) => tipeTO(t) !== "MINI"), selMini = selesai.filter((t) => tipeTO(t) === "MINI");
+    const skor = selFull.map((t) => Number(t.total) || 0);
     const rata = skor.length ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length) : "–";
     const maks = skor.length ? Math.max(...skor) : "–";
-    $("miniStat").innerHTML = (DS ? [[selesai.length, "Try Out selesai"], [rata, "Rata-rata nilai"], [maks, "Nilai tertinggi"]] : [[selesai.length, "TO selesai"], [rata, "Rata-rata"], [maks, "Tertinggi"]]).map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+    const lolos = selFull.filter((t) => t.lulus === true).length, adaPg = selFull.some((t) => t.lulus != null);
+    const pcts = selMini.map(pctMini).filter((x) => x != null);
+    const rataMini = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+    $("miniStat").innerHTML = (DS ? [[selFull.length, "Try Out selesai"], [rata, "Rata-rata nilai"], [maks, "Nilai tertinggi"]] : [[selFull.length, "TO selesai"], [rata, "Rata-rata"], [maks, "Tertinggi"]]).map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+    $("miniMini").classList.toggle("hidden", !selMini.length);
+    $("miniMini").textContent = selMini.length ? `Mini Try Out: ${selMini.length} selesai${rataMini != null ? " · rata-rata " + rataMini + "%" : ""}` : "";
     if (DS) $("heroTeks").textContent = siap.length ? `${siap.length} Try Out siap kamu kerjakan. Kerjakan satu hari ini untuk menjaga ritme belajar.`
       : selesai.length ? "Semua Try Out yang tersedia sudah kamu kerjakan. Pelajari pembahasannya sambil menunggu batch berikutnya." : "Mulai dari Try Out gratis untuk mengukur kemampuan awal SKD-mu.";
     const sc = (cls, ic, v, l) => `<div class="stat-card ${cls}"><div class="si">${I(ic)}</div><div><b>${v}</b><span>${l}</span></div></div>`;
-    $("stats").innerHTML = sc("", "check", selesai.length, "Try out selesai") + sc("y", "chart", rata, "Rata-rata skor") + sc("", "star", maks, "Skor tertinggi") + sc("y", "play", siap.length, "Siap dikerjakan");
+    $("stats").innerHTML = sc("", "check", selFull.length, "Try Out selesai") + sc("y", "chart", rata, "Rata-rata nilai Try Out") + sc("", "star", maks, "Nilai tertinggi") +
+      (adaPg ? sc("y", "flag", lolos + "/" + selFull.length, "Lolos passing grade") : sc("y", "play", siap.length, "Siap dikerjakan")) +
+      (selMini.length ? `<p class="stats-mini">${I("list")}<span><b>Mini Try Out:</b> ${selMini.length} selesai${rataMini != null ? ` · rata-rata ${rataMini}% dari nilai maksimal` : ""}. Tidak dihitung dalam rata-rata Try Out karena jumlah soal dan nilai maksimalnya berbeda.</span></p>` : "");
 
     // Dashboard: yang bisa dikerjakan sekarang, lalu yang perlu voucher/pembelian
     const tampil = siap.slice(0, 4).concat(siap.length < 2 ? perluAkses.slice(0, 2 - siap.length) : []);
@@ -338,7 +390,7 @@
 
     if (DS) {
       if (selesai.length) {
-        const t = selesai[0], r = t.skor_rinci || {}, keys = App.urutSubtes(Object.keys(r));
+        const t = selFull[0] || selesai[0], r = t.skor_rinci || {}, keys = App.urutSubtes(Object.keys(r));
         const lulus = t.lulus === true ? `<span class="status st-done">${I("check")}Lolos passing grade</span>` : t.lulus === false ? `<span class="status st-closed">${I("info")}Belum lolos passing grade</span>` : "";
         $("cardTerakhir").innerHTML = `<div class="ds-kartu-head"><h3>Hasil terakhir</h3>${lulus}</div>
           <p class="ds-sub">${App.esc(t.judul)}${t.attempt_selesai ? " · " + tglPendek(t.attempt_selesai) : ""}</p>
@@ -351,7 +403,7 @@
       }
     }
     if (selesai.length && !DS) {
-      const t = selesai[0];
+      const t = selFull[0] || selesai[0];
       $("cardTerakhir").innerHTML = `<h3>Hasil terakhir</h3><div class="small muted" style="margin-bottom:8px">${App.esc(t.judul)}</div>
         <div class="row" style="align-items:baseline;gap:8px"><b style="font-size:30px;color:var(--aksen,var(--navy));font-variant-numeric:tabular-nums">${t.total}</b><span class="small muted">poin</span>
         ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai min.</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi</span>' : ""}</div>
@@ -360,7 +412,7 @@
     if (selesai.length) {
       $("riwayat").innerHTML = `<table><thead><tr><th>Try Out</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
         <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
-        <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b></td>
+        <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b>${tipeTO(t) === "MINI" && pctMini(t) != null ? `<div class="small muted">${pctMini(t)}%</div>` : ""}</td>
         <td style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
     }
   }

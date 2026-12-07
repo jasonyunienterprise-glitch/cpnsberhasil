@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -110,7 +110,8 @@
       ${blokHarga(pk, true)}
       <div class="pk-ket">${h2 ? `Lebih hemat ${rp(h2)} dibanding beli SKD dan SKB terpisah` : `Setara ${rp(Math.round(pk.harga / BLN))} per bulan`}</div>
       <div class="pk-fas-judul">Fasilitas</div>
-      <ul aria-label="Fasilitas ${esc(pk.nama)}">${isiPaket(pk).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul>
+      <ul aria-label="Fasilitas ${esc(pk.nama)}">${isiPaket(pk).slice(0, 3).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul>
+      ${isiPaket(pk).length > 3 ? `<details class="pk-lagi"><summary>Lihat semua fasilitas (${isiPaket(pk).length - 3} lagi)</summary><ul>${isiPaket(pk).slice(3).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul></details>` : ""}
       <button class="btn ${kombo ? "btn-amber" : rekom ? "btn-primary" : "btn-ghost"}" data-beli="${pk.kode}">Beli ${esc(pk.nama)}</button>
     </article>`;
   }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;

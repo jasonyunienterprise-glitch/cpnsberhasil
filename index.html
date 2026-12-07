@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -57,7 +57,7 @@
         </div>
         <div class="card prog mini">
           <div><div class="tag">Latihan singkat</div><h2 style="margin:4px 0 0">Mini Try Out</h2>
-            <p>5–15 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
+            <p>20–30 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
           <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat Mini Try Out</a>
         </div>
       </div>
@@ -65,7 +65,7 @@
 
     <section class="section" id="tryout">
       <div class="section-title"><h2>Try Out aktif</h2>
-        <div class="seg" id="seg"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Try Out</button></div></div>
+        <div class="seg seg-beranda" id="seg" role="group" aria-label="Filter program"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Try Out</button></div></div>
       <div class="grid grid-2" id="listTo"><div class="loading">Memuat…</div></div>
       <div class="lihat-semua hidden" id="boxSemua"><button type="button" class="btn btn-ghost" id="btnSemua"></button></div>
     </section>

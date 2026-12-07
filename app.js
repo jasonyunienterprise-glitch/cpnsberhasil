@@ -131,6 +131,10 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   function param(n) { return new URLSearchParams(location.search).get(n); }
+  // Teks soal untuk peserta: catatan untuk admin seperti "(Lihat gambar: TIU_Analogi_TO01_1.png)" tidak ditampilkan.
+  const RE_CATATAN_GAMBAR = /[ \t]*\(\s*lihat\s+gambar\s*:[^)\n]*\)[ \t]*|[ \t]*\blihat\s+gambar\s*:\s*\S+\.(?:png|jpe?g|webp|gif|svg)\b[ \t]*/gi;
+  const teksSoal = (s) => String(s == null ? "" : s).replace(RE_CATATAN_GAMBAR, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const adaCatatanGambar = (s) => { RE_CATATAN_GAMBAR.lastIndex = 0; const r = RE_CATATAN_GAMBAR.test(String(s || "")); RE_CATATAN_GAMBAR.lastIndex = 0; return r; };
 
   // urutan subtes untuk tampilan: TWK, TIU, TKP dulu, sisanya sesuai abjad
   function urutSubtes(keys) {
@@ -390,20 +394,18 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   }
 
   function footer(el) {
-    // Di halaman aplikasi (setelah masuk, selain beranda) cukup footer ringkas.
+    // Footer lengkap di semua halaman. Setelah masuk, tautan mengarah ke halaman aplikasi.
     const hlm = location.pathname.split("/").pop() || "index.html";
     const diApp = hlm !== "index.html" && (document.body.classList.contains("has-sidebar") || document.body.classList.contains("has-bottomnav"));
-    if (diApp) {
-      el.classList.add("site-foot-ringkas");
-      el.innerHTML = `<div class="wrap"><p class="small">Platform latihan mandiri, bukan lembaga resmi dan tidak berafiliasi dengan BKN. Soal disusun dari kisi-kisi dan laporan peserta (FR), bukan bocoran.</p>
-        <p class="small"><a href="privasi.html">Kebijakan Privasi</a> <span aria-hidden="true">|</span> <a href="syarat.html">Syarat &amp; Ketentuan</a></p></div>`;
-      return;
-    }
+    el.classList.remove("site-foot-ringkas");
+    const tautan = diApp
+      ? `<a href="dashboard.html">Dashboard</a><br><a href="dashboard.html?v=tryout">Try Out</a><br><a href="materi.html">Materi</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
+      : `<a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a>`;
     el.innerHTML = `<div class="wrap">
       <div class="foot-grid">
         <div><div class="brand" style="color:#fff"><img class="brand-logo" src="logo-sm.png" alt="${esc(K.NAMA_SITUS)}" width="75" height="40"></div>
           <p class="small" style="margin-top:10px">Platform latihan mandiri untuk persiapan CPNS. Bukan lembaga resmi dan tidak berafiliasi dengan BKN atau instansi pemerintah mana pun.</p></div>
-        <div class="small"><b style="color:#fff">Tautan</b><br><a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a></div>
+        <div class="small"><b style="color:#fff">Tautan</b><br>${tautan}</div>
         <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br>${waLink() ? `<a href="${esc(waLink())}" target="_blank" rel="noopener">WhatsApp admin</a><br>` : ""}<a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a></div>
       </div>
       <p class="small" style="margin-top:20px;opacity:.7">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>
@@ -537,6 +539,6 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     return _harga;
   }
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
-  window.App = { tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer,
+  window.App = { tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();
