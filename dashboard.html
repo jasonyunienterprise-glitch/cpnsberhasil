@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -76,6 +76,8 @@
     <!-- ===== RIWAYAT ===== -->
     <div data-view="riwayat">
       <div class="stats" id="stats" aria-label="Ringkasan" style="margin-top:4px"></div>
+      <section class="card tren" id="tren" aria-labelledby="trenJudul" hidden></section>
+      <div class="latih-alat"><a class="btn btn-ghost btn-sm" href="latihan.html?mode=tersimpan">☆ Soal tersimpan</a></div>
       <div class="card"><div id="riwayat" class="tbl-wrap"><div class="empty"><b>Belum ada riwayat</b>Try out yang selesai akan tercatat di sini.</div></div></div>
     </div>
   </div>
@@ -381,11 +383,72 @@
         <div class="row" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Pembahasan</a>${t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.tryout_id || t.id}">Ranking</a>` : ""}</div>`;
     }
     if (selesai.length) {
+      grafikTren(selFull.slice().reverse());
       $("riwayat").innerHTML = `<table><thead><tr><th>Try Out</th><th>Tipe</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
         <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
         <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b>${tipeTO(t) === "MINI" && pctMini(t) != null ? `<div class="small muted">${pctMini(t)}%</div>` : ""}</td>
         <td style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
     }
+  }
+
+  // ---------- Grafik perkembangan skor Try Out lengkap (satu garis + garis nilai minimal) ----------
+  function grafikTren(list) {
+    const el = $("tren"); if (!el) return;
+    list = list.filter((t) => t.total != null);
+    if (!list.length) { el.hidden = true; return; }
+    el.hidden = false;
+    const kat = App.urutSubtes([...new Set(list.flatMap((t) => Object.keys(t.skor_rinci || {})))]);
+    const pilihan = [["", "Total"], ...(kat.length > 1 ? kat.map((k) => [k, k]) : [])];
+    let m = el.dataset.m || "";
+    const nilai = (t) => (m ? (t.skor_rinci || {})[m] : t.total);
+    const minimal = (t) => (m ? (t.pg_rinci || {})[m] : t.pg_total);
+    const tglP = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    const gambar = () => {
+      const data = list.map((t) => ({ t, v: nilai(t), pg: minimal(t) })).filter((d) => d.v != null);
+      const nama = m || "total";
+      let kepala = `<div class="tren-head"><div><h2 id="trenJudul">Perkembangan skor</h2>`;
+      if (data.length >= 2) {
+        const a = data[data.length - 1].v, b = data[data.length - 2].v, d0 = a - data[0].v;
+        kepala += `<p class="small muted">Skor ${nama} Try Out terakhir ${a}, ${a === b ? "sama dengan" : (a > b ? "naik " : "turun ") + Math.abs(a - b) + " poin dari"} sebelumnya${data.length > 2 ? ` · ${d0 >= 0 ? "+" : "−"}${Math.abs(d0)} sejak Try Out pertama` : ""}.</p>`;
+      } else kepala += `<p class="small muted">Grafik garis muncul setelah 2 Try Out lengkap selesai.</p>`;
+      kepala += `</div>${pilihan.length > 1 ? `<div class="seg tren-seg" role="group" aria-label="Pilih skor">${pilihan.map(([v, l]) => `<button type="button" data-m="${v}" aria-pressed="${v === m}">${l}</button>`).join("")}</div>` : ""}</div>`;
+      const W = Math.max(280, el.clientWidth - 2 * 22), H = 220, L = 40, Rr = 56, T = 14, B = 30;
+      const ys = data.flatMap((d) => [d.v, d.pg]).filter((v) => v != null);
+      let lo = Math.min(...ys), hi = Math.max(...ys);
+      const pad = Math.max(10, (hi - lo) * 0.15); lo = Math.max(0, Math.floor((lo - pad) / 10) * 10); hi = Math.ceil((hi + pad) / 10) * 10;
+      const x = (i) => data.length === 1 ? L + (W - L - Rr) / 2 : L + (i * (W - L - Rr)) / (data.length - 1);
+      const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+      const langkah = Math.max(1, Math.ceil((hi - lo) / 4 / 10) * 10);
+      let grid = "";
+      for (let v = lo; v <= hi; v += langkah) grid += `<line x1="${L}" x2="${W - Rr + 8}" y1="${y(v)}" y2="${y(v)}" class="tr-grid"/><text x="${L - 8}" y="${y(v) + 4}" class="tr-ax" text-anchor="end">${v}</text>`;
+      const tiap = Math.ceil(data.length / Math.max(1, Math.floor((W - L - Rr) / 64)));
+      const xl = data.map((d, i) => (i % tiap === 0 || i === data.length - 1) ? `<text x="${x(i)}" y="${H - 8}" class="tr-ax" text-anchor="middle">${tglP(d.t.attempt_selesai)}</text>` : "").join("");
+      // garis nilai minimal: bertingkat bila nilai minimal tiap Try Out berbeda
+      const adaPg = data.some((d) => d.pg != null), pgSama = adaPg && data.every((d) => d.pg === data[0].pg);
+      const pgGaris = !adaPg ? "" : pgSama
+        ? `<line x1="${L}" x2="${W - Rr + 8}" y1="${y(data[0].pg)}" y2="${y(data[0].pg)}" class="tr-pg"/><text x="${W - Rr + 10}" y="${y(data[0].pg) + 4}" class="tr-pg-l">min ${data[0].pg}</text>`
+        : `<polyline class="tr-pg" points="${data.filter((d) => d.pg != null).map((d) => `${x(data.indexOf(d))},${y(d.pg)}`).join(" ")}"/>`;
+      const garis = data.length > 1 ? `<polyline class="tr-line" points="${data.map((d, i) => `${x(i)},${y(d.v)}`).join(" ")}"/>` : "";
+      const akhir = data[data.length - 1];
+      const titik = data.map((d, i) => `<g class="tr-pt" tabindex="0" role="img" data-i="${i}" aria-label="${App.esc(d.t.judul)}, ${tglP(d.t.attempt_selesai)}: skor ${d.v}${d.pg != null ? ", minimal " + d.pg : ""}">
+          <circle cx="${x(i)}" cy="${y(d.v)}" r="14" class="tr-hit"/><circle cx="${x(i)}" cy="${y(d.v)}" r="4.5" class="tr-dot${d.pg != null && d.v < d.pg ? " bawah" : ""}"/></g>`).join("");
+      const label = `<text x="${x(data.length - 1) + 10}" y="${y(akhir.v) + (pgSama && Math.abs(y(akhir.v) - y(data[0].pg)) < 14 ? -8 : 4)}" class="tr-val">${akhir.v}</text>`;
+      el.innerHTML = kepala + `<div class="tren-plot"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-labelledby="trenJudul" role="group">${grid}${xl}${pgGaris}${garis}${titik}${label}</svg><div class="tr-tip" role="tooltip" hidden></div></div>
+        <div class="tren-legend small muted"><span><i class="lg-line"></i>Skor ${nama}</span>${adaPg ? `<span><i class="lg-pg"></i>Nilai minimal</span>` : ""}<span><i class="lg-bawah"></i>Di bawah nilai minimal</span></div>
+        <details class="tren-tabel"><summary class="small">Lihat sebagai tabel</summary><table><thead><tr><th>Try Out</th><th>Selesai</th><th class="num">Skor ${nama}</th><th class="num">Minimal</th></tr></thead><tbody>${data.map((d) => `<tr><td>${App.esc(d.t.judul)}</td><td class="small">${App.fmtTgl(d.t.attempt_selesai)}</td><td class="num"><b>${d.v}</b></td><td class="num">${d.pg ?? "-"}</td></tr>`).join("")}</tbody></table></details>`;
+      const tip = el.querySelector(".tr-tip"), plot = el.querySelector(".tren-plot");
+      const tunjuk = (g) => {
+        const d = data[+g.dataset.i], c = g.querySelector(".tr-dot");
+        tip.innerHTML = `<b>${App.esc(d.t.judul)}</b><span>${tglP(d.t.attempt_selesai)}</span><span>Skor ${nama}: <b>${d.v}</b></span>${d.pg != null ? `<span>Minimal ${d.pg} · ${d.v >= d.pg ? "memenuhi" : "kurang " + (d.pg - d.v)}</span>` : ""}`;
+        tip.hidden = false;
+        const px = (+c.getAttribute("cx") / W) * plot.clientWidth, py = (+c.getAttribute("cy") / H) * plot.clientHeight;
+        tip.style.left = Math.min(Math.max(px, 90), plot.clientWidth - 90) + "px"; tip.style.top = py + "px";
+      };
+      el.querySelectorAll(".tr-pt").forEach((g) => { g.onmouseenter = g.onfocus = () => tunjuk(g); g.onmouseleave = g.onblur = () => (tip.hidden = true); });
+      el.querySelectorAll(".tren-seg button").forEach((b) => (b.onclick = () => { m = el.dataset.m = b.dataset.m; gambar(); el.querySelector(`.tren-seg [data-m="${m}"]`).focus(); }));
+    };
+    gambar();
+    if (!el._resize) { let tm; el._resize = () => { clearTimeout(tm); tm = setTimeout(gambar, 150); }; addEventListener("resize", el._resize); }
   }
 
   async function muatBelajar() {

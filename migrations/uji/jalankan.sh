@@ -36,3 +36,6 @@ $P -d uji_cpns -f 10_uji_v3_8.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_9_kirim_jawaban_aman.sql
 $P -d uji_cpns -f ../v3_9_kirim_jawaban_aman.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 11_uji_v3_9.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_10_laporan_koreksi_soal.sql
+$P -d uji_cpns -f ../v3_10_laporan_koreksi_soal.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 12_uji_v3_10.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

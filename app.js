@@ -53,6 +53,18 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     WA_TIDAK_VALID: "Nomor WhatsApp tidak valid. Tulis nomor HP aktif yang diawali 08 atau +62, contoh: 0812 3456 7890.",
     TIDAK_VALID: "Data tidak valid.",
     TIDAK_BISA_DIRI_SENDIRI: "Tidak bisa mencabut status admin akun sendiri.",
+    TIDAK_BERHAK: "Soal ini hanya bisa dilaporkan oleh peserta Try Out-nya.",
+    CATATAN_WAJIB: "Tulis catatan singkat untuk laporan jenis Lainnya.",
+    CATATAN_TERLALU_PANJANG: "Catatan maksimal 500 karakter.",
+    TERLALU_BANYAK: "Batas 30 laporan per hari sudah tercapai. Coba lagi besok.",
+    BATAS_TERSIMPAN: "Batas 500 soal tersimpan sudah tercapai. Hapus beberapa soal dulu.",
+    KUNCI_TIDAK_VALID: "Kunci jawaban harus salah satu huruf pilihan yang ada.",
+    BOBOT_TIDAK_VALID: "Bobot TKP harus angka 1–5 untuk setiap pilihan.",
+    HURUF_OPSI_TETAP: "Huruf pilihan tidak bisa ditambah atau dihapus karena sudah ada peserta. Ubah teksnya saja.",
+    OPSI_KURANG: "Minimal 2 pilihan jawaban.",
+    SOAL_KOSONG: "Teks soal tidak boleh kosong.",
+    TIDAK_ADA_PERUBAHAN: "Tidak ada yang berubah dari versi sekarang.",
+    ALASAN_TERLALU_PANJANG: "Alasan maksimal 500 karakter.",
     "Invalid login credentials": "Email atau password salah.",
     "Email not confirmed": "Email belum dikonfirmasi. Cek kotak masuk email Anda.",
     "User already registered": "Email ini sudah terdaftar. Silakan masuk.",
@@ -539,6 +551,45 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     return _harga;
   }
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
-  window.App = { tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  // ---------- Laporkan soal (dipakai di ujian, hasil, latihan) ----------
+  const JENIS_LAPORAN = [["kunci", "Kunci jawaban keliru"], ["soal", "Teks soal atau pilihan keliru"],
+    ["gambar", "Gambar tidak muncul atau tidak jelas"], ["pembahasan", "Pembahasan kurang jelas"], ["lain", "Lainnya"]];
+  function laporSoal(idSoal, label) {
+    return new Promise((selesai) => {
+      const asal = document.activeElement, bg = document.createElement("div");
+      bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "lpJudul");
+      bg.innerHTML = `<form class="modal modal-lapor" novalidate>
+        <h2 id="lpJudul" style="margin:0 0 4px;font-size:20px">Laporkan soal${label ? " " + esc(label) : ""}</h2>
+        <p class="small muted" style="margin:0 0 14px">Admin memeriksa setiap laporan. Statusnya tampil di halaman hasil.</p>
+        <fieldset class="lp-jenis"><legend class="small" style="font-weight:700;margin-bottom:6px">Apa yang keliru?</legend>
+          ${JENIS_LAPORAN.map(([v, t], i) => `<label class="lp-opsi"><input type="radio" name="lpJenis" value="${v}"${i ? "" : " checked"}> ${t}</label>`).join("")}</fieldset>
+        <label for="lpCatatan" style="margin-top:12px">Catatan <span class="muted small" id="lpWajib">(opsional)</span></label>
+        <textarea id="lpCatatan" maxlength="500" rows="3" style="min-height:84px;font-family:var(--font);font-size:15px" placeholder="Contoh: menurut Pasal 5 ayat 2 jawabannya C"></textarea>
+        <div class="small muted" style="text-align:right"><span id="lpHitung">0</span>/500</div>
+        <div id="lpPesan" aria-live="polite"></div>
+        <div class="row modal-aksi"><button type="button" class="btn btn-ghost" data-batal>Batal</button><button type="submit" class="btn btn-primary">Kirim laporan</button></div>
+      </form>`;
+      document.body.appendChild(bg);
+      const form = bg.querySelector("form"), cat = bg.querySelector("#lpCatatan");
+      const tutup = (hasil) => { bg.remove(); document.removeEventListener("keydown", kunci); if (asal && asal.focus) asal.focus(); selesai(hasil); };
+      const kunci = (e) => { if (e.key === "Escape") tutup(false); };
+      document.addEventListener("keydown", kunci);
+      bg.addEventListener("click", (e) => { if (e.target === bg) tutup(false); });
+      bg.querySelector("[data-batal]").onclick = () => tutup(false);
+      cat.oninput = () => { bg.querySelector("#lpHitung").textContent = cat.value.length; bg.querySelector("#lpPesan").innerHTML = ""; };
+      bg.querySelectorAll("[name=lpJenis]").forEach((r) => (r.onchange = () => (bg.querySelector("#lpWajib").textContent = r.value === "lain" ? "(wajib)" : "(opsional)")));
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const jenis = form.querySelector("[name=lpJenis]:checked").value, btn = form.querySelector("[type=submit]");
+        if (jenis === "lain" && !cat.value.trim()) { bg.querySelector("#lpPesan").innerHTML = `<div class="alert alert-bad">${PESAN.CATATAN_WAJIB}</div>`; cat.focus(); return; }
+        btn.disabled = true;
+        try { await rpc("lapor_soal", { p_question: idSoal, p_jenis: jenis, p_catatan: cat.value.trim() || null }); toast("Laporan terkirim. Terima kasih."); tutup(true); }
+        catch (err) { bg.querySelector("#lpPesan").innerHTML = `<div class="alert alert-bad">${esc(pesanError(err))}</div>`; btn.disabled = false; }
+      };
+      bg.querySelector("[name=lpJenis]").focus();
+    });
+  }
+
+  window.App = { laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

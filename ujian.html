@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -52,6 +52,7 @@
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts" role="group" aria-label="Pilihan jawaban"></div>
       <div id="pvInfo"></div>
+      <p class="lapor-baris"><button type="button" class="link-lapor" id="btnLapor">Ada yang keliru? Laporkan soal ini</button></p>
       <div class="qfoot">
         <button type="button" class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
         <button type="button" class="btn btn-primary" id="btnNext">Berikutnya ›</button>
@@ -291,6 +292,8 @@
       return `<button type="button" class="opt${sel ? " sel" : ""}${kls}" data-k="${k}" aria-pressed="${sel}"><span class="l">${HURUF[i]}</span><span class="t">${esc(q.opsi[k])}</span>${tag}</button>`;
     }).join("");
     $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
+    $("btnLapor").classList.toggle("hidden", !!PRATINJAU || !q.id);
+    $("btnLapor").onclick = () => App.laporSoal(q.id, "nomor " + no);
     if (PRATINJAU && tampilKunci) {
       const posKunci = urut.indexOf(q.kunci);
       const kunci = q.bobot ? "Soal berbobot (TKP): nilai tiap pilihan tertera di atas."

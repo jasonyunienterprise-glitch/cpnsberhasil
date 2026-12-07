@@ -1276,3 +1276,90 @@ html.gelap .ds-bayar{color:#111}
 .ropt.kurang{background:var(--yellow-50);border-color:#F3DC9E}
 .rev-st.st-kurang{color:var(--warn)}
 html.gelap .ropt.kurang{background:rgba(242,183,5,.12);border-color:#6B5512}
+
+/* ===== Tahap 3: laporan soal, simpan, latihan, grafik ===== */
+.modal-lapor{max-width:480px;max-height:calc(100dvh - 32px);overflow:auto}
+.lp-jenis{border:0;padding:0;margin:0;display:grid;gap:6px}
+.lp-opsi{display:flex;align-items:center;gap:10px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:500;min-height:44px}
+.lp-opsi:has(input:checked){border-color:var(--navy);background:var(--bg)}
+.lp-opsi input{width:18px;height:18px;margin:0;accent-color:var(--navy)}
+.rev-aksi{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.rev-aksi .btn{min-height:40px}
+.btn-simpan[aria-pressed="true"]{background:var(--yellow-50);border-color:#F3DC9E;color:var(--warn)}
+.rev-lapor{font-size:13px;color:var(--muted);margin-top:8px}
+.rev-lapor b{color:var(--ink)}
+.koreksi-info{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:14px}
+.latih-alat{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+html.gelap .btn-simpan[aria-pressed="true"]{background:rgba(242,183,5,.12);border-color:#6B5512}
+.lapor-baris{margin:10px 0 0;text-align:right}
+.link-lapor{background:none;border:0;padding:8px 0;min-height:40px;font:600 13px var(--font);color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link-lapor:hover{color:var(--navy)}
+.tren{padding-bottom:14px}
+.tren-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.tren-head h2{margin:0;font-size:19px}
+.tren-head p{margin:2px 0 0}
+.tren-seg button{padding:6px 12px;min-height:36px;font-size:13px}
+.tren-seg button[aria-pressed="true"]{background:var(--card);color:var(--navy);box-shadow:0 1px 3px rgba(10,42,102,.15)}
+.tren-plot{position:relative;overflow:hidden}
+.tren-plot svg{display:block;max-width:100%;height:auto;overflow:visible}
+.tr-grid{stroke:var(--line);stroke-width:1}
+.tr-ax{font:500 11px var(--font);fill:var(--muted);font-variant-numeric:tabular-nums}
+.tr-pg{stroke:var(--yellow-700);stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.tr-pg-l{font:600 11px var(--font);fill:var(--muted)}
+.tr-line{stroke:var(--aksen,var(--navy));stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tr-dot{fill:var(--aksen,var(--navy));stroke:var(--card);stroke-width:2}
+.tr-dot.bawah{fill:var(--card);stroke:var(--aksen,var(--navy));stroke-width:2}
+.tr-hit{fill:transparent;cursor:pointer}
+.tr-pt:focus{outline:none}.tr-pt:focus .tr-dot{stroke-width:3;r:6}
+.tr-val{font:700 13px var(--font);fill:var(--ink);font-variant-numeric:tabular-nums}
+.tr-tip{position:absolute;transform:translate(-50%,calc(-100% - 14px));background:var(--ink);color:var(--card);padding:8px 10px;border-radius:8px;font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;min-width:150px;max-width:220px;pointer-events:none;z-index:2}
+.tr-tip[hidden]{display:none}
+.tren-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.tren-legend span{display:inline-flex;align-items:center;gap:6px}
+.tren-legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--aksen,var(--navy))}
+.tren-legend .lg-pg{border-top:2px dashed var(--yellow-700)}
+.tren-legend .lg-bawah{width:9px;height:9px;border:2px solid var(--aksen,var(--navy));border-radius:50%}
+.tren-tabel{margin-top:10px}.tren-tabel summary{cursor:pointer;min-height:32px}
+.tren-tabel table{margin-top:8px}
+.latih-wrap{max-width:780px}
+.latih-kepala h1{margin:6px 0 2px}
+.latih-kepala p{margin:0 0 14px}
+.latih-progres{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.latih-progres .bar{flex:1;margin:0}
+.latih-opt:disabled{cursor:default;opacity:1}
+.latih-opt.kunci{background:var(--ok-bg);border-color:#A8DCC0}
+.latih-opt.salah{background:var(--bad-bg);border-color:#F2C2BD}
+.latih-opt.kurang{background:var(--yellow-50);border-color:#F3DC9E}
+.latih-opt .badge{margin-left:6px;vertical-align:1px}
+.latih-umpan{font-weight:700;margin:12px 0 0;font-size:15px}
+.latih-umpan.st-benar{color:var(--ok)}.latih-umpan.st-salah{color:var(--bad)}.latih-umpan.st-kurang{color:var(--warn)}.latih-umpan.st-kosong{color:var(--muted)}
+.latih-foot{justify-content:flex-end;gap:8px}
+.latih-akhir h1,.latih-kosong h1{margin:0 0 8px;font-size:24px}
+.latih-skor{font-size:18px;margin:0 0 4px}
+.latih-akhir,.latih-kosong{margin-top:12px}
+html.gelap .latih-opt.kunci{border-color:#1F5A3C}
+html.gelap .latih-opt.salah{border-color:#6A2A2D}
+html.gelap .latih-opt.kurang{background:rgba(242,183,5,.12);border-color:#6B5512}
+/* admin: laporan soal, koreksi, riwayat */
+.lp-seg button[aria-pressed="true"],.rev-seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.lp-item{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;margin-bottom:10px;background:var(--card)}
+.lp-kepala{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.lp-kepala .badge{margin-left:2px}
+.lp-soal{margin:8px 0;color:var(--ink);white-space:pre-wrap}
+.lp-catatan{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.lp-catatan li{padding:8px 10px;border-radius:8px;background:var(--bg);font-size:14px}
+.lp-aksi{gap:8px;margin-top:6px}
+.lp-tolak{margin-top:10px}
+.modal-koreksi{max-width:640px;max-height:calc(100dvh - 32px);overflow:auto}
+.kr-opsi{display:grid;gap:6px;margin-top:12px}
+.kr-baris{display:flex;align-items:center;gap:8px}
+.kr-baris label{margin:0;width:20px;font-weight:700}
+.kr-baris input{flex:1}
+.kr-baris .kr-bobot{flex:none;width:48px;text-align:center}
+.ds-riwayat{margin-top:6px}
+.rw-baris{font-size:13px;padding:8px 10px;border-left:3px solid var(--line-2);margin:6px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.dampak{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.dampak h3{margin:0 0 6px;font-size:16px}
+html.gelap .tren-seg button[aria-pressed="true"]{color:var(--aksen)}
+html.gelap .latih-opt.kunci{background:var(--ok-bg)}
+html.gelap .latih-opt.salah{background:var(--bad-bg)}

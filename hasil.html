@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -188,10 +188,16 @@
         <div class="rev-head"><h3 id="rv${i}">No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</h3><span class="rev-st st-${tampil}"><span aria-hidden="true">${ikon}</span> ${ket}</span></div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${i + 1}" class="rev-img">` : ""}
         <div class="rsoal">${esc(App.teksSoal(q.soal))}</div>${ringkas}${opsi}
-        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${esc(q.pembahasan)}</div>` : ""}</article>`;
+        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${esc(q.pembahasan)}</div>` : ""}
+        ${q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${q.koreksi.alasan ? esc(q.koreksi.alasan) : ""}${q.koreksi.pengaruh_skor ? " Skor Try Out ini belum dihitung ulang." : ""}</p>` : ""}
+        ${q.id ? `<div class="rev-aksi"><button type="button" class="btn btn-ghost btn-sm btn-simpan" data-simpan="${q.id}" aria-pressed="${!!q.tersimpan}">${q.tersimpan ? "★ Tersimpan" : "☆ Simpan soal"}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-lapor="${q.id}" data-no="${i + 1}">Laporkan soal</button></div>
+          ${q.laporan ? `<p class="rev-lapor">Laporanmu: <b>${{ baru: "terkirim, menunggu admin", ditinjau: "sedang ditinjau admin", selesai: "selesai" }[q.laporan.status] || esc(q.laporan.status)}</b>${q.laporan.tanggapan ? " · Tanggapan admin: " + esc(q.laporan.tanggapan) : ""}</p>` : ""}` : ""}</article>`;
     }).join("");
     const chip = (v, l, n) => `<button type="button" data-cls="${v}" aria-pressed="${v === ""}">${l} <span class="seg-n">${n}</span></button>`;
-    html += `<div class="rev-alat">
+    const nUlang = hitung.salah + hitung.kosong, adaId = h.soal.some((q) => q.id);
+    html += `${adaId ? `<div class="latih-alat">${nUlang ? `<a class="btn btn-primary btn-sm" href="latihan.html?a=${encodeURIComponent(App.param("a"))}&mode=salah">Latihan ulang ${nUlang} soal yang belum tepat</a>` : ""}
+      <a class="btn btn-ghost btn-sm" href="latihan.html?mode=tersimpan">Soal tersimpan</a></div>` : ""}<div class="rev-alat">
       <div class="seg rev-seg" role="group" aria-label="Saring status jawaban">${chip("", "Semua", h.soal.length)}${chip("salah", "Belum tepat", hitung.salah + hitung.kosong)}${chip("kosong", "Kosong", hitung.kosong)}${chip("benar", "Benar", hitung.benar)}</div>
       <div class="row"><select id="fSub" style="width:auto" aria-label="Filter kategori"><option value="">Semua kategori</option>${subtes.map((k) => `<option>${esc(k)}</option>`).join("")}</select>
       ${h.soal.some((q) => q.topik) ? `<select id="fTopik" style="width:auto" aria-label="Filter sub-materi"><option value="">Semua sub-materi</option>${[...new Set(h.soal.filter((q) => q.topik).map((q) => q.subtes + "|" + q.topik))].map((k) => `<option value="${esc(k)}">${esc(k.replace("|", " – "))}</option>`).join("")}</select>` : ""}
@@ -230,6 +236,22 @@
     document.querySelectorAll("[data-langkah-topik]").forEach((b) => (b.onclick = () => saring({ cls: "salah", topik: b.dataset.langkahTopik })));
     document.querySelectorAll("[data-langkah-sub]").forEach((b) => (b.onclick = () => saring({ cls: "salah", sub: b.dataset.langkahSub })));
     document.querySelectorAll("[data-langkah-salah]").forEach((b) => (b.onclick = () => saring({ cls: "salah" })));
+    // simpan soal / laporkan soal
+    document.querySelectorAll("[data-simpan]").forEach((b) => (b.onclick = async () => {
+      const mau = b.getAttribute("aria-pressed") !== "true"; b.disabled = true;
+      try {
+        await App.rpc("simpan_soal", { p_attempt: App.param("a"), p_question: b.dataset.simpan, p_simpan: mau });
+        b.setAttribute("aria-pressed", String(mau)); b.textContent = mau ? "★ Tersimpan" : "☆ Simpan soal";
+        App.toast(mau ? "Soal disimpan. Buka lagi di Soal tersimpan." : "Soal dihapus dari Soal tersimpan.");
+      } catch (e) { App.toast(App.pesanError(e)); } finally { b.disabled = false; }
+    }));
+    document.querySelectorAll("[data-lapor]").forEach((b) => (b.onclick = async () => {
+      if (await App.laporSoal(b.dataset.lapor, "no. " + b.dataset.no)) {
+        const art = b.closest(".rev"); let p = art.querySelector(".rev-lapor");
+        if (!p) { p = document.createElement("p"); p.className = "rev-lapor"; b.parentNode.after(p); }
+        p.innerHTML = "Laporanmu: <b>terkirim, menunggu admin</b>";
+      }
+    }));
     if (App.param("lihat") === "salah") { fCls = "salah"; f(); $("pemb").scrollIntoView(); }
     f();
   }

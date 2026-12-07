@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latihan ulang — CPNS Berhasil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=27">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=27"></script>
+<script src="app.js?v=27"></script>
+</head>
+<body class="tanpa-wa">
+<header class="topbar" id="top"></header>
+<main><div class="wrap latih-wrap" id="isi"><div class="loading">Menyiapkan latihan…</div></div></main>
+<footer class="site-foot" id="foot"></footer>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id), esc = App.esc, HURUF = ["A", "B", "C", "D", "E"];
+  const s = await App.wajibLogin();
+  const p = await App.profil();
+  const box = $("isi"), mode = App.param("mode") === "tersimpan" ? "tersimpan" : "salah", idA = App.param("a");
+  App.footer($("foot"));
+
+  // ---- ambil soal ----
+  let semua = [], judul = "", kembali = "dashboard.html", prog = App.programAktif(p);
+  const statusSoal = (q, j) => {
+    if (q.bobot) { const top = Math.max(...Object.values(q.bobot)); return !j ? "kosong" : (q.bobot[j] || 0) >= top ? "benar" : "salah"; }
+    return !j ? "kosong" : j === q.kunci ? "benar" : "salah";
+  };
+  try {
+    if (mode === "salah") {
+      if (!idA) throw new Error("TIDAK_DITEMUKAN");
+      const h = await App.rpc("hasil", { p_attempt: idA });
+      prog = App.programDariKode(h.program || (h.jenis === "SKB" ? "SKB" : "SKD"));
+      judul = h.judul; kembali = "hasil.html?a=" + encodeURIComponent(idA);
+      if (!h.pembahasan_dibuka) { tampilKosong("Latihan ulang terbuka setelah pembahasan dibuka", `Pembahasan Try Out ini dibuka ${App.fmtTgl(h.selesai_tryout)}.`); return; }
+      semua = (h.soal || []).map((q, i) => ({ ...q, no: i + 1, attempt_id: idA, judul: h.judul })).filter((q) => statusSoal(q, q.jawab) !== "benar");
+    } else {
+      const d = await App.rpc("soal_tersimpan_saya");
+      semua = (d || []).map((q) => ({ ...q, no: q.nomor, tersimpan: true }));
+      judul = "Soal tersimpan";
+    }
+  } catch (e) {
+    App.topbar($("top"), { sesi: s, admin: p && p.is_admin });
+    box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div><a class="btn btn-ghost" href="dashboard.html">Kembali ke dashboard</a>`; return;
+  }
+  prog = App.pasangTema(prog);
+  App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: false });
+
+  function tampilKosong(j, t) {
+    App.topbar($("top"), { sesi: s, admin: p && p.is_admin });
+    box.innerHTML = `<a href="${kembali}" class="small">‹ Kembali</a><section class="card latih-kosong"><h1>${j}</h1><p>${t}</p>
+      <div class="row"><a class="btn btn-primary" href="dashboard.html?v=riwayat">Buka riwayat Try Out</a></div></section>`;
+  }
+  if (!semua.length) {
+    return mode === "salah"
+      ? tampilKosong("Semua soal sudah benar", "Tidak ada soal yang perlu diulang dari Try Out ini.")
+      : tampilKosong("Belum ada soal tersimpan", "Di halaman hasil Try Out, tekan ☆ Simpan soal pada soal yang ingin kamu latih lagi. Soalnya akan muncul di sini.");
+  }
+
+  // ---- sesi latihan ----
+  let daftar = [], cur = 0, pilihan = null, diperiksa = false, catatan = [];
+  const paket = [...new Set(semua.map((q) => q.judul))];
+  function mulai(list) { daftar = list; cur = 0; catatan = []; pilihan = null; diperiksa = false; render(); }
+
+  function render() {
+    if (cur >= daftar.length) return ringkasan();
+    const q = daftar[cur], st = diperiksa ? statusSoal(q, pilihan) : null;
+    const top = q.bobot ? Math.max(...Object.values(q.bobot)) : null;
+    const benarK = q.bobot ? HURUF.filter((k) => q.bobot[k] === top) : [q.kunci];
+    const adaKunci = !!(q.kunci || q.bobot);
+    const opsi = HURUF.filter((k) => q.opsi && q.opsi[k] != null).map((k) => {
+      let c = "";
+      if (diperiksa) { if (benarK.includes(k)) c = " kunci"; else if (k === pilihan) c = q.bobot ? " kurang" : " salah"; }
+      const tag = diperiksa ? (q.bobot ? ` <span class="muted small">poin ${q.bobot[k] || 0}</span>` : "")
+        + (k === pilihan ? ' <span class="badge b-info">pilihanmu</span>' : "")
+        + (benarK.includes(k) ? ` <span class="badge b-ok">${q.bobot ? "poin tertinggi" : "jawaban benar"}</span>` : "") : "";
+      return `<button type="button" class="opt latih-opt${!diperiksa && k === pilihan ? " sel" : ""}${c}" data-k="${k}" aria-pressed="${k === pilihan}"${diperiksa ? " disabled" : ""}><span class="l">${k}</span><span class="t">${esc(q.opsi[k])}${tag}</span></button>`;
+    }).join("");
+    const umpan = !diperiksa ? "" : !adaKunci ? `<p class="latih-umpan">Kunci soal ini belum dibuka.</p>`
+      : `<p class="latih-umpan st-${q.bobot && st === "salah" ? "kurang" : st}">${q.bobot ? (pilihan ? `◐ Poin ${q.bobot[pilihan] || 0} dari ${top}` : "– Tidak dijawab") + (st === "benar" ? " · poin tertinggi" : "")
+          : st === "benar" ? "✓ Benar" : `✗ Belum tepat. Jawaban benar: ${q.kunci}`}</p>`;
+    const pct = Math.round(100 * cur / daftar.length);
+    box.innerHTML = `<a href="${kembali}" class="small">‹ ${mode === "salah" ? "Kembali ke hasil" : "Kembali"}</a>
+      <div class="latih-kepala"><h1>${mode === "salah" ? "Latihan ulang" : "Soal tersimpan"}</h1>
+        <p class="small muted">${mode === "salah" ? esc(judul) + " · " : ""}Tidak memengaruhi skor dan ranking.</p></div>
+      ${mode === "tersimpan" && paket.length > 1 ? `<select id="fPaket" style="width:auto;margin-bottom:12px" aria-label="Pilih paket"><option value="">Semua paket (${semua.length} soal)</option>${paket.map((j) => `<option ${daftar.every((q) => q.judul === j) && daftar.length ? "selected" : ""}>${esc(j)}</option>`).join("")}</select>` : ""}
+      <div class="latih-progres"><span class="num">Soal ${cur + 1} dari ${daftar.length}</span><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
+      <section class="card latih-kartu tanpa-salin" aria-labelledby="lNo">
+        <div class="qhead"><div class="qhead-k"><h2 class="q-no" id="lNo" tabindex="-1">No. ${q.no}</h2> <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</div>
+          ${mode === "tersimpan" ? `<span class="small muted">${esc(q.judul)}</span>` : ""}</div>
+        ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${q.no}" class="rev-img">` : ""}
+        <div class="qtext">${esc(App.teksSoal(q.soal))}</div>
+        <div class="opts" role="group" aria-label="Pilihan jawaban">${opsi}</div>
+        <div aria-live="polite">${umpan}</div>
+        ${diperiksa && q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>\n${esc(q.pembahasan)}</div>` : ""}
+        ${diperiksa && q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${esc(q.koreksi.alasan || "")}</p>` : ""}
+        ${diperiksa ? `<div class="rev-aksi">${q.attempt_id ? `<button type="button" class="btn btn-ghost btn-sm btn-simpan" id="btnSimpan" aria-pressed="${!!q.tersimpan}">${q.tersimpan ? "★ Tersimpan" : "☆ Simpan soal"}</button>` : ""}
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLapor">Laporkan soal</button></div>` : ""}
+        <div class="qfoot latih-foot">${diperiksa
+          ? `<button type="button" class="btn btn-primary" id="btnLanjut">${cur + 1 < daftar.length ? "Soal berikutnya ›" : "Lihat ringkasan"}</button>`
+          : `<button type="button" class="btn btn-ghost" id="btnLewati">Lewati</button><button type="button" class="btn btn-primary" id="btnPeriksa"${pilihan ? "" : " disabled"}>Periksa jawaban</button>`}</div>
+      </section>`;
+    box.querySelectorAll(".latih-opt").forEach((b) => (b.onclick = () => { pilihan = pilihan === b.dataset.k ? null : b.dataset.k; render(); box.querySelector(`[data-k="${b.dataset.k}"]`).focus(); }));
+    if ($("btnPeriksa")) $("btnPeriksa").onclick = periksa;
+    if ($("btnLewati")) $("btnLewati").onclick = () => { catatan[cur] = "lewat"; lanjut(); };
+    if ($("btnLanjut")) { $("btnLanjut").onclick = lanjut; $("btnLanjut").focus(); }
+    if ($("fPaket")) $("fPaket").onchange = (e) => mulai(e.target.value ? semua.filter((q) => q.judul === e.target.value) : semua);
+    if ($("btnLapor")) $("btnLapor").onclick = () => App.laporSoal(q.id, "nomor " + q.no);
+    if ($("btnSimpan")) $("btnSimpan").onclick = async () => {
+      const b = $("btnSimpan"), mau = !q.tersimpan; b.disabled = true;
+      try { await App.rpc("simpan_soal", { p_attempt: q.attempt_id, p_question: q.id, p_simpan: mau }); q.tersimpan = mau;
+        b.setAttribute("aria-pressed", String(mau)); b.textContent = mau ? "★ Tersimpan" : "☆ Simpan soal"; App.toast(mau ? "Soal disimpan." : "Soal dihapus dari Soal tersimpan."); }
+      catch (e) { App.toast(App.pesanError(e)); } finally { b.disabled = false; }
+    };
+  }
+  function periksa() { if (!pilihan) return; diperiksa = true; catatan[cur] = statusSoal(daftar[cur], pilihan); render(); }
+  function lanjut() { cur++; pilihan = null; diperiksa = false; render(); const h = $("lNo") || box.querySelector("h1"); if (h) { h.focus({ preventScroll: true }); scrollTo({ top: 0 }); } }
+
+  function ringkasan() {
+    const benar = catatan.filter((c) => c === "benar").length, ulang = daftar.filter((_, i) => catatan[i] !== "benar");
+    box.innerHTML = `<a href="${kembali}" class="small">‹ ${mode === "salah" ? "Kembali ke hasil" : "Kembali"}</a>
+      <section class="card latih-akhir"><h1 tabindex="-1" id="akJudul">Latihan selesai</h1>
+        <p class="latih-skor"><b class="num">${benar}</b> dari <b class="num">${daftar.length}</b> soal tepat${daftar.some((q) => q.bobot) ? " (TKP dihitung tepat bila memilih poin tertinggi)" : ""}.</p>
+        <p class="muted">${ulang.length ? `${ulang.length} soal masih perlu diulang.` : "Semua soal sudah tepat. Lanjutkan dengan Try Out atau materi berikutnya."}</p>
+        <div class="row">${ulang.length ? `<button type="button" class="btn btn-primary" id="btnUlang">Ulangi ${ulang.length} soal yang belum tepat</button>` : ""}
+          <a class="btn btn-ghost" href="${kembali}">${mode === "salah" ? "Kembali ke hasil" : "Ke dashboard"}</a>
+          <a class="btn btn-ghost" href="materi.html?program=${prog}">Buka materi</a></div></section>`;
+    $("akJudul").focus();
+    if ($("btnUlang")) $("btnUlang").onclick = () => mulai(ulang);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input,textarea,select,.modal-bg") || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toUpperCase();
+    if (!diperiksa && HURUF.includes(k) && box.querySelector(`.latih-opt[data-k="${k}"]`)) { e.preventDefault(); pilihan = k; render(); }
+    // preventDefault: fokus pindah ke tombol baru saat render, jangan sampai Enter yang sama ikut "mengklik" tombol itu
+    else if (e.key === "Enter" && !e.target.closest("button,a")) { e.preventDefault(); if (!diperiksa && pilihan) periksa(); else if (diperiksa) lanjut(); }
+  });
+  mulai(semua);
+})();
+</script>
+</body>
+</html>
