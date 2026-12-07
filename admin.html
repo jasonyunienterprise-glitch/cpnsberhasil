@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="config.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -100,11 +100,29 @@
         <div class="row" style="margin-bottom:10px">
           <button class="btn btn-ghost btn-sm" id="btnTemplate">Template SKD</button>
           <button class="btn btn-ghost btn-sm" id="btnTemplateSkb">Template SKB Hukum</button>
-          <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file CSV<input type="file" id="fileCsv" accept=".csv,.tsv,.txt" class="hidden"></label>
+          <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file (Excel / CSV)<input type="file" id="fileCsv" accept=".xlsx,.csv,.tsv,.txt" class="hidden"></label>
         </div>
         <textarea id="soalTeks" placeholder="Tempel data soal dari Google Sheets di sini…"></textarea>
         <div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="btnCek">Periksa</button><button class="btn btn-primary" id="btnImport" disabled>Import soal</button></div>
         <div id="cekHasil" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="cardDaftar">
+        <div class="ds-atas">
+          <h2 style="margin:0">Daftar soal</h2>
+          <button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
+        </div>
+        <p class="small muted">Urutan asli seperti saat import, tidak diacak. Untuk mengubah soal: unduh Excel, edit di Excel, lalu pilih file itu di <b>Import soal</b> di atas.</p>
+        <div class="ds-saring">
+          <select id="dsFilter" aria-label="Saring soal">
+            <option value="">Semua soal</option>
+            <option value="pemb">Belum ada pembahasan</option>
+            <option value="gbr">Butuh gambar, belum ada</option>
+            <option value="topik">Belum ada topik</option>
+          </select>
+          <input id="dsCari" type="search" placeholder="Cari nomor atau teks soal" aria-label="Cari soal">
+        </div>
+        <div id="dsRingkas" class="small" style="margin:10px 0"></div>
+        <div id="dsList"></div>
       </div>
     </section>
 
@@ -381,16 +399,111 @@
   };
 
   // ================= SOAL =================
+  let daftarSoal = [];
   async function infoSoal() {
     const id = $("soalTo").value; if (!id) return;
-    const { data, error } = await sb.from("questions").select("subtes").eq("tryout_id", id);
-    if (error) return;
+    $("dsList").innerHTML = '<div class="loading">Memuat…</div>'; $("dsRingkas").textContent = ""; $("btnUnduhSoal").disabled = true;
+    const { data, error } = await sb.from("questions").select("id,nomor,subtes,topik,soal,gambar,opsi,kunci,bobot,pembahasan").eq("tryout_id", id).order("nomor");
+    if (error) { $("dsList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
+    if (id !== $("soalTo").value) return;
+    daftarSoal = data; tampilDaftar();
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
       (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 5–15 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
+
+  // ---------- Daftar soal (urutan asli) + unduh Excel ----------
+  const HURUF_OPSI = ["A", "B", "C", "D", "E"];
+  const tandaSoal = (q) => ({
+    pemb: !String(q.pembahasan || "").trim(),
+    gbr: !q.gambar && /\b(gambar|tabel|grafik|diagram|figur)\b/i.test(q.soal || ""),
+    topik: !String(q.topik || "").trim(),
+  });
+  const kunciTeks = (q) => (q.bobot && Object.keys(q.bobot).length
+    ? HURUF_OPSI.filter((k) => q.bobot[k] != null).map((k) => k + q.bobot[k]).join(",") : (q.kunci || ""));
+  function tampilDaftar() {
+    const f = $("dsFilter").value, cari = $("dsCari").value.trim().toLowerCase();
+    const semua = daftarSoal.map((q) => ({ q, t: tandaSoal(q) }));
+    const hit = (k) => semua.filter((x) => x.t[k]).length;
+    $("btnUnduhSoal").disabled = !daftarSoal.length;
+    if (!daftarSoal.length) { $("dsRingkas").textContent = ""; $("dsList").innerHTML = '<p class="small muted">Belum ada soal di paket ini.</p>'; return; }
+    const nP = hit("pemb"), nG = hit("gbr"), nT = hit("topik");
+    $("dsRingkas").innerHTML = `<b>${daftarSoal.length}</b> soal · ` +
+      [[nP, "belum ada pembahasan"], [nG, "butuh gambar"], [nT, "tanpa topik"]]
+        .map(([n, l]) => `<span class="badge ${n ? "b-warn" : "b-ok"}">${n} ${l}</span>`).join(" ");
+    const tampil = semua.filter(({ q, t }) => (!f || t[f]) &&
+      (!cari || String(q.nomor) === cari || (q.soal || "").toLowerCase().includes(cari)));
+    $("dsList").innerHTML = tampil.length ? tampil.map(({ q, t }) => {
+      const opsi = HURUF_OPSI.filter((k) => q.opsi && q.opsi[k] != null);
+      const benar = (k) => (q.bobot && q.bobot[k] != null ? q.bobot[k] === Math.max(...Object.values(q.bobot)) : q.kunci === k);
+      return `<article class="ds-item">
+        <div class="ds-kepala"><b>No. ${q.nomor}</b> <span class="badge b-info">${esc(q.subtes)}</span>
+          ${q.topik ? `<span class="q-topik">${esc(q.topik)}</span>` : ""}
+          ${t.pemb ? '<span class="badge b-warn">Belum ada pembahasan</span>' : ""}
+          ${t.gbr ? '<span class="badge b-bad">Gambar belum ada</span>' : ""}</div>
+        ${q.gambar ? `<a href="${esc(q.gambar)}" target="_blank" rel="noopener"><img class="ds-gbr" src="${esc(q.gambar)}" alt="Gambar soal no. ${q.nomor}" loading="lazy"></a>` : ""}
+        <p class="ds-soal">${esc(q.soal)}</p>
+        <ul class="ds-opsi">${opsi.map((k) => `<li class="${benar(k) ? "ds-kunci" : ""}"><b>${k}.</b> ${esc(q.opsi[k])}${q.bobot && q.bobot[k] != null ? ` <span class="muted">(${q.bobot[k]})</span>` : ""}</li>`).join("")}</ul>
+        ${t.pemb ? "" : `<details><summary class="small">Pembahasan</summary><div class="ds-pemb small">${esc(q.pembahasan)}</div></details>`}
+      </article>`;
+    }).join("") : '<p class="small muted">Tidak ada soal yang cocok.</p>';
+  }
+  $("dsFilter").onchange = tampilDaftar;
+  $("dsCari").oninput = tampilDaftar;
+  $("btnUnduhSoal").onclick = () => {
+    const t = tryouts.find((x) => x.id === $("soalTo").value);
+    const nama = "soal-" + ((t && t.judul) || "paket").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".xlsx";
+    App.unduhXlsx(nama, [H, ...daftarSoal.map((q) => [q.subtes, q.topik || "", q.soal,
+      ...HURUF_OPSI.map((k) => (q.opsi && q.opsi[k]) || ""), kunciTeks(q), q.pembahasan || "", q.gambar || ""])], "Soal");
+  };
+
+  // ---------- Baca file Excel (.xlsx) langsung, tanpa pustaka tambahan ----------
+  async function bacaXlsx(file) {
+    const b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer);
+    let eocd = -1;
+    for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("File Excel tidak terbaca. Simpan ulang sebagai .xlsx atau CSV UTF-8.");
+    const isi = {}; let p = dv.getUint32(eocd + 16, true);
+    const dek = new TextDecoder();
+    for (let n = dv.getUint16(eocd + 10, true); n > 0; n--) {
+      const metode = dv.getUint16(p + 10, true), uk = dv.getUint32(p + 20, true);
+      const lnNama = dv.getUint16(p + 28, true), lnEkstra = dv.getUint16(p + 30, true), lnKom = dv.getUint16(p + 32, true);
+      const lokal = dv.getUint32(p + 42, true), nama = dek.decode(b.subarray(p + 46, p + 46 + lnNama));
+      p += 46 + lnNama + lnEkstra + lnKom;
+      if (!/^xl\/(sharedStrings\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/sheet\d+\.xml)$/.test(nama)) continue;
+      const mulai = lokal + 30 + dv.getUint16(lokal + 26, true) + dv.getUint16(lokal + 28, true);
+      let data = b.subarray(mulai, mulai + uk);
+      if (metode === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      isi[nama] = dek.decode(data);
+    }
+    const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+    // sheet pertama sesuai urutan di workbook
+    let lembar = Object.keys(isi).filter((k) => /worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+    try {
+      const wb = xml(isi["xl/workbook.xml"]), rel = xml(isi["xl/_rels/workbook.xml.rels"]);
+      const rid = wb.getElementsByTagName("sheet")[0].getAttribute("r:id");
+      const target = [...rel.getElementsByTagName("Relationship")].find((r) => r.getAttribute("Id") === rid).getAttribute("Target");
+      const k = "xl/" + target.replace(/^\/?xl\//, "").replace(/^\//, ""); if (isi[k]) lembar = k;
+    } catch (_) {}
+    if (!lembar) throw new Error("Sheet soal tidak ditemukan di file Excel.");
+    const ss = isi["xl/sharedStrings.xml"] ? [...xml(isi["xl/sharedStrings.xml"]).getElementsByTagName("si")]
+      .map((si) => [...si.getElementsByTagName("t")].map((t) => t.textContent).join("")) : [];
+    const kol = (ref) => { let n = 0; for (const ch of ref.replace(/\d+$/, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    return [...xml(isi[lembar]).getElementsByTagName("row")].map((r) => {
+      const baris = [];
+      [...r.getElementsByTagName("c")].forEach((c, i) => {
+        const tipe = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+        const nilai = tipe === "s" ? ss[+(v && v.textContent)] || ""
+          : tipe === "inlineStr" ? [...c.getElementsByTagName("t")].map((t) => t.textContent).join("")
+          : v ? v.textContent : "";
+        baris[c.getAttribute("r") ? kol(c.getAttribute("r")) : i] = nilai;
+      });
+      return Array.from(baris, (x) => x || "");
+    });
+  }
+  const keTsv = (rows) => rows.map((r) => r.map((c) => (/[\t\n"]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join("\t")).join("\n");
 
   function parseTabel(teks) {
     teks = teks.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
@@ -517,7 +630,12 @@
     try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
     catch (_) { return new TextDecoder("windows-1252").decode(buf); }
   }
-  $("fileCsv").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $("soalTeks").value = await bacaTeks(f); e.target.value = ""; periksa(); };
+  $("fileCsv").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return; e.target.value = "";
+    try { $("soalTeks").value = /\.xlsx$/i.test(f.name) ? keTsv(await bacaXlsx(f)) : await bacaTeks(f); }
+    catch (er) { return App.toast(er.message || "File tidak terbaca", 7000); }
+    periksa();
+  };
   $("btnImport").onclick = async () => {
     const id = $("soalTo").value;
     if (!id || !siapImport) return;

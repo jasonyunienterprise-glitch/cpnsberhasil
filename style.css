@@ -939,3 +939,17 @@ html.gelap .tp-baris:hover{background:rgba(169,196,255,.08)}
 .pk-desk{font-size:14px;line-height:1.6;color:var(--muted);margin:2px 0 14px}
 .pk-fas-judul{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink)}
 .pk-fas-judul + ul{border-top:0;padding-top:4px}
+
+/* ---------- Admin: daftar soal ---------- */
+.ds-atas{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.ds-saring{display:flex;gap:10px;flex-wrap:wrap}
+.ds-saring select{flex:0 1 240px}
+.ds-saring input{flex:1 1 220px}
+.ds-item{border-top:1px solid var(--line);padding:16px 0}
+.ds-kepala{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ds-gbr{display:block;max-width:min(100%,420px);max-height:260px;object-fit:contain;border:1px solid var(--line);border-radius:8px;margin:6px 0 10px;background:#fff}
+.ds-soal{white-space:pre-wrap;margin:0 0 8px;line-height:1.6}
+.ds-opsi{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}
+.ds-opsi li{padding:6px 10px;border-radius:8px;font-size:14px}
+.ds-opsi li.ds-kunci{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.ds-pemb{white-space:pre-wrap;line-height:1.6;padding:8px 0 0}
