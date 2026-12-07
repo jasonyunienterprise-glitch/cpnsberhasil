@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -50,6 +50,7 @@
   let html = `<a href="dashboard.html" class="small">‹ Dashboard</a>
   <div class="row" style="margin-top:8px;gap:8px">${App.badgeJenis(h.jenis)}</div>
   <h1 style="margin-top:6px">${esc(h.judul)}</h1>
+  ${h.nilai_ulang ? `<div class="alert alert-info nu-info"><b>Skor dinilai ulang ${App.fmtTgl(h.nilai_ulang.waktu)}: ${h.nilai_ulang.total_lama} → ${h.nilai_ulang.total_baru}.</b> ${esc(h.nilai_ulang.alasan || "")} Ranking ikut menyesuaikan.</div>` : ""}
   <div class="grid grid-2">
     <div class="card" style="text-align:center">
       <div class="muted small">Total skor</div>
@@ -189,7 +190,7 @@
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${i + 1}" class="rev-img">` : ""}
         <div class="rsoal">${esc(App.teksSoal(q.soal))}</div>${ringkas}${opsi}
         ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${esc(q.pembahasan)}</div>` : ""}
-        ${q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${q.koreksi.alasan ? esc(q.koreksi.alasan) : ""}${q.koreksi.pengaruh_skor ? " Skor Try Out ini belum dihitung ulang." : ""}</p>` : ""}
+        ${q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${q.koreksi.alasan ? esc(q.koreksi.alasan) : ""}${q.koreksi.pengaruh_skor ? (h.nilai_ulang_tryout && new Date(h.nilai_ulang_tryout) >= new Date(q.koreksi.waktu) ? " Skor sudah dihitung ulang dengan kunci baru." : " Skor Try Out ini belum dihitung ulang.") : ""}</p>` : ""}
         ${q.id ? `<div class="rev-aksi"><button type="button" class="btn btn-ghost btn-sm btn-simpan" data-simpan="${q.id}" aria-pressed="${!!q.tersimpan}">${q.tersimpan ? "★ Tersimpan" : "☆ Simpan soal"}</button>
           <button type="button" class="btn btn-ghost btn-sm" data-lapor="${q.id}" data-no="${i + 1}">Laporkan soal</button></div>
           ${q.laporan ? `<p class="rev-lapor">Laporanmu: <b>${{ baru: "terkirim, menunggu admin", ditinjau: "sedang ditinjau admin", selesai: "selesai" }[q.laporan.status] || esc(q.laporan.status)}</b>${q.laporan.tanggapan ? " · Tanggapan admin: " + esc(q.laporan.tanggapan) : ""}</p>` : ""}` : ""}</article>`;

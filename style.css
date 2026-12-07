@@ -1291,9 +1291,6 @@ html.gelap .ropt.kurang{background:rgba(242,183,5,.12);border-color:#6B5512}
 .koreksi-info{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:14px}
 .latih-alat{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 html.gelap .btn-simpan[aria-pressed="true"]{background:rgba(242,183,5,.12);border-color:#6B5512}
-.lapor-baris{margin:10px 0 0;text-align:right}
-.link-lapor{background:none;border:0;padding:8px 0;min-height:40px;font:600 13px var(--font);color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.link-lapor:hover{color:var(--navy)}
 .tren{padding-bottom:14px}
 .tren-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .tren-head h2{margin:0;font-size:19px}
@@ -1363,3 +1360,10 @@ html.gelap .latih-opt.kurang{background:rgba(242,183,5,.12);border-color:#6B5512
 html.gelap .tren-seg button[aria-pressed="true"]{color:var(--aksen)}
 html.gelap .latih-opt.kunci{background:var(--ok-bg)}
 html.gelap .latih-opt.salah{background:var(--bad-bg)}
+.qhead-aksi{display:flex;align-items:center;gap:8px;flex:none}
+.btn-lapor{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line-2);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.btn-lapor svg{width:18px;height:18px}
+.btn-lapor:hover{color:var(--bad);border-color:var(--bad)}
+.nu-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.nu-form h3{margin:0 0 4px;font-size:16px;color:var(--bad)}
+.nu-info{margin:8px 0 14px}

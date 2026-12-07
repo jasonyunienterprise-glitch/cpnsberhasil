@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -733,11 +733,46 @@
       const lulus = (v) => v === true ? "memenuhi" : v === false ? "belum" : "-";
       box.innerHTML = `<div class="dampak"><h3>Dampak bila dinilai ulang dengan kunci sekarang</h3>
         <p class="small">Diperiksa <b>${d.diperiksa}</b> hasil: <b>${d.skor_berubah}</b> skor berubah, <b>${d.lulus_berubah}</b> status nilai minimal berubah, <b>${d.peringkat_berubah}</b> peringkat bergeser.</p>
-        <p class="small muted">Ini hanya perhitungan. Skor, status, dan ranking peserta <b>tidak diubah</b>. Penilaian ulang perlu keputusan pemilik.</p>
+        <p class="small muted">Ini hanya perhitungan. Skor, status, dan ranking peserta <b>tidak diubah</b>. Skor baru diterapkan hanya lewat tombol Nilai ulang di bawah.</p>
         ${d.contoh.length ? `<div class="tbl-wrap"><table><thead><tr><th>Peserta</th><th class="num">Skor</th><th>Nilai minimal</th><th class="num">Peringkat</th></tr></thead><tbody>${d.contoh.map((c) => `<tr><td>${esc(c.nama || "-")}</td>
-          <td class="num">${c.lama} → <b>${c.baru}</b></td><td>${lulus(c.lulus_lama)}${c.lulus_lama !== c.lulus_baru ? " → <b>" + lulus(c.lulus_baru) + "</b>" : ""}</td><td class="num">${c.rank_lama} → <b>${c.rank_baru}</b></td></tr>`).join("")}</tbody></table></div>` : '<p class="small">Tidak ada hasil yang berubah.</p>'}</div>`;
+          <td class="num">${c.lama} → <b>${c.baru}</b></td><td>${lulus(c.lulus_lama)}${c.lulus_lama !== c.lulus_baru ? " → <b>" + lulus(c.lulus_baru) + "</b>" : ""}</td><td class="num">${c.rank_lama} → <b>${c.rank_baru}</b></td></tr>`).join("")}</tbody></table></div>` : '<p class="small">Tidak ada hasil yang berubah.</p>'}
+        ${d.skor_berubah ? `<form class="nu-form" id="fNilaiUlang" novalidate><h3>Nilai ulang ${d.skor_berubah} hasil</h3>
+          <p class="small">Skor, status nilai minimal, dan ranking peserta akan diganti sesuai tabel di atas. Skor lama disimpan dan bisa dikembalikan.</p>
+          <label for="nuAlasan">Alasan (tampil ke peserta di halaman hasil)</label><textarea id="nuAlasan" rows="2" maxlength="500" style="min-height:60px;font-family:var(--font);font-size:15px" placeholder="Contoh: Kunci no. 84 dikoreksi dari A ke C."></textarea>
+          <label for="nuKonfirmasi">Ketik <b>NILAI ULANG</b> untuk konfirmasi</label><input id="nuKonfirmasi" autocomplete="off" style="max-width:240px">
+          <div class="row" style="margin-top:10px"><button type="submit" class="btn btn-danger btn-sm" id="nuJalan" disabled>Nilai ulang ${d.skor_berubah} hasil</button></div></form>` : ""}
+        <div id="nuRiwayat"></div></div>`;
+      if ($("fNilaiUlang")) {
+        const cek = () => ($("nuJalan").disabled = $("nuKonfirmasi").value.trim() !== "NILAI ULANG" || $("nuAlasan").value.trim().length < 5);
+        $("nuKonfirmasi").oninput = cek; $("nuAlasan").oninput = cek;
+        $("fNilaiUlang").onsubmit = async (e) => {
+          e.preventDefault(); if ($("nuJalan").disabled) return; $("nuJalan").disabled = true;
+          try { const r = await App.rpc("admin_nilai_ulang", { p_tryout: id, p_alasan: $("nuAlasan").value.trim(), p_konfirmasi: $("nuKonfirmasi").value.trim() });
+            App.toast(`${r.berubah} hasil dinilai ulang`); $("btnDampak").click(); }
+          catch (err) { App.toast(App.pesanError(err)); cek(); }
+        };
+      }
+      muatRiwayatNilaiUlang(id);
     } catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
   };
+
+  // ---------- Riwayat penilaian ulang + pembatalan ----------
+  async function muatRiwayatNilaiUlang(id) {
+    const box = $("nuRiwayat"); if (!box) return;
+    const { data } = await sb.from("nilai_ulang").select("id,waktu,oleh_email,alasan,diperiksa,berubah,lulus_berubah,dibatalkan_at,alasan_batal").eq("tryout_id", id).order("waktu", { ascending: false });
+    if (!data || !data.length) return;
+    const aktif = data.find((n) => !n.dibatalkan_at);
+    box.innerHTML = `<h3 style="margin-top:16px">Riwayat penilaian ulang</h3>${data.map((n) => `<div class="rw-baris"><b>${App.fmtTgl(n.waktu)}</b> · ${esc(n.oleh_email || "-")} · ${n.berubah} skor diubah${n.lulus_berubah ? ", " + n.lulus_berubah + " status nilai minimal" : ""}
+      <div>Alasan: ${esc(n.alasan)}</div>${n.dibatalkan_at ? `<div class="muted">Dibatalkan ${App.fmtTgl(n.dibatalkan_at)}: ${esc(n.alasan_batal || "")}</div>`
+      : n === aktif ? `<div class="row" style="margin-top:6px;gap:6px"><input class="nu-batal-alasan" placeholder="Alasan pembatalan" aria-label="Alasan pembatalan" style="max-width:260px"><button type="button" class="btn btn-ghost btn-sm" data-nu-batal="${n.id}">Kembalikan skor sebelumnya</button></div>` : ""}</div>`).join("")}`;
+    box.querySelectorAll("[data-nu-batal]").forEach((b) => (b.onclick = async () => {
+      const al = b.parentNode.querySelector(".nu-batal-alasan").value.trim();
+      if (al.length < 5) { App.toast("Tulis alasan pembatalan (minimal 5 huruf)"); return; }
+      b.disabled = true;
+      try { const r = await App.rpc("admin_batal_nilai_ulang", { p_id: +b.dataset.nuBatal, p_alasan: al }); App.toast(`${r.dikembalikan} skor dikembalikan`); $("btnDampak").click(); }
+      catch (err) { App.toast(App.pesanError(err)); b.disabled = false; }
+    }));
+  }
 
   // ================= LAPORAN SOAL =================
   const JENIS_LP = { kunci: "Kunci keliru", soal: "Soal/pilihan keliru", gambar: "Gambar", pembahasan: "Pembahasan", lain: "Lainnya" };
@@ -1464,7 +1499,7 @@
 
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal" };
+    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
     if (error) { $("aList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
@@ -1472,7 +1507,7 @@
       const d = a.data || {};
       const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
         : a.aksi === "ubah_harga" ? `${esc(d.nama || "")}: ${rpA(d.sebelum && (d.sebelum.promo ?? d.sebelum.dasar))} → ${rpA(d.sesudah && (d.sesudah.promo ?? d.sesudah.dasar))}${d.sesudah && d.sesudah.promo != null ? " (promo, normal " + rpA(d.sesudah.dasar) + ")" : ""}`
-        : a.aksi === "import_soal" ? `${d.jumlah} soal` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
+        : a.aksi === "import_soal" ? `${d.jumlah} soal` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
         : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="loading">Belum ada catatan.</div>';

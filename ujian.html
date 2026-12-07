@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -46,13 +46,13 @@
     <section class="card tanpa-salin" id="qcard" aria-labelledby="qNo">
       <div class="qhead">
         <div class="qhead-k"><h2 class="q-no" id="qNo" tabindex="-1">Soal 1</h2> <span class="badge b-info" id="qSub">TWK</span> <span class="q-topik" id="qTopik"></span></div>
-        <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Ragu-ragu</label>
+        <div class="qhead-aksi"><button type="button" class="btn-lapor" id="btnLapor" title="Laporkan soal" aria-label="Laporkan soal"></button>
+        <label class="ragu-toggle"><input type="checkbox" id="cbRagu"> Ragu-ragu</label></div>
       </div>
       <div id="qImg"></div>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts" role="group" aria-label="Pilihan jawaban"></div>
       <div id="pvInfo"></div>
-      <p class="lapor-baris"><button type="button" class="link-lapor" id="btnLapor">Ada yang keliru? Laporkan soal ini</button></p>
       <div class="qfoot">
         <button type="button" class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
         <button type="button" class="btn btn-primary" id="btnNext">Berikutnya ›</button>
@@ -129,6 +129,7 @@
   const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
   const pvId = App.param("pratinjau");
   const PRATINJAU = !!pvId;
+  document.getElementById("btnLapor").innerHTML = App.ico("flag");
   await App.wajibLogin();
   const attemptId = PRATINJAU ? null : App.param("a");
   if (!PRATINJAU && !attemptId) { location.href = "dashboard.html"; return; }
@@ -293,6 +294,7 @@
     }).join("");
     $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
     $("btnLapor").classList.toggle("hidden", !!PRATINJAU || !q.id);
+    $("btnLapor").setAttribute("aria-label", "Laporkan soal nomor " + no);
     $("btnLapor").onclick = () => App.laporSoal(q.id, "nomor " + no);
     if (PRATINJAU && tampilKunci) {
       const posKunci = urut.indexOf(q.kunci);
