@@ -164,6 +164,10 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   // ikon garis konsisten (stroke 2)
   const IK = {
     home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
     book: '<path d="M4 4h10a4 4 0 014 4v12H8a4 4 0 01-4-4z"/><path d="M8 20V8"/>',
     scale: '<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z"/>',
     file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
@@ -289,6 +293,25 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     const b = document.getElementById("waFloat"); if (b) b.remove();
   }
 
+  // Pemilih program (SKD / SKB Hukum): tetap di halaman setara, parameter lain dipertahankan
+  // kecuali m (materi tertentu) dan t (paket tertentu) yang hanya berlaku untuk satu program.
+  function pemilihProgram(prog, path, kelas) {
+    const sisa = new URLSearchParams(location.search); sisa.delete("m"); sisa.delete("t"); sisa.delete("topik");
+    return '<nav class="prog-seg ' + kelas + '" aria-label="Pilih program">' + ["skd", "skb"].map((k) => {
+      sisa.set("program", k);
+      return '<a href="' + path + "?" + sisa.toString() + '" data-prog="' + k + '" class="ps-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + '><span class="ps-dot" aria-hidden="true"></span>' + PROGRAM[k].nama + "</a>";
+    }).join("") + "</nav>";
+  }
+
+  // perbarui tautan pemilih program setelah halaman mengubah URL tanpa muat ulang (tab, filter, cari)
+  function segarkanPemilihProgram() {
+    const hal = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".prog-seg a[data-prog]").forEach((a) => {
+      const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.delete("topik"); u.set("program", a.dataset.prog);
+      a.href = hal + "?" + u.toString();
+    });
+  }
+
   async function topbar(el, opts) {
     opts = opts || {};
     const s = opts.sesi !== undefined ? opts.sesi : await sesi();
@@ -302,11 +325,13 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
     const items = s
       ? [
+          // urutan menu mengikuti desain baru: Dashboard, Materi, Latihan, Riwayat, Ranking.
+          // "Latihan" = halaman Try Out lama (dashboard.html?v=tryout), jadi tautan lama tetap berlaku.
           ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v],
-          ["dashboard.html" + qv("tryout"), "file", "Try Out", path === "dashboard.html" && v === "tryout"],
           ["materi.html" + q, "book", "Materi", path === "materi.html"],
+          ["dashboard.html" + qv("tryout"), "clipboard", "Latihan", path === "dashboard.html" && v === "tryout"],
+          ["dashboard.html" + qv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
           ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
-          ["dashboard.html" + qv("riwayat"), "chart", "Riwayat", path === "dashboard.html" && v === "riwayat"],
         ]
       : [
           ["index.html#program", "book", "Program", false],
@@ -315,7 +340,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
         ];
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
-      (s && prog ? '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>" : "") +
+      (s && prog ? (opts.switcher !== false ? pemilihProgram(prog, path, "tb-prog") : '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>") : "") +
       '<nav class="topnav" aria-label="Navigasi utama">' +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
       '<div class="tb-aksi">' + tombolWa() + tombolSwitch() +
@@ -344,8 +369,6 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     if (sb) sb.remove();
     document.body.classList.remove("has-sidebar");
     if (s && opts.sidebar !== false) {
-      const pg = prog || programAktif(null);
-      const link = (k) => { const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.set("program", k); return (opts.switcher === false ? "dashboard.html" : path) + "?" + u.toString(); };
       const sbItem = (i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' data-tip="' + i[2] + '">' + ico(i[1]) + '<span class="sb-teks">' + i[2] + "</span></a>";
       let mini = false; try { mini = localStorage.getItem("cb_sidebar") === "mini"; } catch (e) {}
       sb = document.createElement("aside");
@@ -353,10 +376,8 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
       sb.innerHTML =
         '<div class="sb-head"><a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
         '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
-        '<div class="sb-label">Program</div>' +
-        '<div class="sb-prog" role="group" aria-label="Pilih program">' + ["skd", "skb"].map((k) =>
-          '<a href="' + link(k) + '" data-prog="' + k + '" data-tip="Program ' + PROGRAM[k].nama + '" class="sp-' + k + (k === pg ? " on" : "") + '"' + (k === pg ? ' aria-current="true"' : "") + '><i class="sp-abbr" aria-hidden="true">' + k.toUpperCase() + '</i><span class="sb-teks"><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Hukum") + "</small></span></a>").join("") + "</div>" +
-        '<div class="sb-label">Menu</div><nav class="sb-nav">' + items.map(sbItem).join("") + "</nav>" +
+        // pemilih program dipindah ke bagian atas (topbar); sidebar berisi menu utama dan akun
+        '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + items.map(sbItem).join("") + "</nav>" +
         '<div class="sb-label">Akun</div><nav class="sb-nav">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
@@ -385,17 +406,12 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     let pt = document.getElementById("progTabs");
     if (pt) pt.remove();
     if (s && prog && opts.switcher !== false) {
-      const sisa = new URLSearchParams(location.search); sisa.delete("m"); sisa.delete("t");
-      pt = document.createElement("nav");
-      pt.id = "progTabs"; pt.className = "prog-tabs"; pt.setAttribute("aria-label", "Pilih program");
-      pt.innerHTML = '<div class="wrap">' + ["skd", "skb"].map((k) => {
-        sisa.set("program", k);
-        return '<a href="' + path + "?" + sisa.toString() + '" class="pt-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + ' data-prog="' + k + '">' +
-          '<span class="pt-dot"></span><span><b>' + PROGRAM[k].nama + "</b><small>" + (k === "skd" ? "TWK · TIU · TKP" : "Hukum") + "</small></span></a>";
-      }).join("") + "</div>";
+      pt = document.createElement("div");
+      pt.id = "progTabs"; pt.className = "prog-tabs";
+      pt.innerHTML = '<div class="wrap">' + pemilihProgram(prog, path, "pt-seg") + "</div>";
       el.insertAdjacentElement("afterend", pt);
     }
-    document.querySelectorAll("#progTabs [data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
+    document.querySelectorAll("#progTabs [data-prog], .tb-prog [data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     segarkanTombolTema();
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
@@ -414,7 +430,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     const diApp = hlm !== "index.html" && (document.body.classList.contains("has-sidebar") || document.body.classList.contains("has-bottomnav"));
     el.classList.remove("site-foot-ringkas");
     const tautan = diApp
-      ? `<a href="dashboard.html">Dashboard</a><br><a href="dashboard.html?v=tryout">Try Out</a><br><a href="materi.html">Materi</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
+      ? `<a href="dashboard.html">Dashboard</a><br><a href="materi.html">Materi</a><br><a href="dashboard.html?v=tryout">Latihan</a><br><a href="dashboard.html?v=riwayat">Riwayat</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
       : `<a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a>`;
     el.innerHTML = `<div class="wrap">
       <div class="foot-grid">
@@ -593,6 +609,26 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     });
   }
 
-  window.App = { laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  // Topik Mini Try Out. Tabel paket belum punya kolom topik, jadi topik dibaca dari judul paket:
+  // SKD → TWK / TIU / TKP (lebih dari satu atau tidak ada → Campuran);
+  // SKB → nama kategori materi yang katanya muncul di judul (tidak ada → Campuran).
+  function topikMini(t, kategori) {
+    const j = String((t && t.judul) || ""), low = j.toLowerCase();
+    if (programDariKode(t && (t.program || t.jenis)) === "skd") {
+      const pola = { TWK: /\bTWK\b|wawasan kebangsaan/i, TIU: /\bTIU\b|intelegensi|inteligensi/i, TKP: /\bTKP\b|karakteristik pribadi/i };
+      const kena = Object.keys(pola).filter((k) => pola[k].test(j));
+      if (kena.length === 1) return kena[0];
+      const pg = Object.keys((t && t.pg_rinci) || {});
+      return !kena.length && pg.length === 1 && pola[pg[0]] ? pg[0] : "Campuran";
+    }
+    const UMUM = new Set(["hukum", "dasar", "dasar-dasar", "pengantar", "umum", "tentang", "dalam", "serta", "dengan", "materi"]);
+    for (const c of kategori || []) {
+      const kata = String(c.nama || "").toLowerCase().split(/[^a-z0-9-]+/).filter((w) => w.length >= 5 && !UMUM.has(w));
+      if (kata.some((w) => low.includes(w))) return c.nama;
+    }
+    return "Campuran";
+  }
+
+  window.App = { topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

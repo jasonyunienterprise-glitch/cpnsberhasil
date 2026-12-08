@@ -1367,3 +1367,164 @@ html.gelap .latih-opt.salah{background:var(--bad-bg)}
 .nu-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .nu-form h3{margin:0 0 4px;font-size:16px;color:var(--bad)}
 .nu-info{margin:8px 0 14px}
+
+/* =====================================================================
+   REDESIGN (mengikuti preview desain yang disetujui)
+   Navigasi: menu utama Dashboard · Materi · Latihan · Riwayat · Ranking,
+   pemilih program di atas, palet SKB Hukum dari referensi Mahkamah Agung.
+   ===================================================================== */
+body.tema-skb{
+  --navy:#083728; --navy-700:#0B4734; --navy-900:#083728;
+  --blue:#065F46; --blue-700:#0B4734;
+  --sky:#EEF3EE; --sky-2:#D5E3D9;
+  --yellow:#C59B4C; --yellow-300:#D4B06E; --yellow-700:#7A5A1C; --yellow-50:#FAF4E8;
+  --bg:#FAF8F4; --card:#FFFFFF; --ink:#15221B; --muted:#536259; --line:#E6E2D8; --line-2:#D2CBBC;
+}
+body.tema-skb .btn-amber,body.tema-skb .topnav .btn{color:#15221B}
+body.tema-skb .topbar,body.tema-skb .sidebar,body.tema-skb .prog-tabs{background:#fff}
+
+/* pemilih program: segmented control di topbar (laptop) dan di bawah topbar (HP) */
+.prog-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.prog-seg a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:6px 16px;border-radius:9px;font-weight:700;font-size:14px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.prog-seg a:hover{color:var(--ink)}
+.prog-seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.ps-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.prog-seg a.on .ps-dot{background:var(--yellow)}
+.tb-prog{display:none}
+.prog-tabs{background:var(--card);padding:8px 0}
+.prog-tabs .prog-seg{display:flex;width:100%}
+.prog-tabs .prog-seg a{flex:1;max-width:none;border-bottom:0;margin:0;padding:6px 10px;min-height:40px}
+@media(min-width:1024px){body.has-sidebar .tb-prog{display:inline-flex}}
+
+/* sidebar: putih, item aktif berlatar lembut dengan garis aksen (bukan blok gelap) */
+@media(min-width:1024px){
+  body.has-sidebar{padding-left:248px}
+  body.has-sidebar .sidebar{width:248px;padding:22px 16px}
+}
+.sb-utama{margin-top:14px}
+.sb-nav a{min-height:44px;color:var(--muted)}
+.sb-nav a:hover{background:var(--sky);color:var(--ink)}
+.sb-nav a[aria-current=page],.tema-skb .sb-nav a[aria-current=page]{background:var(--sky);color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+.sb-nav a[aria-current=page] svg,.tema-skb .sb-nav a[aria-current=page] svg{color:var(--navy)}
+html.gelap .sb-nav a[aria-current=page]{color:var(--aksen);box-shadow:inset 3px 0 0 var(--aksen)}
+html.gelap .sb-nav a[aria-current=page] svg{color:var(--aksen)}
+
+/* navigasi bawah HP: item aktif berlatar lembut */
+@media(max-width:1023px){
+  .bottomnav a[aria-current=page]{background:var(--sky);color:var(--navy)}
+  .bottomnav a[aria-current=page]::before{display:none}
+}
+html.gelap .prog-seg{background:var(--bg)}
+html.gelap .prog-seg a.on{background:var(--sky);color:var(--ink)}
+html.gelap body.tema-skb .topbar,html.gelap body.tema-skb .sidebar,html.gelap body.tema-skb .prog-tabs{background:var(--card)}
+
+/* kepala halaman: judul jelas + satu kalimat penjelas */
+.ph{margin:22px 0 16px}
+.ph h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+.ph p{margin:0;color:var(--muted);font-size:15px}
+@media(max-width:760px){.ph{margin:16px 0 12px}.ph h1{font-size:25px}}
+/* tab bergaris bawah (Mini Try Out / Try Out Lengkap, Hasil Ujian / Soal Tersimpan) */
+.utab{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+.utab a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;font-weight:700;font-size:15px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.utab a:hover{color:var(--ink)}
+.utab a[aria-current=page]{color:var(--ink);border-bottom-color:var(--navy)}
+.utab .n{font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+html.gelap .utab a[aria-current=page]{border-bottom-color:var(--aksen)}
+/* filter chip + kotak cari */
+.alat{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}
+.chips-f{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 15px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 14px var(--font);color:var(--muted);cursor:pointer}
+.chip:hover{color:var(--ink);border-color:var(--line-2)}
+.chip[aria-pressed=true]{background:var(--sky);border-color:var(--navy);color:var(--navy)}
+html.gelap .chip[aria-pressed=true]{color:var(--aksen);border-color:var(--aksen)}
+.cari{position:relative;flex:1 1 220px;max-width:340px;margin-left:auto}
+.cari svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.cari input{padding-left:38px;min-height:42px;margin:0}
+@media(max-width:760px){.cari{max-width:none;margin-left:0;order:-1;flex-basis:100%}}
+
+/* ---------- Dashboard (redesign) ---------- */
+.sec-h{font-size:19px;margin:26px 0 12px;display:flex;align-items:baseline;gap:10px}
+.sec-h .n{font-size:13px;font-weight:600;color:var(--muted)}
+.dash-atas{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:16px;align-items:stretch}
+.dash-atas.tanpa-promo{grid-template-columns:1fr}
+.rek{background:var(--navy-900);color:#fff;border-radius:20px;padding:30px 32px;display:flex;flex-direction:column;align-items:flex-start;min-height:220px}
+.rek-kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:var(--yellow)}
+.rek-kicker svg{width:17px;height:17px}
+.rek h2{color:#fff;font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;max-width:30ch}
+.rek-teks{margin:0 0 20px;color:rgba(255,255,255,.8);font-size:15px;max-width:58ch}
+.rek-aksi{margin-top:auto}
+.rek-aksi .btn,.promo .btn{min-height:44px}
+.promo{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-shadow:inset 0 3px 0 var(--yellow)}
+.promo.hidden{display:none}
+.promo-tag{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;color:var(--yellow-700)}
+.promo-tag svg{width:16px;height:16px}
+.promo h2{font-size:19px;line-height:1.3;margin:0}
+.promo-meta{margin:0;color:var(--muted);font-size:14px}
+.promo-syarat{margin:0 0 6px;font-size:14px;color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.promo-harga{margin:0 0 6px}.promo-harga b{font-size:22px}.promo-harga s{color:var(--muted);margin-left:6px}
+.promo .btn{margin-top:auto}
+.kegiatan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.keg{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.keg:hover{border-color:var(--navy);color:var(--ink)}
+.keg-ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--sky);color:var(--navy)}
+.keg-ico svg{width:20px;height:20px}
+.keg-teks{display:flex;flex-direction:column;min-width:0}
+.keg-teks b{font-size:16px}
+.keg-teks small{font-size:13.5px;color:var(--muted)}
+.dash-bawah{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.panel h2{font-size:18px;margin:0 0 12px}
+.pnl-row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.pnl-row>div{display:flex;flex-direction:column;min-width:0}
+.pnl-row b{font-size:15px}
+.pnl-row span{font-size:13.5px;color:var(--muted)}
+.panel .progress{margin-top:12px}
+.textlink{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;color:var(--blue)}
+.textlink:hover{text-decoration:underline}
+.pnl-skor{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:4px 0 2px}
+.pnl-skor b{font-size:28px;font-variant-numeric:tabular-nums;color:var(--navy)}
+.pnl-skor span{font-size:13.5px;color:var(--muted)}
+.pnl-cat{margin:10px 0 0;font-size:13.5px;color:var(--muted)}
+.pnl-links{display:flex;gap:18px;flex-wrap:wrap}
+html.gelap .rek{border:1px solid var(--line)}
+html.gelap .keg-ico{background:var(--sky);color:var(--aksen)}
+html.gelap .keg:hover{border-color:var(--aksen)}
+html.gelap .pnl-skor b,html.gelap .textlink{color:var(--aksen)}
+html.gelap .promo-tag{color:var(--yellow-700)}
+@media(max-width:900px){.dash-atas,.dash-bawah{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .rek{padding:22px 20px;min-height:0;border-radius:18px}
+  .rek h2{font-size:24px}
+  .rek-aksi,.rek-aksi .btn,.promo .btn{width:100%;justify-content:center}
+  .promo{padding:20px;border-radius:18px}
+  .kegiatan{grid-template-columns:1fr;gap:10px}
+  .keg{min-height:64px}
+  .panel{padding:16px 18px}
+}
+
+/* ---------- Latihan: kartu paket seragam ---------- */
+.kartu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kartu-grid.kg-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kartu-grid .card{margin:0}
+.to-grup+.to-grup{margin-top:6px}
+.to-grup .sec-h{margin-top:18px}
+@media(max-width:1180px){.kartu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.kartu-grid,.kartu-grid.kg-2{grid-template-columns:1fr}}
+.voucher-bar{margin-bottom:14px}
+
+/* ---------- Riwayat: soal tersimpan ---------- */
+.rw-kepala{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.rw-list{display:grid;gap:10px}
+.rw-soal p{margin:8px 0 0;font-size:15px}
+.rw-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+
+/* ---------- Materi (redesign) ---------- */
+.mat-ring{margin:0 0 16px}
+.mat-pct{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.mk-jenis{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--yellow-50);color:var(--yellow-700)}
+.mat-cat-head .textlink{gap:6px;min-height:40px}
+.mat-cat-head .textlink svg{width:16px;height:16px}
+html.gelap .mat-pct{color:var(--aksen)}
+.voucher-bar form{flex:1;max-width:420px}
+.rank-item{text-decoration:none;color:inherit;margin:0;display:flex;flex-direction:column;gap:8px}
+.ri-top{display:flex;justify-content:space-between;align-items:center;gap:8px}

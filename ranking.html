@@ -8,15 +8,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=30">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="config.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main><div class="wrap">
-  <h1 id="judul">Ranking Nasional</h1>
+  <header class="ph"><h1 id="judul">Ranking Nasional</h1><p id="subJudul" class="hidden">Pilih jenis latihan dan paket untuk melihat peringkat.</p></header>
   <p class="disclaimer" id="disc"></p>
   <div id="isi"><div class="sk-card"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line" style="width:70%"></div></div></div>
 </div></main>
@@ -39,11 +39,30 @@
     try { list = s ? await App.rpc("daftar_tryout") : await App.rpc("tryout_publik"); } catch (_) {}
     if (progR) list = list.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === progR);
     list = list.filter((t) => t.ranking_dibuka || (t.mode_ranking === "tanggal" && t.pengumuman) || (t.mode_ranking === "setelah_tutup" && t.pakai_jadwal !== false));
-    box.innerHTML = list.length ? `<div class="grid grid-2">${list.map((t) => `<a class="card to-item" style="text-decoration:none;color:inherit" href="ranking.html?t=${t.id}">
-      <span style="align-self:flex-start">${App.badgeJenis(t.jenis)}</span>
+    // dipisah per jenis latihan; perhitungan dan cakupan ranking tidak berubah (tetap RPC ranking per paket)
+    const tipe = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
+    const n = { FULL: list.filter((t) => tipe(t) !== "MINI").length, MINI: list.filter((t) => tipe(t) === "MINI").length };
+    let tab = App.param("tipe") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : n.FULL || !n.MINI ? "FULL" : "MINI", q = "";
+    document.getElementById("subJudul").classList.remove("hidden");
+    const qp = (k) => "ranking.html?" + (progR ? "program=" + progR + "&" : "") + "tipe=" + k;
+    box.innerHTML = `<nav class="utab" id="tabRank" aria-label="Jenis latihan"></nav>
+      <div class="alat"><label class="cari" style="margin-left:0"><span class="sr-only">Cari paket</span>${App.ico("search")}<input type="search" id="cariRank" placeholder="Cari paket" autocomplete="off"></label></div>
+      <div id="rankList"></div>`;
+    const kartuR = (t) => `<a class="card to-item rank-item" href="ranking.html?t=${t.id}">
+      <span class="ri-top">${App.badgeJenis(t.jenis)}${t.ranking_dibuka ? '<span class="status st-done">' + App.ico("check") + "Dibuka</span>" : '<span class="status st-soon">' + App.ico("cal") + "Belum dibuka</span>"}</span>
       <h3 style="margin:0">${esc(t.judul)}</h3>
-      <div class="small muted">${t.ranking_dibuka ? "Ranking sudah dibuka" : t.mode_ranking === "tanggal" ? "Dibuka " + App.fmtTgl(t.pengumuman) : "Dibuka setelah TO ditutup (" + App.fmtTgl(t.selesai) + ")"}</div></a>`).join("")}</div>`
-      : '<div class="card empty"><div class="ico">'+App.ico("trophy")+'</div><b>Belum ada ranking' + (progR ? " " + esc(App.PROGRAM[progR].nama) : "") + '</b>Ranking muncul setelah jadwal pengumuman paket.</div>';
+      <div class="small muted">${t.ranking_dibuka ? "Lihat peringkat dan posisimu" : t.mode_ranking === "tanggal" ? "Dibuka " + App.fmtTgl(t.pengumuman) : "Dibuka setelah TO ditutup (" + App.fmtTgl(t.selesai) + ")"}</div></a>`;
+    const gambar = () => {
+      document.getElementById("tabRank").innerHTML = [["MINI", "Mini Try Out"], ["FULL", "Try Out Lengkap"]].map(([k, l]) => `<a href="${qp(k)}" data-tab="${k}"${k === tab ? ' aria-current="page"' : ""}>${l} <span class="n">${n[k]}</span></a>`).join("");
+      document.querySelectorAll("#tabRank a").forEach((a) => (a.onclick = (e) => { e.preventDefault(); tab = a.dataset.tab; history.replaceState(null, "", qp(tab)); App.segarkanPemilihProgram(); gambar(); document.querySelector(`#tabRank [data-tab="${tab}"]`).focus(); }));
+      const pil = list.filter((t) => (tipe(t) === "MINI") === (tab === "MINI") && (!q || t.judul.toLowerCase().includes(q)));
+      // yang sudah dibuka dulu
+      pil.sort((a, b) => (b.ranking_dibuka ? 1 : 0) - (a.ranking_dibuka ? 1 : 0));
+      document.getElementById("rankList").innerHTML = pil.length ? `<div class="kartu-grid">${pil.map(kartuR).join("")}</div>`
+        : '<div class="card empty"><div class="ico">' + App.ico(q ? "search" : "trophy") + "</div><b>" + (q ? "Tidak ada paket yang cocok" : "Belum ada ranking " + (tab === "MINI" ? "Mini Try Out" : "Try Out Lengkap") + (progR ? " " + esc(App.PROGRAM[progR].nama) : "")) + "</b>" + (q ? "Coba kata kunci lain." : "Ranking muncul setelah jadwal pengumuman paket.") + "</div>";
+    };
+    let tunda; document.getElementById("cariRank").oninput = (e) => { clearTimeout(tunda); tunda = setTimeout(() => { q = e.target.value.trim().toLowerCase(); gambar(); }, 150); };
+    gambar();
     return;
   }
 

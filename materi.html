@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=30">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="config.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -52,42 +52,62 @@
   const adaIsi = kategori.some((c) => c.materi.length);
   const total = kategori.reduce((a, c) => a + c.materi.length, 0);
   const selesai = kategori.reduce((a, c) => a + c.materi.filter((m) => m.selesai).length, 0);
+  const pct = total ? Math.round(100 * selesai / total) : 0;
   box.innerHTML = `
-    <section class="dash-hero" style="margin-top:4px">
-      <p class="prog-label" style="margin:0 0 10px">Program ${esc(PG.nama)}</p>
-      <h1>Materi ${esc(PG.nama)}</h1>
-      <p>${prog === "skb" ? "Ringkasan materi hukum per bidang, disusun untuk persiapan SKB Hukum." : "Ringkasan materi TWK, TIU, dan TKP untuk persiapan SKD."} Tandai materi yang sudah selesai dipelajari untuk memantau kemajuanmu.</p>
-      ${total ? `<div class="mat-progress" style="max-width:360px;color:#fff"><div class="progress" style="background:rgba(255,255,255,.18)"><i style="width:${Math.round(100 * selesai / total)}%;background:var(--yellow)"></i></div><b class="small">${selesai}/${total} selesai</b></div>` : ""}
-    </section>
-    ${adaIsi ? `<div class="seg mat-filter" id="matFilter" role="group" aria-label="Filter materi">${TAB.map((t) => `<button type="button" data-k="${esc(t.key)}" aria-pressed="false">${esc(t.label)}</button>`).join("")}</div>
+    <header class="ph"><h1>Materi ${esc(PG.nama)}</h1><p>Pilih topik, baca materi, atau buka cheatsheet. Tandai materi yang sudah selesai untuk memantau kemajuanmu.</p></header>
+    ${total ? `<div class="panel mat-ring"><div class="pnl-row"><div><b>${selesai} dari ${total} materi selesai</b><span>Progres materi ${esc(PG.nama)}</span></div><b class="mat-pct">${pct}%</b></div>
+      <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres materi"><i style="width:${pct}%"></i></div></div>` : ""}
+    ${adaIsi ? `<div class="alat"><div class="chips-f" id="matFilter" role="group" aria-label="Filter topik">${TAB.map((t) => `<button type="button" class="chip" data-k="${esc(t.key)}" aria-pressed="false">${esc(t.label)}</button>`).join("")}</div>
+      <label class="cari"><span class="sr-only">Cari materi</span>${I("search")}<input type="search" id="cariMateri" placeholder="Cari materi" autocomplete="off" value="${esc(App.param("q") || "")}"></label></div>
       <div id="matIsi"></div>` :
       `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(PG.nama)} sedang disiapkan</b>Pantau info terbaru di grup komunitas.</div>`}`;
+  // Mini Try Out per topik untuk tautan "Latihan topik ini" (hanya bila paketnya memang ada)
+  let topikLatihan = new Set();
+  try {
+    const to = await App.rpc("daftar_tryout");
+    to.filter((t) => (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI" && App.programDariKode(t.program || t.jenis) === prog)
+      .forEach((t) => topikLatihan.add(App.topikMini(t, kategori)));
+  } catch (e) {}
+  // urutan dalam satu topik: pengantar dulu, lalu materi, cheatsheet/ringkasan di akhir
+  const jenisMateri = (m) => /cheat ?sheet|ringkasan|rangkuman/i.test(m.judul) ? "cheat" : /pengantar|pendahuluan|mengenal/i.test(m.judul) ? "intro" : "isi";
+  const URUT_J = { intro: 0, isi: 1, cheat: 2 };
+  let tabAktif = "";
   if (adaIsi) {
     document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
+    let tunda;
+    $("cariMateri").oninput = () => { clearTimeout(tunda); tunda = setTimeout(() => {
+      const u = new URL(location.href), q = $("cariMateri").value.trim(); if (q) u.searchParams.set("q", q); else u.searchParams.delete("q");
+      history.replaceState(null, "", u); pilihTab(tabAktif, false); }, 150); };
     pilihTab(TAB.some((t) => t.key === App.param("k")) ? App.param("k") : "", false);
   }
 
   function pilihTab(key, simpan) {
+    tabAktif = key;
     document.querySelectorAll("#matFilter button").forEach((b) => { const on = b.dataset.k === key; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     const tab = TAB.find((t) => t.key === key) || TAB[0];
-    const kats = tab.kats.filter((c) => c.materi.length);
+    const q = (($("cariMateri") && $("cariMateri").value) || "").trim().toLowerCase();
+    const kats = tab.kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !q || (m.judul + " " + (m.ringkasan || "")).toLowerCase().includes(q))
+      .map((m, i) => [m, i]).sort((a, b) => URUT_J[jenisMateri(a[0])] - URUT_J[jenisMateri(b[0])] || a[1] - b[1]).map((x) => x[0]) })).filter((c) => c.materi.length);
     $("matIsi").innerHTML = kats.length ? kats.map((c) => kartuKategori(c, key)).join("")
+      : q ? `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada materi yang cocok</b>Coba kata kunci lain atau pilih topik Semua.</div>`
       : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di tab Semua.</div>`;
-    if (simpan) { const u = new URL(location.href); if (key) u.searchParams.set("k", key); else u.searchParams.delete("k"); history.replaceState(null, "", u); }
+    if (simpan) { const u = new URL(location.href); if (key) u.searchParams.set("k", key); else u.searchParams.delete("k"); history.replaceState(null, "", u); App.segarkanPemilihProgram(); }
   }
 
   function kartuKategori(c, key) {
     const n = c.materi.length, d = c.materi.filter((m) => m.selesai).length;
     return `<section class="mat-cat">
       <div class="mat-cat-head">
-        <div><h2>${esc(c.nama)}</h2>${c.deskripsi ? `<p class="small muted">${esc(c.deskripsi)}</p>` : ""}</div>
+        <div><h2>${esc(c.nama)}</h2>${c.deskripsi ? `<p class="small muted">${esc(c.deskripsi)}</p>` : ""}${(() => { const tp = prog === "skd" ? singkatan(c) : c.nama;
+          return tp && topikLatihan.has(tp) ? `<a class="textlink" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(tp)}">${I("bolt")}Latihan Mini Try Out ${esc(tp)}</a>` : ""; })()}</div>
         ${c.terbuka ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n} selesai</span></div>`
           : `<span class="status st-lock">${I("lock")}Khusus pembeli paket</span>`}
       </div>
       <div class="mat-grid">${c.materi.map((m) => {
         const buka = c.terbuka || m.gratis;
         const status = m.selesai ? "Sudah dipelajari" : buka ? "Belum dipelajari" : "Terkunci";
-        const isi = `<span class="mk-top"><span class="mk-tipe">${I(IKON[m.tipe])}${LABEL[m.tipe]}</span>${m.durasi_menit ? `<span class="mk-durasi">${I("clock")}${m.durasi_menit} menit</span>` : ""}</span>
+        const jm = jenisMateri(m);
+        const isi = `<span class="mk-top"><span class="mk-tipe">${I(IKON[m.tipe])}${LABEL[m.tipe]}</span>${jm !== "isi" ? `<span class="mk-jenis">${jm === "cheat" ? "Cheatsheet" : "Pengantar"}</span>` : ""}${m.durasi_menit ? `<span class="mk-durasi">${I("clock")}${m.durasi_menit} menit</span>` : ""}</span>
           <b class="mk-judul">${esc(m.judul)}</b>
           ${m.ringkasan ? `<span class="mk-ring">${esc(m.ringkasan)}</span>` : ""}
           <span class="mk-bawah"><span class="mk-status"><i class="mk-bulat" aria-hidden="true">${m.selesai ? I("centang") : buka ? "" : I("lock")}</i>${status}</span>${m.gratis && !c.terbuka ? '<span class="badge b-ok">Gratis</span>' : ""}</span>`;
