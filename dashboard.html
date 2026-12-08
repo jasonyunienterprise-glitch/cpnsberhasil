@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -24,7 +24,9 @@
         <p id="heroTeks"></p>
       </div>
       <div class="ms-wrap"><div class="mini-stat" id="miniStat" aria-label="Ringkasan Try Out lengkap"></div><p class="ms-mini hidden" id="miniMini"></p></div>
+      <div class="hn hidden" id="heroNext"></div>
     </section>
+    <nav class="kegiatan" id="kegiatan" data-view="beranda" aria-label="Pilih kegiatan"></nav>
     <div class="sec-head" data-view="tryout riwayat" style="margin-top:18px"><h1 id="judulView" style="margin:0"></h1></div>
 
     <div class="card hidden" id="cardProfil">
@@ -110,6 +112,11 @@
   $("progLabel").textContent = "Program " + PG.nama;
   $("heroTeks").textContent = prog === "skb" ? "Persiapan SKB Hukum: try out, materi hukum, dan pembahasan dengan rujukan peraturan." : "Persiapan SKD: try out TWK, TIU, TKP, materi, dan pembahasan.";
   $("lnkSemua").href = "dashboard.html?program=" + prog + "&v=tryout";
+  // Pintas kegiatan: Materi, Mini Try Out, Try Out lengkap (jumlah diisi setelah data dimuat)
+  const KEG = [["materi.html?program=" + prog, "book", "Materi", "Baca materi per topik", "materi"],
+    ["dashboard.html?program=" + prog + "&v=tryout&tipe=MINI", "list", "Mini Try Out", "Latihan singkat per topik", "MINI"],
+    ["dashboard.html?program=" + prog + "&v=tryout&tipe=FULL", "file", "Try Out lengkap", "Simulasi format ujian", "FULL"]];
+  $("kegiatan").innerHTML = KEG.map(([h, ic, j, k, id]) => `<a class="keg" href="${h}"><span class="keg-ico">${App.ico(ic)}</span><span class="keg-teks"><b>${j}</b><small data-keg="${id}">${k}</small></span></a>`).join("");
   // Penyempurnaan tampilan khusus Dashboard SKD (halaman lain tidak terpengaruh)
   const DS = VIEW === "beranda" && prog === "skd";
   document.body.classList.toggle("dash-skd", DS);
@@ -360,6 +367,11 @@
       `<div class="card empty" style="grid-column:1/-1"><div class="ico">${I("check")}</div><b>${selesai.length ? "Semua try out yang terbuka sudah kamu kerjakan" : "Belum ada try out " + App.esc(PG.nama) + " yang terbuka"}</b>${selesai.length ? `<a href="dashboard.html?program=${prog}&v=riwayat">Lihat hasil dan pembahasan ›</a>` : "Pantau info terbaru di grup komunitas."}</div>`;
     pasangAksi($("siap"));
     sorotPilihan();
+    heroBerikut(jalan, terbuka);
+    const nMini = semua.filter((t) => tipeTO(t) === "MINI").length, nFull = semua.length - nMini;
+    const kg = (id, n, sisa) => { const el = document.querySelector(`[data-keg="${id}"]`); if (el) el.textContent = n ? `${n} paket${sisa ? " · " + sisa + " siap dikerjakan" : ""}` : "Segera hadir"; };
+    kg("MINI", nMini, siap.filter((t) => tipeTO(t) === "MINI").length);
+    kg("FULL", nFull, siap.filter((t) => tipeTO(t) !== "MINI").length);
 
     if (DS) {
       if (selesai.length) {
@@ -389,6 +401,47 @@
         <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b>${tipeTO(t) === "MINI" && pctMini(t) != null ? `<div class="small muted">${pctMini(t)}%</div>` : ""}</td>
         <td style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
     }
+  }
+
+  // ---------- Banner: Try Out lengkap berikutnya + hitung mundur ----------
+  let detak = null;
+  function heroBerikut(jalan, terbuka) {
+    const el = $("heroNext");
+    clearInterval(detak);
+    // ujian yang sedang berjalan sudah punya kartu "Lanjutkan" sendiri
+    if (VIEW !== "beranda" || jalan.length) { el.classList.add("hidden"); return; }
+    const now = Date.now(), waktu = (d) => new Date(d).getTime();
+    const belum = semua.filter((t) => tipeTO(t) !== "MINI" && !t.attempt_id && t.status_akses !== "kedaluwarsa" && t.status_akses !== "dicabut");
+    const berjadwal = (t) => t.pakai_jadwal !== false;
+    const buka = belum.filter((t) => terbuka(t) && t.punya_akses).sort((a, b) => (berjadwal(a) ? waktu(a.selesai) : Infinity) - (berjadwal(b) ? waktu(b.selesai) : Infinity));
+    const segera = belum.filter((t) => berjadwal(t) && waktu(t.mulai) > now).sort((a, b) => waktu(a.mulai) - waktu(b.mulai));
+    const kunci = belum.filter((t) => terbuka(t) && !t.punya_akses);
+    const [t, mode] = buka[0] ? [buka[0], "buka"] : segera[0] ? [segera[0], "segera"] : kunci[0] ? [kunci[0], "kunci"] : [];
+    if (!t) { el.classList.add("hidden"); return; }
+    const ak = aksesTO(t);
+    const target = mode === "segera" ? waktu(t.mulai) : berjadwal(t) ? waktu(t.selesai) : null;
+    const label = mode === "buka" ? "Bisa dikerjakan sekarang" : mode === "segera" ? "Try Out berikutnya" : "Sedang dibuka · perlu akses";
+    const ket = mode === "segera" ? "Dibuka " + App.fmtTgl(t.mulai) : berjadwal(t) ? "Ditutup " + App.fmtTgl(t.selesai) : "Tanpa batas waktu";
+    const aksi = mode === "buka" ? `<button class="btn btn-amber" data-mulai="${t.id}">Kerjakan sekarang</button>`
+      : mode === "segera" ? `<a class="btn hn-btn" href="dashboard.html?program=${prog}&v=tryout&t=${t.id}">Lihat jadwal</a>`
+      : ak.k === "voucher" ? `<button class="btn btn-amber" data-voucher>Pakai kode akses</button>` : `<a class="btn btn-amber" href="paket.html?program=${prog}">Lihat paket</a>`;
+    el.innerHTML = `<div class="hn-isi"><span class="hn-label">${label}</span><b class="hn-judul">${App.esc(t.judul)}</b>
+        <span class="hn-meta">${t.jumlah_soal} soal · ${t.durasi_menit} menit · ${ket}</span></div>
+      ${target ? `<div class="hn-hitung" role="timer" aria-label="${mode === "segera" ? "Dibuka dalam" : "Ditutup dalam"}"><span class="hn-sub">${mode === "segera" ? "Dibuka dalam" : "Ditutup dalam"}</span><div class="hn-angka"></div></div>` : ""}
+      <div class="hn-aksi">${aksi}</div>`;
+    el.classList.remove("hidden");
+    pasangAksi(el);
+    if (!target) return;
+    const angka = el.querySelector(".hn-angka");
+    const tik = () => {
+      const ms = target - Date.now();
+      if (ms <= 0) { clearInterval(detak); setTimeout(muat, 1500); return; }
+      const d = Math.ceil(ms / 60000);
+      const hari = Math.floor(d / 1440), jam = Math.floor((d % 1440) / 60), mnt = d % 60;
+      const kotak = (v, l) => `<div><b>${l === "hari" ? v : String(v).padStart(2, "0")}</b><span>${l}</span></div>`;
+      angka.innerHTML = (hari ? kotak(hari, "hari") : "") + kotak(jam, "jam") + kotak(mnt, "menit");
+    };
+    tik(); detak = setInterval(tik, 30000);
   }
 
   // ---------- Grafik perkembangan skor Try Out lengkap (satu garis + garis nilai minimal) ----------
