@@ -42,6 +42,19 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     VOUCHER_KEDALUWARSA: "Kode voucher sudah kedaluwarsa.",
     VOUCHER_HABIS: "Kuota voucher sudah habis.",
     KHUSUS_ADMIN: "Khusus admin.",
+    MODE_TIDAK_VALID: "Mode kartu tidak dikenal.", SLOT_TIDAK_VALID: "Kartu tidak dikenal.",
+    LABEL_TERLALU_PANJANG: "Label maksimal 40 karakter.", JUDUL_TERLALU_PANJANG: "Judul maksimal 90 karakter.",
+    DESKRIPSI_TERLALU_PANJANG: "Deskripsi maksimal 200 karakter.", TOMBOL_TERLALU_PANJANG: "Teks tombol maksimal 28 karakter.",
+    DATA_KARTU_TIDAK_VALID: "Isian kartu tidak valid. Periksa tujuan dan jadwal tayang.",
+    JADWAL_TAYANG_TIDAK_VALID: "Waktu selesai tayang harus setelah waktu mulai.",
+    JADWAL_SUDAH_LEWAT: "Jadwal selesai tayang sudah lewat. Ubah atau kosongkan jadwalnya.",
+    TUJUAN_TIDAK_TERSEDIA: "Tujuan kartu tidak tersedia: belum terbit, nonaktif, atau dari program lain.",
+    TUJUAN_WAJIB: "Pilih tujuan kartu (materi atau paket) sebelum menerbitkan.",
+    GAMBAR_TERLALU_KECIL: "Gambar lebih kecil dari ukuran minimum.", RASIO_GAMBAR_TIDAK_SESUAI: "Rasio gambar tidak sesuai slot. Atur crop lagi.",
+    LOKASI_GAMBAR_TIDAK_VALID: "Gambar harus diunggah lewat form ini (WebP, PNG, atau JPG).",
+    GAMBAR_TIDAK_DITEMUKAN: "File gambar tidak ditemukan di penyimpanan. Unggah ulang.",
+    GAMBAR_TERLALU_BESAR: "File gambar lebih dari 2 MB.", FORMAT_GAMBAR_TIDAK_VALID: "Format gambar harus WebP, PNG, atau JPG.",
+    DRAF_BELUM_ADA: "Simpan draf dulu sebelum menerbitkan.", KARTU_TIDAK_ADA: "Kartu ini belum pernah diatur.",
     SUDAH_ADA_PESERTA: "Soal tidak bisa diganti karena masih ada peserta yang sedang mengerjakan atau sudah selesai. Reset dulu hasil mereka di tab Peserta & Hasil.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
     HARGA_TIDAK_VALID: "Harga normal tidak valid.",
@@ -72,6 +85,8 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     "Email not confirmed": "Email belum dikonfirmasi. Cek kotak masuk email Anda.",
     "User already registered": "Email ini sudah terdaftar. Silakan masuk.",
     "Password should be at least": "Password minimal 6 karakter.",
+    "maximum allowed size": "File melebihi batas ukuran penyimpanan (gambar kartu maks. 2 MB).",
+    "mime type": "Format file ditolak penyimpanan. Gunakan WebP, PNG, atau JPG.",
     "rate limit": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
   };
 
@@ -629,6 +644,9 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     return "Campuran";
   }
 
-  window.App = { topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  // URL publik gambar kartu dashboard (bucket "dashboard")
+  const urlGambarKartu = (p) => p ? URL_SB + "/storage/v1/object/public/dashboard/" + String(p).split("/").map(encodeURIComponent).join("/") : "";
+
+  window.App = { urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

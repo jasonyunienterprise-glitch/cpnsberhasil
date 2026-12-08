@@ -42,3 +42,7 @@ $P -d uji_cpns -f 12_uji_v3_10.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_11_nilai_ulang.sql
 $P -d uji_cpns -f ../v3_11_nilai_ulang.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 13_uji_v3_11.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -c "alter table storage.buckets add column if not exists file_size_limit bigint, add column if not exists allowed_mime_types text[]; alter table storage.objects add column if not exists metadata jsonb, add column if not exists created_at timestamptz default now()"
+$P -d uji_cpns -f ../v3_12_kartu_dashboard.sql
+$P -d uji_cpns -f ../v3_12_kartu_dashboard.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 14_uji_v3_12.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

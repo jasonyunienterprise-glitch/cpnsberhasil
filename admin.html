@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -26,6 +26,7 @@
       <button data-tab="tMateri">Materi</button>
       <button data-tab="tVoucher">Voucher</button>
       <button data-tab="tHarga">Harga Paket</button>
+      <button data-tab="tDash">Tampilan Dashboard</button>
       <button data-tab="tPeserta">Peserta & Hasil</button>
       <button data-tab="tUser">Pengguna</button>
       <button data-tab="tAudit">Log Audit</button>
@@ -142,6 +143,29 @@
           Isi waktu mulai dan berakhir untuk flash sale: harga kembali normal otomatis setelah waktunya habis.</p>
       </div>
       <div id="hList"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ============ TAMPILAN DASHBOARD ============ -->
+    <section id="tDash" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+          <h2 style="margin:0">Tampilan Dashboard</h2>
+          <nav class="prog-seg" id="kdProg" aria-label="Program"><a href="#" data-p="SKD" class="on" aria-current="true">SKD</a><a href="#" data-p="SKB">SKB Hukum</a></nav>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">Atur dua kartu teratas di dashboard peserta. <b>Otomatis</b> (bawaan) memilih materi dan latihan sesuai progres peserta.
+          Kartu <b>Manual</b> tampil setelah diterbitkan. Jika jadwal tayang berakhir, kartu dinonaktifkan, atau materi/paket tujuannya tidak tersedia,
+          dashboard kembali otomatis. Peserta yang sedang mengerjakan ujian tetap melihat "Lanjutkan pengerjaan".</p>
+      </div>
+      <div class="kd-grid" id="kdGrid"><div class="loading">Memuat…</div></div>
+      <div class="card" id="kdPratinjau">
+        <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Pratinjau</h2>
+          <button class="btn btn-ghost btn-sm" type="button" id="kdSegarkan">Muat ulang pratinjau</button></div>
+        <p class="small muted" style="margin:6px 0 12px">Memakai halaman dashboard yang sama dengan peserta, dengan isian form saat ini (belum disimpan pun ikut). Data paket dan progres memakai akun admin ini.</p>
+        <div class="kd-pv">
+          <figure class="kd-pv-desk"><figcaption class="small muted">Desktop (1280 px)</figcaption><div class="kd-pv-bingkai" id="kdPvDesk"></div></figure>
+          <figure class="kd-pv-hp"><figcaption class="small muted">Ponsel (375 px)</figcaption><div class="kd-pv-bingkai" id="kdPvHp"></div></figure>
+        </div>
+      </div>
     </section>
 
     <!-- ============ VOUCHER ============ -->
@@ -339,8 +363,8 @@
   });
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    ["tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ["tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ({ tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -1448,6 +1472,313 @@
   // ================= HARGA PAKET =================
   const rpA = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
   const tglA = (d) => (d ? new Date(d).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "");
+  // ================= TAMPILAN DASHBOARD: kartu Rekomendasi Belajar & Rekomendasi Latihan =================
+  // Lapisan konfigurasi di atas kartu otomatis. Draf dan versi terbit terpisah; gambar di bucket publik "dashboard".
+  const SLOT_KD = {
+    belajar: { nama: "Rekomendasi Belajar", rasio: 4 / 3, css: "4 / 3", rek: [1200, 900], min: [800, 600], rasioTeks: "4:3", tujuan: "Materi",
+      tombol: "Buka materi", label: "Rekomendasi belajar", judul: "Kosongkan untuk memakai judul materi", desk: "Kosongkan untuk memakai kategori dan durasi materi" },
+    latihan: { nama: "Rekomendasi Latihan", rasio: 1, css: "1 / 1", rek: [800, 800], min: [480, 480], rasioTeks: "1:1", tujuan: "Paket latihan",
+      tombol: "Otomatis sesuai status akses", label: "Otomatis sesuai status akses", judul: "Kosongkan untuk memakai nama paket", desk: "Kosongkan untuk memakai syarat akses paket" },
+  };
+  const kd = { prog: "SKD", rows: {}, form: {}, pilihan: { belajar: [], latihan: [] } };
+  const kunciKD = (sl) => kd.prog + "/" + sl;
+  const namaProgKD = () => (kd.prog === "SKB" ? "SKB Hukum" : "SKD");
+  const salinKD = (o) => JSON.parse(JSON.stringify(o || { mode: "otomatis" }));
+  const formKDEl = (sl) => $("kdGrid").querySelector(`[data-slot="${sl}"]`);
+  const bersihKD = (f) => ({ mode: f.mode === "manual" ? "manual" : "otomatis", label: f.label || null, judul: f.judul || null, deskripsi: f.deskripsi || null,
+    tombol: f.tombol || null, tujuan: f.tujuan || null, gambar: f.gambar && f.gambar.path ? { path: f.gambar.path, kecil: f.gambar.kecil || null, w: f.gambar.w, h: f.gambar.h } : null,
+    mulai: f.mulai || null, selesai: f.selesai || null });
+  const samaKD = (a, b) => JSON.stringify(bersihKD(a || {})) === JSON.stringify(bersihKD(b || {}));
+
+  async function muatKartuDash() {
+    $("kdGrid").innerHTML = '<div class="loading">Memuat…</div>';
+    let rows;
+    try { rows = await App.rpc("admin_kartu_dashboard"); }
+    catch (e) { $("kdGrid").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}. Pastikan migrasi v3_12_kartu_dashboard.sql sudah dijalankan di Supabase.</div>`; return; }
+    kd.rows = {}; (rows || []).forEach((r) => (kd.rows[r.program + "/" + r.slot] = r));
+    // file unggahan yang tidak dipakai draf/terbit mana pun (lebih dari 1 jam) dibersihkan
+    App.rpc("admin_gambar_kartu_tak_terpakai").then((l) => l && l.length && sb.storage.from("dashboard").remove(l)).catch(() => {});
+    try { await muatPilihanKD(); } catch (e) { App.toast(App.pesanError(e)); }
+    ["belajar", "latihan"].forEach((sl) => { if (!kd.form[kunciKD(sl)]) kd.form[kunciKD(sl)] = salinKD((kd.rows[kunciKD(sl)] || {}).draf); });
+    $("kdGrid").innerHTML = ["belajar", "latihan"].map((sl) => `<div data-wadah="${sl}"></div>`).join("");
+    ["belajar", "latihan"].forEach(renderSlotKD);
+    pratinjauKD();
+  }
+
+  async function muatPilihanKD() {
+    const [k, t] = await Promise.all([
+      sb.from("categories").select("id,nama,urutan").eq("program", kd.prog).order("urutan"),
+      sb.from("tryouts").select("id,judul,program,tipe,aktif,mode_akses,pakai_jadwal,mulai,selesai,durasi_menit").eq("program", kd.prog).order("created_at", { ascending: false })]);
+    const kat = k.data || [];
+    const m = kat.length ? await sb.from("learning_materials").select("id,judul,status,category_id,urutan").in("category_id", kat.map((x) => x.id)).order("urutan") : { data: [] };
+    kd.pilihan.belajar = kat.map((c) => ({ grup: c.nama, item: (m.data || []).filter((x) => x.category_id === c.id)
+      .map((x) => ({ id: x.id, judul: x.judul, mati: x.status !== "published", ket: x.status !== "published" ? "belum terbit" : "" })) })).filter((g) => g.item.length);
+    const tutup = (x) => x.pakai_jadwal !== false && x.selesai && new Date(x.selesai) <= new Date();
+    const it = (x) => ({ id: x.id, judul: x.judul, t: x, mati: !x.aktif || tutup(x),
+      ket: !x.aktif ? "nonaktif" : tutup(x) ? "sudah ditutup" : x.mode_akses === "voucher" ? "gratis dengan voucher" : x.mode_akses === "berbayar" ? "berbayar" : "gratis" });
+    const td = (t.data || []).filter((x) => !x.program || x.program === kd.prog);
+    kd.pilihan.latihan = [{ grup: "Try Out Lengkap", item: td.filter((x) => x.tipe !== "MINI").map(it) }, { grup: "Mini Try Out", item: td.filter((x) => x.tipe === "MINI").map(it) }].filter((g) => g.item.length);
+  }
+  const cariTujuanKD = (sl, id) => kd.pilihan[sl].flatMap((g) => g.item.map((i) => ({ ...i, grup: g.grup }))).find((i) => i.id === id);
+
+  function statusKD(sl) {
+    const r = kd.rows[kunciKD(sl)];
+    if (!r || !r.terbit) return ["Otomatis", "", "Belum pernah diterbitkan. Dashboard memakai rekomendasi otomatis."];
+    if (!r.aktif) return ["Nonaktif · otomatis", "", `Dinonaktifkan. Versi terakhir terbit ${tglA(r.terbit_at)}.`];
+    const t = r.terbit;
+    if (t.mode !== "manual") return ["Otomatis", "b-info", `Mode otomatis diterbitkan ${tglA(r.terbit_at)}.`];
+    const x = cariTujuanKD(sl, t.tujuan);
+    if (!x || x.mati) return ["Tujuan tidak tersedia · otomatis", "b-warn", "Materi/paket tujuan sudah tidak tersedia, jadi peserta melihat rekomendasi otomatis. Pilih tujuan lain lalu terbitkan."];
+    if (t.mulai && new Date(t.mulai) > new Date()) return ["Terjadwal", "b-info", `Tayang mulai ${tglA(t.mulai)}${t.selesai ? " sampai " + tglA(t.selesai) : ""}.`];
+    if (t.selesai && new Date(t.selesai) <= new Date()) return ["Berakhir · otomatis", "b-warn", `Jadwal tayang berakhir ${tglA(t.selesai)}.`];
+    return ["Manual tayang", "b-ok", `Terbit ${tglA(r.terbit_at)}${r.terbit_oleh ? " oleh " + r.terbit_oleh : ""}${t.selesai ? ", tayang sampai " + tglA(t.selesai) : ""}.`];
+  }
+
+  function gbrKD(sl) {
+    const S = SLOT_KD[sl], g = kd.form[kunciKD(sl)].gambar, id = `kd_${sl}_file`;
+    const kini = g && g.path ? `<div class="kd-gbr-kini"><img src="${esc(g._lokal || App.urlGambarKartu(g.kecil || g.path))}" alt="Hasil crop ${S.nama}" style="aspect-ratio:${S.css}">
+        <div><b>${g.w} × ${g.h} px</b>${g._kb ? `<span class="small muted"> · ${g._kb} KB</span>` : ""}
+        <div class="row" style="gap:8px;margin-top:8px"><label class="btn btn-ghost btn-sm" for="${id}">Ganti gambar</label><button type="button" class="btn btn-ghost btn-sm" data-aksi="hapus-gbr">Hapus gambar</button></div></div></div>` : "";
+    return `<div class="kd-gbr"><label for="${id}">Gambar promosi (opsional)</label>${kini}
+      <input type="file" id="${id}" accept="image/webp,image/png,image/jpeg" data-file${kini ? ' class="sr-only"' : ""}>
+      <ul class="small muted kd-panduan">
+        <li>Disarankan <b>${S.rek[0]} × ${S.rek[1]} px</b>, minimum ${S.min[0]} × ${S.min[1]} px, rasio ${S.rasioTeks}.</li>
+        <li>Format WebP, PNG, atau JPG/JPEG, maksimum 2 MB. Untuk ilustrasi transparan gunakan PNG atau WebP.</li>
+        <li>Rasio lain boleh: atur crop sebelum dipakai. Sisakan ruang aman ±10% dari tepi (garis putus-putus).</li>
+        <li>Tulis judul, syarat promo, dan teks tombol di kolom masing-masing, bukan di dalam gambar, agar tetap terbaca di ponsel.</li>
+        <li>Gambar dioptimalkan otomatis (target ±300 KB, versi kecil untuk ponsel). Tanpa gambar atau bila gagal dimuat, kartu memakai ilustrasi bawaan.</li></ul>
+      <div class="kd-crop hidden" data-crop></div></div>`;
+  }
+
+  function renderSlotKD(sl) {
+    const S = SLOT_KD[sl], f = kd.form[kunciKD(sl)], r = kd.rows[kunciKD(sl)], [st, cls, ket] = statusKD(sl), id = (x) => `kd_${sl}_${x}`, man = f.mode === "manual";
+    const ada = f.tujuan && cariTujuanKD(sl, f.tujuan);
+    const opsi = (f.tujuan && !ada ? `<option value="${esc(f.tujuan)}" selected disabled>(tujuan tersimpan sudah tidak ada)</option>` : "") +
+      kd.pilihan[sl].map((g) => `<optgroup label="${esc(g.grup)}">${g.item.map((x) => `<option value="${x.id}"${x.id === f.tujuan ? " selected" : ""}${x.mati && x.id !== f.tujuan ? " disabled" : ""}>${esc(x.judul)}${x.ket ? " (" + esc(x.ket) + ")" : ""}</option>`).join("")}</optgroup>`).join("");
+    const lokal = (iso) => keLokal(iso);
+    formKDWadah(sl).innerHTML = `<form class="card kd-form" data-slot="${sl}" novalidate aria-labelledby="${id("h")}">
+      <div class="kd-kepala"><h3 id="${id("h")}">${S.nama} <span class="muted" style="font-weight:600">· ${namaProgKD()}</span></h3><span class="badge ${cls}">${esc(st)}</span></div>
+      <p class="small muted kd-ket">${esc(ket)} <b data-draf></b></p>
+      <fieldset class="kd-mode"><legend>Mode</legend>
+        <label class="check"><input type="radio" name="mode_${sl}" value="otomatis"${man ? "" : " checked"}> Otomatis <span class="small muted">(sesuai program dan progres peserta)</span></label>
+        <label class="check"><input type="radio" name="mode_${sl}" value="manual"${man ? " checked" : ""}> Manual <span class="small muted">(isi dan tujuan diatur admin)</span></label></fieldset>
+      <div class="kd-manual${man ? "" : " hidden"}">
+        <label for="${id("tujuan")}">${S.tujuan} tujuan *</label>
+        <select id="${id("tujuan")}" data-k="tujuan"><option value="">— pilih —</option>${opsi}</select>
+        <p class="small muted kd-info" data-info></p>
+        <div class="grid grid-2">
+          <div><label for="${id("label")}">Label kecil</label><input id="${id("label")}" data-k="label" maxlength="40" value="${esc(f.label || "")}" placeholder="${esc(S.label)}"></div>
+          <div><label for="${id("tombol")}">Teks tombol</label><input id="${id("tombol")}" data-k="tombol" maxlength="28" value="${esc(f.tombol || "")}" placeholder="${esc(S.tombol)}"></div>
+        </div>
+        <label for="${id("judul")}">Judul</label><input id="${id("judul")}" data-k="judul" maxlength="90" value="${esc(f.judul || "")}" placeholder="${esc(S.judul)}">
+        <label for="${id("deskripsi")}">Deskripsi singkat</label><textarea id="${id("deskripsi")}" data-k="deskripsi" maxlength="200" rows="2" placeholder="${esc(S.desk)}">${esc(f.deskripsi || "")}</textarea>
+        ${gbrKD(sl)}
+        <div class="grid grid-2">
+          <div><label for="${id("mulai")}">Tayang mulai (WIB, opsional)</label><input type="datetime-local" id="${id("mulai")}" data-k="mulai" value="${lokal(f.mulai)}"></div>
+          <div><label for="${id("selesai")}">Tayang sampai (WIB, opsional)</label><input type="datetime-local" id="${id("selesai")}" data-k="selesai" value="${lokal(f.selesai)}"></div>
+        </div>
+        <p class="small muted" style="margin:4px 0 0">Kosongkan jadwal agar tayang sejak diterbitkan sampai dinonaktifkan. Setelah jadwal berakhir, kartu kembali otomatis.</p>
+      </div>
+      <div class="kd-pesan" data-pesan aria-live="polite"></div>
+      <div class="row kd-aksi">
+        <button type="button" class="btn btn-ghost btn-sm" data-aksi="simpan">Simpan draf</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-aksi="pratinjau">Pratinjau</button>
+        <button type="button" class="btn btn-primary btn-sm" data-aksi="terbit">Terbitkan</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-aksi="nonaktif" data-nonaktif>Nonaktifkan</button>
+      </div></form>`;
+    pasangKD(sl);
+  }
+  const formKDWadah = (sl) => $("kdGrid").querySelector(`[data-wadah="${sl}"]`);
+
+  function bacaKD(sl) {
+    const form = formKDEl(sl), f = kd.form[kunciKD(sl)];
+    if (!form) return f;
+    f.mode = (form.querySelector(`input[name=mode_${sl}]:checked`) || {}).value || "otomatis";
+    form.querySelectorAll("[data-k]").forEach((el) => { f[el.dataset.k] = el.type === "datetime-local" ? keISO(el.value) : el.value.trim(); });
+    return f;
+  }
+  function tandaiKD(sl) {
+    const form = formKDEl(sl), f = kd.form[kunciKD(sl)], r = kd.rows[kunciKD(sl)] || {};
+    form.querySelector(".kd-manual").classList.toggle("hidden", f.mode !== "manual");
+    form.querySelector("[data-draf]").textContent = !samaKD(f, r.draf || { mode: "otomatis" }) ? "Ada perubahan yang belum disimpan."
+      : r.draf && r.terbit && !samaKD(r.draf, r.terbit) ? "Draf tersimpan berbeda dari versi terbit." : r.draf && !r.terbit && f.mode === "manual" ? "Draf belum diterbitkan." : "";
+    form.querySelector("[data-nonaktif]").disabled = !(r.aktif);
+  }
+  function tulisPesanKD(sl, teks, jenis) {
+    const el = formKDEl(sl) && formKDEl(sl).querySelector("[data-pesan]");
+    if (el) el.innerHTML = teks ? `<div class="alert ${jenis === "bad" ? "alert-bad" : "alert-info"} small" style="margin:12px 0 0">${esc(teks)}</div>` : "";
+  }
+
+  async function infoTujuanKD(sl) {
+    const el = formKDEl(sl).querySelector("[data-info]"), f = kd.form[kunciKD(sl)];
+    if (!f.tujuan) { el.textContent = sl === "belajar" ? "Pilih materi yang sudah terbit. Akses materi tetap mengikuti aturan paket peserta." : "Jumlah soal, durasi, tenggat, dan status akses diambil dari data paket."; return; }
+    const x = cariTujuanKD(sl, f.tujuan);
+    if (!x) { el.textContent = "Tujuan tersimpan sudah tidak ada (mungkin dihapus). Peserta melihat rekomendasi otomatis."; return; }
+    if (sl === "belajar") { el.textContent = x.grup + (x.mati ? " · belum terbit: kartu tidak akan tampil sampai materi diterbitkan." : " · akses mengikuti aturan materi."); return; }
+    const t = x.t; let n = "?";
+    try { const r = await sb.from("questions").select("id", { count: "exact", head: true }).eq("tryout_id", t.id); n = r.count ?? "?"; } catch (e) {}
+    const akses = t.mode_akses === "voucher" ? "Gratis dengan voucher" : t.mode_akses === "berbayar" ? "Berbayar" : "Gratis";
+    el.textContent = [x.grup, `${n} soal`, `${t.durasi_menit} menit`, akses, t.pakai_jadwal === false ? "tanpa jadwal" : `${tglA(t.mulai)} – ${tglA(t.selesai)}`].join(" · ")
+      + (x.mati ? ` · ${x.ket}: kartu tidak akan tampil.` : ". Tombol peserta mengikuti status aksesnya (mulai, gunakan voucher, atau lihat paket).");
+  }
+
+  function pasangKD(sl) {
+    const form = formKDEl(sl);
+    form.onsubmit = (e) => e.preventDefault();
+    form.querySelectorAll(`input[name=mode_${sl}]`).forEach((r) => (r.onchange = () => { bacaKD(sl); tandaiKD(sl); }));
+    form.querySelectorAll("[data-k]").forEach((el) => (el.oninput = el.onchange = () => { bacaKD(sl); tandaiKD(sl); if (el.dataset.k === "tujuan") infoTujuanKD(sl); }));
+    form.querySelector("[data-file]").onchange = (e) => { const fl = e.target.files[0]; e.target.value = ""; if (fl) bukaCropKD(sl, fl); };
+    form.querySelectorAll("[data-aksi]").forEach((b) => (b.onclick = () => aksiKD(sl, b.dataset.aksi)));
+    tandaiKD(sl); infoTujuanKD(sl);
+  }
+
+  // ---------- crop + optimasi + unggah ----------
+  const keBlobKD = (cv, type, q) => new Promise((r) => cv.toBlob(r, type, q));
+  async function eksporKD(img, c, ow, oh, tipeAsal) {
+    const cv = document.createElement("canvas"); cv.width = ow; cv.height = oh;
+    const x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    if (tipeAsal === "image/jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, ow, oh); }
+    x.drawImage(img, c.x, c.y, c.cw, c.cw * oh / ow, 0, 0, ow, oh);
+    // WebP bila browser mendukung (transparansi tetap); turunkan kualitas bertahap sampai ±300 KB
+    let b = null;
+    for (const q of [0.88, 0.82, 0.76, 0.7, 0.64]) { b = await keBlobKD(cv, "image/webp", q); if (!b || b.type !== "image/webp") { b = null; break; } if (b.size <= 300 * 1024) break; }
+    if (!b) {
+      const t = tipeAsal === "image/jpeg" ? "image/jpeg" : "image/png";
+      b = await keBlobKD(cv, t, 0.86);
+      if (t === "image/jpeg") for (const q of [0.8, 0.72, 0.65]) { if (b.size <= 300 * 1024) break; b = await keBlobKD(cv, t, q); }
+    }
+    if (!b) throw new Error("Browser tidak bisa memproses gambar ini.");
+    if (b.size > 2 * 1024 * 1024) throw new Error("Hasil gambar lebih dari 2 MB. Pakai gambar yang lebih sederhana atau format WebP/JPG.");
+    return b;
+  }
+  function bukaCropKD(sl, file) {
+    const S = SLOT_KD[sl], box = formKDEl(sl).querySelector("[data-crop]");
+    tulisPesanKD(sl, "");
+    if (!["image/webp", "image/png", "image/jpeg"].includes(file.type)) return tulisPesanKD(sl, "Format harus WebP, PNG, atau JPG/JPEG.", "bad");
+    if (file.size > 2 * 1024 * 1024) return tulisPesanKD(sl, `Ukuran file ${(file.size / 1048576).toFixed(1)} MB. Maksimum 2 MB.`, "bad");
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); tulisPesanKD(sl, "Gambar tidak bisa dibaca. Coba file lain.", "bad"); };
+    img.onload = () => {
+      const W = img.naturalWidth, H = img.naturalHeight, R = S.rasio;
+      const maxW = Math.min(W, H * R), maxH = maxW / R;
+      if (maxW < S.min[0] - 0.5 || maxH < S.min[1] - 0.5) { URL.revokeObjectURL(url); return tulisPesanKD(sl, `Gambar terlalu kecil (${W} × ${H} px). Untuk rasio ${S.rasioTeks} minimal ${S.min[0]} × ${S.min[1]} px.`, "bad"); }
+      const zMax = Math.max(1, maxW / S.min[0]), c = { z: 1, cw: maxW, x: (W - maxW) / 2, y: (H - maxH) / 2 };
+      box.innerHTML = `<p class="small" style="margin:0 0 8px"><b>Atur crop ${S.rasioTeks}</b>. Geser gambar dan atur zoom. Sumber ${W} × ${H} px.</p>
+        <div class="kd-crop-bingkai" tabindex="0" role="group" aria-label="Area crop. Tombol panah menggeser gambar, plus dan minus mengatur zoom." style="aspect-ratio:${S.css}">
+          <img src="${url}" alt="" draggable="false"><span class="kd-aman" aria-hidden="true"></span></div>
+        <label class="kd-zoom">Zoom <input type="range" min="1" max="${zMax.toFixed(3)}" step="0.01" value="1"${zMax <= 1.001 ? " disabled" : ""}></label>
+        <p class="small muted" data-hasil style="margin:4px 0 10px"></p>
+        <div class="row" style="gap:8px"><button type="button" class="btn btn-primary btn-sm" data-pakai>Pakai hasil crop</button><button type="button" class="btn btn-ghost btn-sm" data-batal>Batal</button></div>`;
+      box.classList.remove("hidden");
+      const fr = box.querySelector(".kd-crop-bingkai"), im = fr.querySelector("img"), zr = box.querySelector("input[type=range]");
+      const keluaran = () => { const ow = Math.round(Math.min(S.rek[0], c.cw)); return [ow, Math.round(ow / R)]; };
+      const gambar = () => {
+        const ch = c.cw / R; c.x = Math.max(0, Math.min(W - c.cw, c.x)); c.y = Math.max(0, Math.min(H - ch, c.y));
+        const sk = fr.clientWidth / c.cw;
+        im.style.width = W * sk + "px"; im.style.height = H * sk + "px"; im.style.transform = `translate(${-c.x * sk}px,${-c.y * sk}px)`;
+        const [ow, oh] = keluaran();
+        box.querySelector("[data-hasil]").textContent = `Hasil: ${ow} × ${oh} px${ow < S.rek[0] ? ` (di bawah ukuran disarankan ${S.rek[0]} × ${S.rek[1]} px, masih di atas minimum)` : ""}.`;
+      };
+      const zoom = (z) => { const cx = c.x + c.cw / 2, cy = c.y + c.cw / R / 2; c.z = Math.max(1, Math.min(zMax, z)); c.cw = maxW / c.z; c.x = cx - c.cw / 2; c.y = cy - c.cw / R / 2; zr.value = c.z; gambar(); };
+      zr.oninput = () => zoom(+zr.value);
+      let seret = null;
+      fr.onpointerdown = (e) => { seret = [e.clientX, e.clientY, c.x, c.y]; fr.setPointerCapture(e.pointerId); };
+      fr.onpointermove = (e) => { if (!seret) return; const sk = fr.clientWidth / c.cw; c.x = seret[2] - (e.clientX - seret[0]) / sk; c.y = seret[3] - (e.clientY - seret[1]) / sk; gambar(); };
+      fr.onpointerup = fr.onpointercancel = () => (seret = null);
+      fr.onwheel = (e) => { if (zMax <= 1.001) return; e.preventDefault(); zoom(c.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06)); };
+      fr.onkeydown = (e) => {
+        const d = c.cw * 0.03, m = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+        if (m) { e.preventDefault(); c.x += m[0]; c.y += m[1]; gambar(); }
+        else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoom(c.z * 1.1); } else if (e.key === "-") { e.preventDefault(); zoom(c.z / 1.1); }
+      };
+      if (window.ResizeObserver) new ResizeObserver(gambar).observe(fr);
+      gambar(); fr.focus();
+      box.querySelector("[data-batal]").onclick = () => { box.classList.add("hidden"); box.innerHTML = ""; URL.revokeObjectURL(url); };
+      box.querySelector("[data-pakai]").onclick = async (ev) => {
+        const tb = ev.currentTarget; tb.disabled = true; tb.textContent = "Mengunggah…";
+        try {
+          const [ow, oh] = keluaran();
+          const besar = await eksporKD(img, c, ow, oh, file.type), kecil = await eksporKD(img, c, Math.round(ow / 2), Math.round(oh / 2), file.type);
+          const ext = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" };
+          const dasar = `${kd.prog.toLowerCase()}/${sl}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+          const p1 = `${dasar}.${ext[besar.type]}`, p2 = `${dasar}-kecil.${ext[kecil.type]}`;
+          for (const [p, b] of [[p1, besar], [p2, kecil]]) {
+            const { error } = await sb.storage.from("dashboard").upload(p, b, { contentType: b.type, upsert: false, cacheControl: "31536000" });
+            if (error) throw error;
+          }
+          bacaKD(sl);
+          kd.form[kunciKD(sl)].gambar = { path: p1, kecil: p2, w: ow, h: oh, _lokal: URL.createObjectURL(besar), _kb: Math.round(besar.size / 1024) };
+          URL.revokeObjectURL(url);
+          renderSlotKD(sl);
+          tulisPesanKD(sl, `Gambar siap (${ow} × ${oh} px, ${Math.round(besar.size / 1024)} KB). Simpan draf atau terbitkan agar dipakai.`, "ok");
+          pratinjauKD();
+        } catch (e) { tb.disabled = false; tb.textContent = "Pakai hasil crop"; tulisPesanKD(sl, App.pesanError(e), "bad"); }
+      };
+    };
+    img.src = url;
+  }
+
+  // ---------- simpan draf / pratinjau / terbitkan / nonaktifkan ----------
+  async function aksiKD(sl, aksi) {
+    const S = SLOT_KD[sl], k = kunciKD(sl), f = bacaKD(sl), data = bersihKD(f);
+    if (aksi === "pratinjau") { pratinjauKD(true); return; }
+    if (aksi === "hapus-gbr") { f.gambar = null; renderSlotKD(sl); tulisPesanKD(sl, "Gambar dilepas. Simpan draf atau terbitkan untuk menerapkan; kartu memakai ilustrasi bawaan.", "ok"); pratinjauKD(); return; }
+    if (data.mulai && data.selesai && new Date(data.selesai) <= new Date(data.mulai)) return tulisPesanKD(sl, "Waktu selesai tayang harus setelah waktu mulai.", "bad");
+    if (aksi === "terbit") {
+      if (data.mode === "manual" && !data.tujuan) return tulisPesanKD(sl, `Pilih ${S.tujuan.toLowerCase()} tujuan sebelum menerbitkan.`, "bad");
+      if (data.mode === "manual" && data.selesai && new Date(data.selesai) <= new Date()) return tulisPesanKD(sl, "Jadwal selesai tayang sudah lewat.", "bad");
+      if (!confirm(data.mode === "manual"
+        ? `Terbitkan ${S.nama} ${namaProgKD()} ke dashboard semua peserta ${data.mulai ? "mulai " + tglA(data.mulai) : "sekarang"}?`
+        : `Terbitkan mode otomatis untuk ${S.nama} ${namaProgKD()}? Peserta melihat rekomendasi otomatis.`)) return;
+    }
+    if (aksi === "nonaktif" && !confirm(`Nonaktifkan ${S.nama} ${namaProgKD()}? Dashboard peserta kembali memakai rekomendasi otomatis. Draf tetap tersimpan.`)) return;
+    const tombol = [...formKDEl(sl).querySelectorAll(".kd-aksi button")]; tombol.forEach((b) => (b.disabled = true));
+    try {
+      if (aksi === "simpan" || aksi === "terbit") kd.rows[k] = await App.rpc("admin_simpan_kartu", { p_program: kd.prog, p_slot: sl, p_draf: data });
+      if (aksi === "terbit") kd.rows[k] = await App.rpc("admin_terbitkan_kartu", { p_program: kd.prog, p_slot: sl });
+      if (aksi === "nonaktif") kd.rows[k] = await App.rpc("admin_nonaktifkan_kartu", { p_program: kd.prog, p_slot: sl });
+      const lok = f.gambar && f.gambar._lokal ? { _lokal: f.gambar._lokal, _kb: f.gambar._kb } : null;
+      if (aksi !== "nonaktif") { kd.form[k] = salinKD(kd.rows[k].draf || data); if (lok && kd.form[k].gambar) Object.assign(kd.form[k].gambar, lok); }
+      renderSlotKD(sl);
+      tulisPesanKD(sl, { simpan: "Draf disimpan. Belum tampil ke peserta.",
+        terbit: data.mode === "manual" ? (data.mulai && new Date(data.mulai) > new Date() ? `Diterbitkan. Tayang mulai ${tglA(data.mulai)}.` : "Diterbitkan. Kartu tampil di dashboard peserta.") : "Diterbitkan: kartu memakai rekomendasi otomatis.",
+        nonaktif: "Dinonaktifkan. Dashboard peserta kembali otomatis." }[aksi], "ok");
+    } catch (e) {
+      tombol.forEach((b) => (b.disabled = false)); tandaiKD(sl);
+      tulisPesanKD(sl, App.pesanError(e), "bad");
+    }
+  }
+
+  // ---------- pratinjau: dashboard peserta di iframe dengan isian form saat ini ----------
+  function pratinjauKD(gulir) {
+    const x = { program: kd.prog };
+    ["belajar", "latihan"].forEach((sl) => { const f = bacaKD(sl); x[sl] = f && f.mode === "manual" ? bersihKD(f) : null; });
+    try { localStorage.setItem("cb_pratinjau_kartu", JSON.stringify(x)); } catch (e) {}
+    const url = `dashboard.html?program=${kd.prog.toLowerCase()}&pratinjau=kartu&_=${Date.now()}`;
+    [["kdPvDesk", 1280, 860, "desktop"], ["kdPvHp", 375, 780, "ponsel"]].forEach(([id, w, h, nm]) => {
+      const box = $(id); let fr = box.querySelector("iframe");
+      if (!fr) { fr = document.createElement("iframe"); fr.title = "Pratinjau dashboard " + nm; fr.width = w; fr.height = h; fr.dataset.w = w; fr.dataset.h = h; box.appendChild(fr); }
+      fr.src = url;
+    });
+    skalaPvKD();
+    if (gulir) $("kdPratinjau").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function skalaPvKD() {
+    document.querySelectorAll(".kd-pv-bingkai iframe").forEach((fr) => {
+      const box = fr.parentElement, w = +fr.dataset.w, h = +fr.dataset.h, sk = Math.min(1, (box.clientWidth || w) / w);
+      fr.style.transform = `scale(${sk})`; box.style.height = Math.round(h * sk) + "px";
+    });
+  }
+  window.addEventListener("resize", skalaPvKD);
+  $("kdSegarkan").onclick = () => pratinjauKD();
+  $("kdProg").querySelectorAll("a").forEach((a) => (a.onclick = (e) => {
+    e.preventDefault(); if (a.dataset.p === kd.prog) return;
+    ["belajar", "latihan"].forEach((sl) => bacaKD(sl));
+    kd.prog = a.dataset.p;
+    $("kdProg").querySelectorAll("a").forEach((x) => { x.classList.toggle("on", x === a); if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+    muatKartuDash();
+  }));
+
   async function muatHarga() {
     let data;
     try { data = await App.rpc("admin_daftar_harga"); }

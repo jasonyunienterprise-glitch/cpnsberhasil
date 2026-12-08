@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -460,42 +460,118 @@
   const waktuTO = (t) => t.pakai_jadwal === false ? (t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu")
     : new Date(t.mulai) > new Date() ? "Dibuka " + App.fmtTgl(t.mulai) : "Ditutup " + App.fmtTgl(t.selesai);
 
-  // Promo dari paket yang sah di program ini: Try Out gratis → gratis dengan voucher → Mini Try Out gratis →
-  // harga promo Full Akses yang sedang berjalan. Paket yang sudah ditutup, dicabut, kedaluwarsa, atau sudah dikerjakan tidak dipakai.
+  // ---------- Kartu yang bisa diatur admin (Admin → Tampilan Dashboard) ----------
+  // Hanya kartu manual yang sedang tayang dan tujuannya masih ada yang dikirim server. Bila kosong, gagal dimuat,
+  // atau tujuannya tidak ada di daftar peserta ini, dashboard memakai rekomendasi otomatis seperti biasa.
+  const KARTU = { belajar: null, latihan: null };
+  let PRATINJAU = false;
+  async function ambilKartu() {
+    if (App.param("pratinjau") === "kartu" && p && p.is_admin) {
+      PRATINJAU = true;
+      try {
+        const x = JSON.parse(localStorage.getItem("cb_pratinjau_kartu") || "null");
+        if (x && x.program === PG.kode) ["belajar", "latihan"].forEach((k) => { if (x[k] && x[k].mode === "manual") KARTU[k] = x[k]; });
+      } catch (e) {}
+      return;
+    }
+    try { (await App.rpc("kartu_dashboard", { p_program: PG.kode }) || []).forEach((k) => { if (k && k.mode === "manual" && KARTU.hasOwnProperty(k.slot)) KARTU[k.slot] = k; }); }
+    catch (e) { /* fungsi belum dipasang atau gagal dimuat: tetap otomatis */ }
+  }
+  const kartuSiap = VIEW === "beranda" ? ambilKartu() : Promise.resolve();
+
+  // ilustrasi bawaan: kartu dokumen miring dengan ikon buku dan tanda centang emas
+  const ILUS = `<svg class="rek-ilus" viewBox="0 0 220 200" aria-hidden="true" focusable="false">
+    <g transform="rotate(9 120 100)"><rect x="66" y="30" width="112" height="142" rx="14" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/></g>
+    <g transform="rotate(-7 105 100)">
+      <rect x="44" y="22" width="120" height="152" rx="15" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.42)" stroke-width="1.6"/>
+      <rect x="62" y="42" width="30" height="30" rx="8" fill="rgba(255,255,255,.14)"/>
+      <path d="M69 51.5c3.2-1.6 6.4-1.6 8 0v14c-1.6-1.6-4.8-1.6-8 0zM85 51.5c-3.2-1.6-6.4-1.6-8 0v14c1.6-1.6 4.8-1.6 8 0z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M62 92h82M62 110h82M62 128h56" stroke="rgba(255,255,255,.38)" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <circle cx="160" cy="158" r="21" style="fill:var(--rek-emas,#FFD27A)" stroke="rgba(0,0,0,.12)" stroke-width="1.5"/>
+    <path d="M150.5 158.5l6.5 6.5 13-13.5" fill="none" stroke="#1B1405" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // gambar unggahan admin; versi kecil untuk layar sempit. Bila gagal dimuat diganti ilustrasi bawaan / dihilangkan.
+  function gambarKartu(g, kelas, sizes) {
+    if (!g || !g.path) return "";
+    const src = App.urlGambarKartu(g.path), kecil = g.kecil ? App.urlGambarKartu(g.kecil) : "";
+    const set = kecil ? ` srcset="${kecil} ${Math.round(g.w / 2)}w, ${src} ${g.w}w" sizes="${sizes}"` : "";
+    return `<figure class="${kelas}"><img src="${src}"${set} width="${g.w}" height="${g.h}" alt="" decoding="async" data-gbr-kartu></figure>`;
+  }
+  function jagaGambar(box, cadangan) {
+    box.querySelectorAll("img[data-gbr-kartu]").forEach((img) => {
+      const gagal = () => { const f = img.closest("figure"); if (!f) return; if (cadangan) { f.parentElement.classList.add("tanpa-gbr"); f.outerHTML = cadangan; } else f.remove(); };
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) gagal(); else img.addEventListener("error", gagal, { once: true });
+    });
+  }
+
+  // Tombol kartu latihan selalu mengikuti alur akses yang sudah ada untuk peserta ini
+  const ditutup = (t) => t.pakai_jadwal !== false && new Date(t.selesai) <= new Date();
+  const bisaDipromosikan = (t) => t && !t.attempt_selesai && !ditutup(t) && !["kedaluwarsa", "dicabut"].includes(t.status_akses);
+  function aksiLatihan(t, teks) {
+    const mini = tipeTO(t) === "MINI", ak = aksesTO(t);
+    if (t.attempt_id && !t.attempt_selesai) return [`ujian.html?a=${t.attempt_id}`, "Lanjutkan pengerjaan"];
+    if (t.pakai_jadwal !== false && new Date(t.mulai) > new Date()) return [lp(t), "Lihat jadwal"];
+    if (t.punya_akses) return [lp(t), teks || (mini ? "Coba Mini Try Out" : "Mulai Try Out")];
+    if (ak.k === "voucher") return [lp(t), teks || "Gunakan voucher"];
+    return [mini || !hargaTo ? `paket.html?program=${prog}` : `paket.html?program=${prog}&to=${t.id}`, teks || "Lihat paket"];
+  }
+  function syaratLatihan(t) {
+    const ak = aksesTO(t), mini = tipeTO(t) === "MINI";
+    if (ak.k === "voucher") return t.punya_akses ? "Kode voucher sudah kamu gunakan. Paket siap dikerjakan sesuai jadwal." : "Masukkan kode voucher dari grup komunitas untuk membuka paket ini.";
+    if (ak.k === "bayar" && !t.punya_akses) return mini ? `Terbuka untuk pemilik paket Full Akses ${PG.nama}.` : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out dengan paket Full Akses.` : `Buka dengan paket Full Akses ${PG.nama}.`;
+    return mini ? "Latihan singkat dengan pembahasan." : "Simulasi dengan format ujian. Lengkapi profil sebelum mulai.";
+  }
+  function isiKartuLatihan(t, o) {
+    const ak = aksesTO(t), [href, tombol] = aksiLatihan(t, o.tombol);
+    return `<div class="promo-isi">${gambarKartu(o.gambar, "promo-gbr", "(max-width:760px) 76px, 108px")}
+      <p class="promo-tag">${I(o.ic || "gift")}${App.esc(o.label)}</p>
+      <h2 id="promoJudul">${App.esc(o.judul || t.judul)}</h2>
+      <p class="promo-desk">${App.esc(o.deskripsi || syaratLatihan(t))}</p>
+      <ul class="promo-meta" aria-label="Rincian paket"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li class="pm-tgl">${I("cal")}${App.esc(waktuTO(t))}</li></ul>
+      <p class="promo-akses"><span class="ds-akses ds-${ak.k}">${ak.k === "gratis" ? "" : I(ak.ic)}${ak.t}</span></p></div>
+      <a class="btn promo-btn" href="${href}">${App.esc(tombol)}</a>`;
+  }
+
+  // Rekomendasi Latihan. Manual (admin) bila paketnya masih bisa dipakai peserta ini; selain itu otomatis:
+  // Try Out gratis → gratis dengan voucher → Mini Try Out gratis → harga promo Full Akses yang sedang berjalan.
   async function kartuPromo(d) {
     const el = $("promo");
-    const aktif = (t) => !t.attempt_id && !["kedaluwarsa", "dicabut"].includes(t.status_akses) && (t.pakai_jadwal === false || new Date(t.selesai) > new Date());
-    const awal = (a, b) => new Date(a.mulai || 0) - new Date(b.mulai || 0);
-    const full = semua.filter((t) => aktif(t) && tipeTO(t) !== "MINI");
-    const tg = full.filter((t) => aksesTO(t).k === "gratis").sort(awal)[0], tv = full.filter((t) => aksesTO(t).k === "voucher").sort(awal)[0];
-    const tm = semua.filter((t) => aktif(t) && tipeTO(t) === "MINI" && aksesTO(t).k !== "bayar" && d.terbuka(t))[0];
+    const kl = KARTU.latihan, tk = kl && semua.find((t) => t.id === kl.tujuan);
     let html = "";
-    if (tg || tv || tm) {
-      const t = tg || tv || tm, ak = aksesTO(t), mini = t === tm;
-      const label = mini ? "Coba Mini Try Out" : ak.k === "voucher" ? "Try Out gratis dengan voucher" : "Try Out gratis";
-      const syarat = ak.k === "voucher" ? (t.punya_akses ? "Kode voucher sudah kamu gunakan. Paket siap dikerjakan sesuai jadwal." : "Masukkan kode voucher dari grup komunitas untuk membuka paket ini.")
-        : mini ? "Latihan singkat dengan pembahasan, gratis untuk semua peserta." : "Gratis untuk semua peserta. Lengkapi profil sebelum mulai.";
-      const tombol = ak.k === "voucher" && !t.punya_akses ? "Gunakan voucher" : mini ? "Coba Mini Try Out" : "Lihat paket gratis";
-      html = `<p class="promo-tag">${I("gift")}${label}</p>
-        <h2 id="promoJudul">${App.esc(t.judul)}</h2>
-        <p class="promo-meta">${t.jumlah_soal} soal · ${t.durasi_menit} menit · ${waktuTO(t)}</p>
-        <p class="promo-syarat"><span class="ds-akses ds-${ak.k}">${ak.k === "gratis" ? "" : I(ak.ic)}${ak.t}</span>${syarat}</p>
-        <a class="btn btn-amber" href="${lp(t)}">${tombol}</a>`;
+    if (bisaDipromosikan(tk)) {
+      const ak = aksesTO(tk);
+      html = isiKartuLatihan(tk, { label: kl.label || (ak.k === "voucher" ? "Gratis dengan voucher" : ak.k === "gratis" ? (tipeTO(tk) === "MINI" ? "Coba Mini Try Out" : "Try Out gratis") : "Rekomendasi latihan"),
+        judul: kl.judul, deskripsi: kl.deskripsi, tombol: kl.tombol, gambar: kl.gambar });
     } else {
-      // tidak ada paket gratis: tampilkan harga promo Full Akses bila admin sedang menjalankan promo
-      let h = null; try { h = (await App.harga())[prog === "skb" ? "FULL_SKB" : "FULL_SKD"]; } catch (e) {}
-      if (h && h.promo_aktif) html = `<p class="promo-tag">${I("gift")}${App.esc(h.promo_label || "Harga promo")}</p>
-        <h2 id="promoJudul">${App.esc(h.nama)}</h2>
-        <p class="promo-meta">Semua Try Out, Mini Try Out, dan materi ${App.esc(PG.nama)}</p>
-        <p class="promo-harga"><b>${App.rupiah(h.harga)}</b> <s>${App.rupiah(h.harga_dasar)}</s></p>
-        <a class="btn btn-amber" href="paket.html?program=${prog}">Lihat paket</a>`;
+      const aktif = (t) => !t.attempt_id && !["kedaluwarsa", "dicabut"].includes(t.status_akses) && (t.pakai_jadwal === false || new Date(t.selesai) > new Date());
+      const awal = (a, b) => new Date(a.mulai || 0) - new Date(b.mulai || 0);
+      const full = semua.filter((t) => aktif(t) && tipeTO(t) !== "MINI");
+      const tg = full.filter((t) => aksesTO(t).k === "gratis").sort(awal)[0], tv = full.filter((t) => aksesTO(t).k === "voucher").sort(awal)[0];
+      const tm = semua.filter((t) => aktif(t) && tipeTO(t) === "MINI" && aksesTO(t).k !== "bayar" && d.terbuka(t))[0];
+      if (tg || tv || tm) {
+        const t = tg || tv || tm, ak = aksesTO(t), mini = t === tm;
+        html = isiKartuLatihan(t, { label: mini ? "Coba Mini Try Out" : ak.k === "voucher" ? "Try Out gratis dengan voucher" : "Try Out gratis",
+          deskripsi: ak.k === "voucher" ? "" : mini ? "Latihan singkat dengan pembahasan, gratis untuk semua peserta." : "Gratis untuk semua peserta. Lengkapi profil sebelum mulai.",
+          tombol: ak.k === "voucher" && !t.punya_akses ? "Gunakan voucher" : mini ? "Coba Mini Try Out" : "Lihat paket gratis" });
+      } else {
+        // tidak ada paket gratis: tampilkan harga promo Full Akses bila admin sedang menjalankan promo
+        let h = null; try { h = (await App.harga())[prog === "skb" ? "FULL_SKB" : "FULL_SKD"]; } catch (e) {}
+        if (h && h.promo_aktif) html = `<div class="promo-isi"><p class="promo-tag">${I("gift")}${App.esc(h.promo_label || "Harga promo")}</p>
+          <h2 id="promoJudul">${App.esc(h.nama)}</h2>
+          <p class="promo-desk">Semua Try Out, Mini Try Out, dan materi ${App.esc(PG.nama)}.</p>
+          <p class="promo-harga"><b>${App.rupiah(h.harga)}</b> <s>${App.rupiah(h.harga_dasar)}</s></p></div>
+          <a class="btn promo-btn" href="paket.html?program=${prog}">Lihat paket</a>`;
+      }
     }
     el.innerHTML = html;
     el.classList.toggle("hidden", !html);
     $("rek").parentElement.classList.toggle("tanpa-promo", !html);
+    jagaGambar(el, "");
   }
 
   async function renderBeranda(d) {
+    await kartuSiap;
+    if (PRATINJAU) $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-warn small" style="margin-bottom:12px">Pratinjau kartu dari Admin → Tampilan Dashboard. Belum tampil ke peserta.</div>`);
     kartuPromo(d);
     const kat = (await ambilMateri()) || [];
     const semuaM = kat.flatMap((c) => c.materi.map((m) => ({ ...m, buka: c.terbuka || m.gratis, kat: c.nama })));
@@ -515,7 +591,17 @@
       : akhir ? { ic: "chart", k: "Pelajari pembahasan", j: akhir.judul, p: `Nilai ${akhir.total}. Tinjau pembahasan untuk menemukan topik yang perlu dipelajari kembali.`, b: `<a class="btn btn-amber" href="hasil.html?a=${akhir.attempt_id}">Lihat pembahasan</a>` }
       : next ? { ic: "book", k: "Rekomendasi belajar", j: next.judul, p: metaM(next) + ".", b: keMateri(next, "Buka materi") }
       : { ic: "book", k: "Mulai persiapan", j: "Materi " + PG.nama, p: "Lihat materi dan paket latihan yang tersedia untuk program ini.", b: `<a class="btn btn-amber" href="materi.html?program=${prog}">Lihat materi</a>` };
-    $("rek").innerHTML = `<p class="rek-kicker">${I(r.ic)}${r.k}</p><h2 id="rekJudul">${App.esc(r.j)}</h2><p class="rek-teks">${App.esc(r.p)}</p><div class="rek-aksi">${r.b}</div>`;
+    // Rekomendasi Belajar manual dari admin: tampil bila tidak ada sesi ujian yang berjalan dan materinya ada
+    // di daftar peserta. Materi yang sedang dipelajari tetap bisa dilanjutkan lewat tautan di bawah tombol.
+    const kb = KARTU.belajar, mB = !sesi && kb && semuaM.find((m) => m.id === kb.tujuan);
+    if (mB) Object.assign(r, { ic: "book", k: kb.label || "Rekomendasi belajar", j: kb.judul || mB.judul, p: kb.deskripsi || metaM(mB) + ".",
+      b: keMateri(mB, kb.tombol || (mB.selesai ? "Baca lagi" : "Buka materi")) + (next && sudah && next.id !== mB.id
+        ? `<a class="rek-lanjut" href="materi.html?program=${prog}&m=${next.id}">Lanjutkan materi: ${App.esc(next.judul)}</a>` : "") });
+    const gb = mB ? gambarKartu(kb.gambar, "rek-gbr", "(max-width:760px) 240px, 300px") : "";
+    $("rek").innerHTML = `<div class="rek-isi"><p class="rek-kicker">${I(r.ic)}${App.esc(r.k)}</p><h2 id="rekJudul">${App.esc(r.j)}</h2><p class="rek-teks">${App.esc(r.p)}</p><div class="rek-aksi">${r.b}</div></div>
+      <div class="rek-art${gb ? "" : " tanpa-gbr"}" aria-hidden="true">${gb || ILUS}</div>`;
+    $("rek").classList.toggle("rek-panjang", String(r.j).length > 56);
+    jagaGambar($("rek"), ILUS);
     pasangAksi($("rek"));
 
     const pct = bisa.length ? Math.round(100 * sudah / bisa.length) : 0;
