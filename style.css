@@ -1400,6 +1400,9 @@ body.tema-skb .topbar,body.tema-skb .sidebar,body.tema-skb .prog-tabs{background
 @media(min-width:1024px){
   body.has-sidebar{padding-left:248px}
   body.has-sidebar .sidebar{width:248px;padding:22px 16px}
+  /* mode sidebar diciutkan: harus tetap 76px (aturan di atas punya spesifisitas sama) */
+  body.has-sidebar.sb-mini{padding-left:76px}
+  body.has-sidebar.sb-mini .sidebar{width:76px;padding:14px 10px}
 }
 .sb-utama{margin-top:14px}
 .sb-nav a{min-height:44px;color:var(--muted)}
