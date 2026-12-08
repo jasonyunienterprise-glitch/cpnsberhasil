@@ -1,0 +1,7 @@
+# Halaman HTML selalu dicek ulang ke server, supaya pengunjung tidak melihat
+# versi lama setelah publish. CSS/JS sudah memakai ?v=, jadi aman di-cache.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html?$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
