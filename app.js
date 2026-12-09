@@ -1,6 +1,16 @@
 // Fungsi bersama untuk semua halaman
 // Mode malam/siang: dipasang sebelum halaman tampil supaya tidak berkedip.
 try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.classList.add("gelap"); } catch (e) {}
+// Supaya halaman tidak "melompat" saat dimuat: bila ada sesi tersimpan di perangkat ini, ruang untuk sidebar
+// (laptop) sudah disiapkan sebelum menu digambar. Kelas ini dilepas lagi oleh App.topbar().
+try {
+  const hlm = location.pathname.split("/").pop() || "index.html";
+  const adaSesi = Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+  if (adaSesi && !/^(masuk|reset|ujian|admin|syarat|privasi|404)\.html$/.test(hlm)) {
+    document.documentElement.classList.add("pra-sb");
+    if (localStorage.getItem("cb_sidebar") === "mini") document.documentElement.classList.add("pra-sb-mini");
+  }
+} catch (e) {}
 (function () {
   const K = window.KONFIG;
   if (!K || K.SUPABASE_URL.includes("XXXX")) {
@@ -161,6 +171,10 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   function param(n) { return new URLSearchParams(location.search).get(n); }
+  // Nama paket untuk peserta: singkatan subtes di awal judul dipanjangkan, mis. "TWK 1" -> "Tes Wawasan Kebangsaan 1".
+  // Judul di database tidak diubah; admin tetap melihat nama aslinya.
+  const SUBTES_PANJANG = { TWK: "Tes Wawasan Kebangsaan", TIU: "Tes Intelegensia Umum", TKP: "Tes Karakteristik Pribadi" };
+  const namaTO = (j) => String(j == null ? "" : j).replace(/^\s*(TWK|TIU|TKP)(\d)?(?=$|[\s\d:.,\-–—()])/i, (m, k, d) => SUBTES_PANJANG[k.toUpperCase()] + (d ? " " + d : ""));
   // Teks soal untuk peserta: catatan untuk admin seperti "(Lihat gambar: TIU_Analogi_TO01_1.png)" tidak ditampilkan.
   const RE_CATATAN_GAMBAR = /[ \t]*\(\s*lihat\s+gambar\s*:[^)\n]*\)[ \t]*|[ \t]*\blihat\s+gambar\s*:\s*\S+\.(?:png|jpe?g|webp|gif|svg)\b[ \t]*/gi;
   const teksSoal = (s) => String(s == null ? "" : s).replace(RE_CATATAN_GAMBAR, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -366,7 +380,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
           '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
-        : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
+        : path === "masuk.html" ? "" : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
       "</div></nav></div>";
     // navigasi bawah untuk HP (hanya bila sudah masuk)
     let bn = document.getElementById("bottomnav");
@@ -427,6 +441,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
       el.insertAdjacentElement("afterend", pt);
     }
     document.querySelectorAll("#progTabs [data-prog], .tb-prog [data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
+    document.documentElement.classList.remove("pra-sb", "pra-sb-mini");
     segarkanTombolTema();
     const b = el.querySelector("#btnKeluar");
     if (b) b.onclick = keluar;
@@ -454,7 +469,7 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
         <div class="small"><b style="color:#fff">Tautan</b><br>${tautan}</div>
         <div class="small"><b style="color:#fff">Informasi</b><br><a href="privasi.html">Kebijakan Privasi</a><br><a href="syarat.html">Syarat & Ketentuan</a><br>${waLink() ? `<a href="${esc(waLink())}" target="_blank" rel="noopener">WhatsApp admin</a><br>` : ""}<a href="${esc(K.INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a></div>
       </div>
-      <p class="small" style="margin-top:20px;opacity:.7">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>
+      <p class="small" style="margin-top:20px;opacity:.85">Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p>
     </div>`;
   }
 
@@ -647,6 +662,6 @@ try { if (localStorage.getItem("cb_tema") === "gelap") document.documentElement.
   // URL publik gambar kartu dashboard (bucket "dashboard")
   const urlGambarKartu = (p) => p ? URL_SB + "/storage/v1/object/public/dashboard/" + String(p).split("/").map(encodeURIComponent).join("/") : "";
 
-  window.App = { urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { namaTO, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

@@ -4,19 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk — CPNS Berhasil</title>
+<meta name="description" content="Masuk atau daftar akun CPNS Berhasil untuk mengerjakan Try Out SKD dan SKB Hukum dengan sistem CAT.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Masuk — CPNS Berhasil"><meta property="og:description" content="Masuk atau daftar akun CPNS Berhasil untuk mengerjakan Try Out SKD dan SKB Hukum dengan sistem CAT."><meta property="og:url" content="https://cpnsberhasil.com/masuk.html">
+<meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=32">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<link rel="stylesheet" href="style.css?v=33">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
+<script src="config.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main><div class="wrap"><div class="auth-wrap">
   <div class="card">
+    <h1 class="sr-only" id="judulAuth">Masuk ke CPNS Berhasil</h1>
     <div class="seg" style="width:100%;margin-bottom:18px"><button class="on" style="flex:1" data-m="masuk">Masuk</button><button style="flex:1" data-m="daftar">Daftar</button></div>
 
     <button class="btn gbtn btn-block" id="btnGoogle">
@@ -53,6 +59,8 @@
     $("aPass").autocomplete = d ? "new-password" : "current-password";
     $("btnSubmit").textContent = d ? "Daftar" : "Masuk";
     $("gLabel").textContent = d ? "Daftar dengan Google" : "Masuk dengan Google";
+    $("judulAuth").textContent = d ? "Daftar akun CPNS Berhasil" : "Masuk ke CPNS Berhasil";
+    document.title = (d ? "Daftar" : "Masuk") + " — CPNS Berhasil";
     $("pesan").innerHTML = "";
   }
   document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => setMode(b.dataset.m)));

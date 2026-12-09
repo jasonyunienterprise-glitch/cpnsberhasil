@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CPNS Berhasil — Latihan & Try Out SKD dan SKB Hukum</title>
 <meta name="description" content="Belajar CPNS lebih terarah: Try Out SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="CPNS Berhasil — Latihan &amp; Try Out SKD dan SKB Hukum"><meta property="og:description" content="Belajar CPNS lebih terarah: Try Out SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket."><meta property="og:url" content="https://cpnsberhasil.com/">
+<meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=32">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<link rel="stylesheet" href="style.css?v=33">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
+<script src="config.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -82,7 +86,7 @@
     <section class="section" id="faq">
       <div class="section-title"><h2>Pertanyaan umum</h2></div>
       <div class="card faq">
-        <details><summary>Apakah Try Out ini gratis?</summary><p>Try Out Batch 1 gratis. Paket berikutnya dapat berbayar atau dibuka dengan kode voucher. Info terbaru ada di grup dan Instagram.</p></details>
+        <details><summary>Apakah Try Out ini gratis?</summary><p>Ada Try Out yang bisa dikerjakan gratis. Sebagian dibuka dengan kode voucher yang dibagikan gratis di grup komunitas. Paket lain berbayar; lihat label di tiap kartu Try Out. Info terbaru ada di grup dan Instagram.</p></details>
         <details><summary>Bagaimana cara daftar?</summary><p>Klik "Coba Try Out gratis", lalu daftar dengan email dan password, atau masuk dengan akun Google.</p></details>
         <details><summary>Berapa kali saya bisa mengerjakan satu Try Out?</summary><p>Satu kali per paket. Setelah selesai, Anda tetap bisa membuka hasil untuk meninjau soal yang salah beserta pembahasannya.</p></details>
         <details><summary>Bagaimana jika koneksi terputus saat ujian?</summary><p>Jawaban disimpan otomatis setiap kali Anda memilih. Buka lagi halaman ujian untuk melanjutkan selama waktu masih ada. Status penyimpanan selalu ditampilkan di atas.</p></details>
@@ -116,6 +120,8 @@
   function render() {
     const box = document.getElementById("listTo");
     const progT = (t) => t.program || (t.jenis === "SKB" ? "SKB" : "SKD"), tipeT = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
+    // "Try Out aktif" hanya memuat paket yang masih bisa dikerjakan (belum ditutup) dan sudah berisi soal.
+    // Urutan: paket unggulan, lalu yang sedang dibuka, Try Out lengkap sebelum Mini, lalu sesuai urutan dibuat admin.
     const list = semua.filter((t) => !filter || (filter === "MINI" ? tipeT(t) === "MINI" : progT(t) === filter));
     const boxSemua = document.getElementById("boxSemua");
     boxSemua.classList.toggle("hidden", semuaTampil || list.length <= BATAS);
@@ -154,7 +160,7 @@
       : akses.k === "ak-bayar" && !saya.attempt_id && !tutup ? `<p class="to-catatan">${App.ico("lock")}<span>Terbuka setelah membeli Try Out ini atau paket Full Akses ${prog}.</span></p>` : "";
     return `<article class="card to-item to-event">
       <div class="to-ev-top"><div class="to-ev-label"><span class="to-jenis">${jenis}</span><span class="to-akses ${akses.k}">${App.ico(akses.ic)}${akses.t}</span></div>${st}</div>
-      <h3 style="margin:0">${App.esc(t.judul)}</h3>
+      <h3 style="margin:0">${App.esc(App.namaTO(t.judul))}</h3>
       ${t.deskripsi ? `<div class="muted small">${App.esc(t.deskripsi)}</div>` : ""}
       <div class="to-meta"><span>${App.ico("list")}${t.jumlah_soal} soal</span><span>${App.ico("clock")}${t.durasi_menit} menit</span></div>
       <dl class="to-jadwal">${jadwal ? `<div><dt>Dibuka</dt><dd>${App.fmtTgl(t.mulai)}</dd></div><div><dt>Ditutup</dt><dd>${App.fmtTgl(t.selesai)}</dd></div>` : "<div><dt>Jadwal</dt><dd>Bisa dikerjakan kapan saja</dd></div>"}</dl>
@@ -172,13 +178,22 @@
   // peserta yang sudah masuk: ambil keadaan masing-masing paket (sudah dikerjakan, sedang berjalan, punya akses)
   let milik = {};
   const [pub, dt] = await Promise.all([App.rpc("tryout_publik").catch(() => []), s ? App.rpc("daftar_tryout").catch(() => []) : Promise.resolve([])]);
-  semua = pub || [];
+  const nowL = Date.now();
+  const tutupT = (t) => t.pakai_jadwal !== false && t.selesai && new Date(t.selesai) < nowL;
+  const belumT = (t) => t.pakai_jadwal !== false && t.mulai && new Date(t.mulai) > nowL;
+  const miniT = (t) => (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI";
   (dt || []).forEach((t) => (milik[t.id] = t));
+  // paket unggulan = Try Out lengkap yang sedang dibuka dan gratis (langsung atau dengan voucher); SKD didahulukan
+  const unggulan = (pub || []).filter((t) => !miniT(t) && !tutupT(t) && !belumT(t) && Number(t.jumlah_soal) > 0 && (t.mode_akses === "gratis" || t.mode_akses === "voucher" || t.perlu_voucher))
+    .sort((a, b) => ((b.program || b.jenis) === "SKD") - ((a.program || a.jenis) === "SKD") || new Date(b.mulai || 0) - new Date(a.mulai || 0))[0] || null;
+  const skor = (t) => (unggulan && t.id === unggulan.id ? 0 : 1) * 4 + (belumT(t) ? 2 : 0) + (miniT(t) ? 1 : 0);
+  semua = (pub || []).filter((t) => !tutupT(t) && Number(t.jumlah_soal) > 0 || (milik[t.id] || {}).attempt_id)
+    .sort((a, b) => skor(a) - skor(b) || new Date(a.mulai || 0) - new Date(b.mulai || 0));
   render();
   // CTA utama: lanjutkan ujian yang berjalan / lanjutkan latihan / coba Try Out gratis yang sedang dibuka
   const btnMulai = document.getElementById("btnMulai"), now = Date.now();
   const jalan = (dt || []).find((t) => t.attempt_id && !t.attempt_selesai);
-  const gratisBuka = semua.find((t) => t.mode_akses === "gratis" && !t.perlu_voucher && (t.pakai_jadwal === false || (new Date(t.mulai) <= now && new Date(t.selesai) > now)));
+  const gratisBuka = unggulan || semua.find((t) => t.mode_akses === "gratis" && !t.perlu_voucher && !tutupT(t) && !belumT(t));
   if (jalan) { btnMulai.textContent = "Lanjutkan Try Out"; btnMulai.href = "ujian.html?a=" + jalan.attempt_id; }
   else if (s) { btnMulai.textContent = "Lanjutkan latihan"; btnMulai.href = gratisBuka && !(milik[gratisBuka.id] || {}).attempt_id ? tujuanPaket(gratisBuka).slice(1) : "dashboard.html"; }
   else if (gratisBuka) btnMulai.href = lewatLogin(gratisBuka);

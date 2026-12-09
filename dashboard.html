@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard — CPNS Berhasil</title>
+<meta name="description" content="Dashboard belajar CPNS Berhasil: materi, latihan, riwayat, dan ranking.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Dashboard — CPNS Berhasil"><meta property="og:description" content="Dashboard belajar CPNS Berhasil: materi, latihan, riwayat, dan ranking."><meta property="og:url" content="https://cpnsberhasil.com/dashboard.html">
+<meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=32">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<link rel="stylesheet" href="style.css?v=33">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
+<script src="config.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -253,7 +258,7 @@
     const umum = t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<li>${I("trophy")}Ranking ${tglPendek(t.pengumuman)}</li>` : "";
     return `<article class="card ds-to${kunci ? " is-kunci" : ""}" data-to="${t.id}">
       <div class="ds-to-top"><div class="ds-tag"><span class="ds-tipe">${App.esc(mini ? topik(t) : "Campuran")}</span>${akses}</div>${status}</div>
-      <h3>${App.esc(t.judul)}</h3>
+      <h3>${App.esc(App.namaTO(t.judul))}</h3>
       <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li>${umum}</ul>
       ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
       ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
@@ -312,7 +317,7 @@
       chip = b.dataset.chip; setURL(); render(); const f = $("fChips").querySelector(`[data-chip="${CSS.escape(chip)}"]`); if (f) f.focus();
     }));
     const q = cari.trim().toLowerCase();
-    const cocok = list.filter((t) => (!chip || (TAB === "MINI" ? topik(t) : aksesTO(t).t) === chip) && (!q || (t.judul + " " + (TAB === "MINI" ? topik(t) : "")).toLowerCase().includes(q)));
+    const cocok = list.filter((t) => (!chip || (TAB === "MINI" ? topik(t) : aksesTO(t).t) === chip) && (!q || (t.judul + " " + App.namaTO(t.judul) + " " + (TAB === "MINI" ? topik(t) : "")).toLowerCase().includes(q)));
     const jenis = TAB === "MINI" ? "Mini Try Out" : "Try Out lengkap";
     let html;
     if (!list.length) html = `<div class="card empty"><div class="ico">${I("file")}</div><b>Belum ada ${jenis} ${App.esc(PG.nama)}</b>Pantau info terbaru di grup komunitas.</div>`;
@@ -357,7 +362,7 @@
     const jalan = semuaProgram.filter((t) => t.attempt_id && !t.attempt_selesai);
     // di dashboard, sesi pertama sudah tampil sebagai rekomendasi utama "Lanjutkan pengerjaan"
     $("lanjut").innerHTML = (VIEW === "beranda" ? jalan.slice(1) : jalan).map((t) => `<div class="cont">
-      <div class="row" style="justify-content:space-between"><div><b>Lanjutkan: ${App.esc(t.judul)}</b><div class="small muted">Waktu berakhir ${App.fmtTgl(t.attempt_batas)}</div></div>
+      <div class="row" style="justify-content:space-between"><div><b>Lanjutkan: ${App.esc(App.namaTO(t.judul))}</b><div class="small muted">Waktu berakhir ${App.fmtTgl(t.attempt_batas)}</div></div>
       <a class="btn btn-amber" href="ujian.html?a=${t.attempt_id}">Lanjutkan pengerjaan</a></div></div>`).join("");
     const now = new Date();
     const selesai = semua.filter((t) => t.attempt_selesai).sort((a, b) => new Date(b.attempt_selesai) - new Date(a.attempt_selesai));
@@ -381,10 +386,11 @@
     if (VIEW === "beranda") renderBeranda({ jalan, siap, selesai, selFull, selMini, rata, maks, rataMini, terbuka });
     if (selesai.length) {
       grafikTren(selFull.slice().reverse());
-      $("riwayat").innerHTML = `<table><thead><tr><th>Latihan</th><th>Jenis</th><th>Selesai</th><th class="num">Skor</th><th></th></tr></thead><tbody>${selesai.map((t) => `<tr>
-        <td>${App.esc(t.judul)}</td><td>${badgeTipe(t)}</td>
-        <td class="small">${App.fmtTgl(t.attempt_selesai)}</td><td class="num"><b>${t.total}</b>${tipeTO(t) === "MINI" && pctMini(t) != null ? `<div class="small muted">${pctMini(t)}%</div>` : ""}</td>
-        <td style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
+      // di HP tiap baris tampil sebagai kartu (lihat .tbl-riwayat di style.css)
+      $("riwayat").innerHTML = `<table class="tbl-riwayat"><thead><tr><th>Latihan</th><th>Jenis</th><th>Selesai</th><th class="num">Skor</th><th><span class="sr-only">Tautan</span></th></tr></thead><tbody>${selesai.map((t) => `<tr>
+        <td class="rw-judul">${App.esc(App.namaTO(t.judul))}</td><td class="rw-jenis">${badgeTipe(t)}</td>
+        <td class="small rw-tgl">${App.fmtTgl(t.attempt_selesai)}</td><td class="num rw-skor"><b>${t.total}</b>${tipeTO(t) === "MINI" && pctMini(t) != null ? `<div class="small muted">${pctMini(t)}%</div>` : ""}</td>
+        <td class="rw-aksi" style="white-space:nowrap"><a href="hasil.html?a=${t.attempt_id}" class="small">Pembahasan</a>${t.ranking_dibuka ? ` · <a href="ranking.html?t=${t.id}" class="small">Ranking</a>` : ""}</td></tr>`).join("")}</tbody></table>`;
     }
   }
 
@@ -427,16 +433,16 @@
         : `<polyline class="tr-pg" points="${data.filter((d) => d.pg != null).map((d) => `${x(data.indexOf(d))},${y(d.pg)}`).join(" ")}"/>`;
       const garis = data.length > 1 ? `<polyline class="tr-line" points="${data.map((d, i) => `${x(i)},${y(d.v)}`).join(" ")}"/>` : "";
       const akhir = data[data.length - 1];
-      const titik = data.map((d, i) => `<g class="tr-pt" tabindex="0" role="img" data-i="${i}" aria-label="${App.esc(d.t.judul)}, ${tglP(d.t.attempt_selesai)}: skor ${d.v}${d.pg != null ? ", minimal " + d.pg : ""}">
+      const titik = data.map((d, i) => `<g class="tr-pt" tabindex="0" role="img" data-i="${i}" aria-label="${App.esc(App.namaTO(d.t.judul))}, ${tglP(d.t.attempt_selesai)}: skor ${d.v}${d.pg != null ? ", minimal " + d.pg : ""}">
           <circle cx="${x(i)}" cy="${y(d.v)}" r="14" class="tr-hit"/><circle cx="${x(i)}" cy="${y(d.v)}" r="4.5" class="tr-dot${d.pg != null && d.v < d.pg ? " bawah" : ""}"/></g>`).join("");
       const label = `<text x="${x(data.length - 1) + 10}" y="${y(akhir.v) + (pgSama && Math.abs(y(akhir.v) - y(data[0].pg)) < 14 ? -8 : 4)}" class="tr-val">${akhir.v}</text>`;
       el.innerHTML = kepala + `<div class="tren-plot"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-labelledby="trenJudul" role="group">${grid}${xl}${pgGaris}${garis}${titik}${label}</svg><div class="tr-tip" role="tooltip" hidden></div></div>
         <div class="tren-legend small muted"><span><i class="lg-line"></i>Skor ${nama}</span>${adaPg ? `<span><i class="lg-pg"></i>Nilai minimal</span>` : ""}<span><i class="lg-bawah"></i>Di bawah nilai minimal</span></div>
-        <details class="tren-tabel"><summary class="small">Lihat sebagai tabel</summary><table><thead><tr><th>Try Out</th><th>Selesai</th><th class="num">Skor ${nama}</th><th class="num">Minimal</th></tr></thead><tbody>${data.map((d) => `<tr><td>${App.esc(d.t.judul)}</td><td class="small">${App.fmtTgl(d.t.attempt_selesai)}</td><td class="num"><b>${d.v}</b></td><td class="num">${d.pg ?? "-"}</td></tr>`).join("")}</tbody></table></details>`;
+        <details class="tren-tabel"><summary class="small">Lihat sebagai tabel</summary><table><thead><tr><th>Try Out</th><th>Selesai</th><th class="num">Skor ${nama}</th><th class="num">Minimal</th></tr></thead><tbody>${data.map((d) => `<tr><td>${App.esc(App.namaTO(d.t.judul))}</td><td class="small">${App.fmtTgl(d.t.attempt_selesai)}</td><td class="num"><b>${d.v}</b></td><td class="num">${d.pg ?? "-"}</td></tr>`).join("")}</tbody></table></details>`;
       const tip = el.querySelector(".tr-tip"), plot = el.querySelector(".tren-plot");
       const tunjuk = (g) => {
         const d = data[+g.dataset.i], c = g.querySelector(".tr-dot");
-        tip.innerHTML = `<b>${App.esc(d.t.judul)}</b><span>${tglP(d.t.attempt_selesai)}</span><span>Skor ${nama}: <b>${d.v}</b></span>${d.pg != null ? `<span>Minimal ${d.pg} · ${d.v >= d.pg ? "memenuhi" : "kurang " + (d.pg - d.v)}</span>` : ""}`;
+        tip.innerHTML = `<b>${App.esc(App.namaTO(d.t.judul))}</b><span>${tglP(d.t.attempt_selesai)}</span><span>Skor ${nama}: <b>${d.v}</b></span>${d.pg != null ? `<span>Minimal ${d.pg} · ${d.v >= d.pg ? "memenuhi" : "kurang " + (d.pg - d.v)}</span>` : ""}`;
         tip.hidden = false;
         const px = (+c.getAttribute("cx") / W) * plot.clientWidth, py = (+c.getAttribute("cy") / H) * plot.clientHeight;
         tip.style.left = Math.min(Math.max(px, 90), plot.clientWidth - 90) + "px"; tip.style.top = py + "px";
@@ -525,7 +531,7 @@
     const ak = aksesTO(t), [href, tombol] = aksiLatihan(t, o.tombol);
     return `<div class="promo-isi">${gambarKartu(o.gambar, "promo-gbr", "(max-width:760px) 76px, 108px")}
       <p class="promo-tag">${I(o.ic || "gift")}${App.esc(o.label)}</p>
-      <h2 id="promoJudul">${App.esc(o.judul || t.judul)}</h2>
+      <h2 id="promoJudul">${App.esc(o.judul || App.namaTO(t.judul))}</h2>
       <p class="promo-desk">${App.esc(o.deskripsi || syaratLatihan(t))}</p>
       <ul class="promo-meta" aria-label="Rincian paket"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li class="pm-tgl">${I("cal")}${App.esc(waktuTO(t))}</li></ul>
       <p class="promo-akses"><span class="ds-akses ds-${ak.k}">${ak.k === "gratis" ? "" : I(ak.ic)}${ak.t}</span></p></div>
@@ -584,11 +590,11 @@
     const latih = d.siap.find((t) => tipeTO(t) === "MINI") || d.siap[0];
     const akhir = d.selesai[0];
     // urutan rekomendasi: sesi aktif → materi yang sedang dipelajari → materi pertama (peserta baru) → latihan siap → pembahasan terakhir
-    const r = sesi ? { ic: "clock", k: "Lanjutkan pengerjaan", j: sesi.judul, p: `Waktu berakhir ${App.fmtTgl(sesi.attempt_batas)}. Jawabanmu tersimpan otomatis.`, b: `<a class="btn btn-amber" href="ujian.html?a=${sesi.attempt_id}">Lanjutkan pengerjaan</a>` }
+    const r = sesi ? { ic: "clock", k: "Lanjutkan pengerjaan", j: App.namaTO(sesi.judul), p: `Waktu berakhir ${App.fmtTgl(sesi.attempt_batas)}. Jawabanmu tersimpan otomatis.`, b: `<a class="btn btn-amber" href="ujian.html?a=${sesi.attempt_id}">Lanjutkan pengerjaan</a>` }
       : next && sudah ? { ic: "book", k: "Lanjutkan belajar", j: next.judul, p: `${metaM(next)}. ${sudah} dari ${bisa.length} materi sudah kamu pelajari.`, b: keMateri(next, "Lanjutkan materi") }
       : next && !d.selesai.length ? { ic: "book", k: "Rekomendasi belajar", j: next.judul, p: `Baca materi ini untuk mengenal cakupan ${PG.nama}. ${metaM(next)}.`, b: keMateri(next, "Buka materi") }
-      : latih ? { ic: "bolt", k: "Rekomendasi latihan", j: latih.judul, p: `${latih.jumlah_soal} soal · ${latih.durasi_menit} menit. Kerjakan latihan, lalu pelajari pembahasannya.`, b: `<button class="btn btn-amber" data-mulai="${latih.id}">Mulai latihan</button>` }
-      : akhir ? { ic: "chart", k: "Pelajari pembahasan", j: akhir.judul, p: `Nilai ${akhir.total}. Tinjau pembahasan untuk menemukan topik yang perlu dipelajari kembali.`, b: `<a class="btn btn-amber" href="hasil.html?a=${akhir.attempt_id}">Lihat pembahasan</a>` }
+      : latih ? { ic: "bolt", k: "Rekomendasi latihan", j: App.namaTO(latih.judul), p: `${latih.jumlah_soal} soal · ${latih.durasi_menit} menit. Kerjakan latihan, lalu pelajari pembahasannya.`, b: `<button class="btn btn-amber" data-mulai="${latih.id}">Mulai latihan</button>` }
+      : akhir ? { ic: "chart", k: "Pelajari pembahasan", j: App.namaTO(akhir.judul), p: `Nilai ${akhir.total}. Tinjau pembahasan untuk menemukan topik yang perlu dipelajari kembali.`, b: `<a class="btn btn-amber" href="hasil.html?a=${akhir.attempt_id}">Lihat pembahasan</a>` }
       : next ? { ic: "book", k: "Rekomendasi belajar", j: next.judul, p: metaM(next) + ".", b: keMateri(next, "Buka materi") }
       : { ic: "book", k: "Mulai persiapan", j: "Materi " + PG.nama, p: "Lihat materi dan paket latihan yang tersedia untuk program ini.", b: `<a class="btn btn-amber" href="materi.html?program=${prog}">Lihat materi</a>` };
     // Rekomendasi Belajar manual dari admin: tampil bila tidak ada sesi ujian yang berjalan dan materinya ada
@@ -615,7 +621,7 @@
       const t = d.selFull[0] || akhir, rinci = t.skor_rinci || {}, keys = App.urutSubtes(Object.keys(rinci));
       const lulus = t.lulus === true ? `<span class="badge b-ok">Lolos passing grade</span>` : t.lulus === false ? `<span class="badge b-bad">Belum lolos passing grade</span>` : "";
       $("panelHasil").innerHTML = `<h2 id="hsJudul">Hasil terakhir</h2>
-        <div class="pnl-row"><div><b>${App.esc(t.judul)}</b><span>${tglPendek(t.attempt_selesai)}</span></div><a class="textlink" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a></div>
+        <div class="pnl-row"><div><b>${App.esc(App.namaTO(t.judul))}</b><span>${tglPendek(t.attempt_selesai)}</span></div><a class="textlink" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a></div>
         <div class="pnl-skor"><b>${t.total}</b><span>${keys.length > 1 ? keys.map((k) => App.esc(k) + " " + rinci[k]).join(" · ") : "nilai total"}</span>${lulus}</div>
         ${d.selFull.length ? `<p class="pnl-cat">${d.selFull.length} Try Out selesai · rata-rata ${d.rata} · tertinggi ${d.maks}</p>` : ""}
         <div class="pnl-links"><a class="textlink" href="dashboard.html?program=${prog}&v=riwayat">Buka riwayat</a>${t.ranking_dibuka ? `<a class="textlink" href="ranking.html?t=${t.id}">Lihat ranking</a>` : ""}</div>`;
@@ -649,7 +655,7 @@
     if (!d.length) { box.innerHTML = `<div class="card empty"><div class="ico">${I("star")}</div><b>Belum ada soal tersimpan</b>Di halaman pembahasan, tekan ☆ Simpan soal pada soal yang ingin kamu latih lagi.</div>`; return; }
     const potong = (x) => { x = App.teksSoal ? App.teksSoal(x || "") : String(x || ""); return x.length > 160 ? x.slice(0, 157).trimEnd() + "…" : x; };
     box.innerHTML = `<div class="rw-kepala"><p class="muted" style="margin:0">${d.length} soal tersimpan di program ${App.esc(PG.nama)}.</p><a class="btn btn-primary btn-sm" href="latihan.html?mode=tersimpan">Latih soal tersimpan</a></div>
-      <div class="rw-list tanpa-salin">${d.map((q) => `<article class="panel rw-soal"><div class="rw-meta"><span class="badge b-info">${App.esc(q.subtes || "Soal")}</span>${q.topik ? `<span class="small muted">${App.esc(q.topik)}</span>` : ""}<span class="small muted">${App.esc(q.judul)} · No. ${q.nomor}</span></div>
+      <div class="rw-list tanpa-salin">${d.map((q) => `<article class="panel rw-soal"><div class="rw-meta"><span class="badge b-info">${App.esc(q.subtes || "Soal")}</span>${q.topik ? `<span class="small muted">${App.esc(q.topik)}</span>` : ""}<span class="small muted">${App.esc(App.namaTO(q.judul))} · No. ${q.nomor}</span></div>
         <p>${App.esc(potong(q.soal))}</p>
         ${q.attempt_id ? `<a class="textlink" href="hasil.html?a=${q.attempt_id}">${q.pembahasan_dibuka ? "Lihat pembahasan" : "Lihat hasil"}</a>` : ""}</article>`).join("")}</div>`;
   }
@@ -676,7 +682,7 @@
   function bukaInstruksi(t) {
     if (!lengkap()) { App.toast("Lengkapi kolom profil yang ditandai merah dulu, ya."); tandaiProfil(); return; }
     pilihan = t;
-    $("mJudul").textContent = t.judul;
+    $("mJudul").textContent = App.namaTO(t.judul);
     $("mIsi").innerHTML = (t.instruksi ? App.esc(t.instruksi) + "\n\n" : "") +
       `• Jumlah soal: <b>${t.jumlah_soal}</b>\n• Waktu: <b>${t.durasi_menit} menit</b>, langsung berjalan setelah klik Mulai dan tidak bisa dijeda.\n• Jawaban tersimpan otomatis. Jika koneksi putus, buka lagi untuk melanjutkan selama waktu masih ada.\n• Setiap paket hanya bisa dikerjakan satu kali.\n• Jangan pindah tab atau aplikasi selama ujian. Setiap perpindahan dicatat dan dapat dilihat admin.\n• Pembahasan dibuka ${t.pembahasan === "langsung" ? "langsung setelah selesai" : "setelah periode Try Out ditutup"}.`;
     $("modal").classList.remove("hidden");

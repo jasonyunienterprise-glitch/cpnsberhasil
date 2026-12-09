@@ -5,3 +5,6 @@
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>
+
+# Alamat yang tidak ada diarahkan ke halaman 404 berbahasa Indonesia (bukan halaman bawaan hosting).
+ErrorDocument 404 /404.html

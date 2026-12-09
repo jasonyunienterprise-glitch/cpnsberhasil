@@ -9,7 +9,7 @@ window.KONFIG = {
   SUPABASE_URL: "https://pkhenmxiqknwdwklcjxq.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_-VsyhfEPziZZziCH3V48Ng_Dl72fl7j",
 
-  NAMA_SITUS: "Berhasil CPNS",
+  NAMA_SITUS: "CPNS Berhasil",
   INSTAGRAM: "https://instagram.com/cpnsberhasil",
   LINK_GRUP: "https://linktr.ee/Berhasilcpns",
 

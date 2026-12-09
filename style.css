@@ -1663,3 +1663,45 @@ html.gelap body.tema-skb .promo{--pr-btn:#C59B4C; --pr-btn-h:#D4B06E}
 @media(min-width:1100px){.kd-form .kd-manual{max-width:760px}}
 .kd-gbr-kini label.btn{margin:0}
 .kd-form textarea{font-family:var(--font);font-size:15px;min-height:72px}
+
+/* =====================================================================
+   PERBAIKAN REVIEW SEBELUM LAUNCHING (Des 2026)
+   ===================================================================== */
+/* Halaman tidak melompat saat dimuat: ruang header disiapkan sebelum skrip menggambar menu,
+   footer tetap di bawah layar sampai isi halaman selesai dimuat. */
+.topbar:empty{height:65px}
+main:has(~ .site-foot){min-height:calc(100vh - 65px)}
+@media(min-width:1024px){
+  html.pra-sb body:not(.has-sidebar){padding-left:248px}
+  html.pra-sb.pra-sb-mini body:not(.has-sidebar){padding-left:76px}
+  html.pra-sb .topbar:empty{height:61px}
+}
+/* judul kartu ranking: h2 (urutan heading benar) dengan ukuran kartu yang sama seperti sebelumnya */
+.rank-item .ri-judul{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+/* reset password: h1 dengan ukuran judul kartu */
+.auth-judul{font-size:21px}
+/* kotak Benar/Salah/Kosong di Hasil selalu tiga kolom sejajar */
+.kpi.kpi-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* tombol navigasi soal di ujian: panah tidak turun ke baris sendiri di HP */
+#btnPrev,#btnNext{white-space:nowrap}
+/* kontras menu aktif sidebar di tema SKB mode malam (sebelumnya 3,3:1) */
+html.gelap body.tema-skb .sb-nav a[aria-current=page],html.gelap body.tema-skb .sb-nav a[aria-current=page] svg{color:#fff}
+/* Riwayat di HP: tiap baris tabel menjadi kartu agar nama latihan tidak terpotong per kata */
+@media(max-width:640px){
+  .tbl-riwayat thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .tbl-riwayat,.tbl-riwayat tbody{display:block;width:100%}
+  .tbl-riwayat tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .tbl-riwayat tr:last-child{border-bottom:0}
+  .tbl-riwayat td{display:block;padding:0;border:0;text-align:left}
+  .tbl-riwayat .rw-judul{grid-column:1;grid-row:1;font-weight:700;color:var(--ink);line-height:1.35}
+  .tbl-riwayat .rw-skor{grid-column:2;grid-row:1 / span 3;text-align:right}
+  .tbl-riwayat .rw-skor b{font-size:20px}
+  .tbl-riwayat .rw-jenis{grid-column:1;grid-row:2}
+  .tbl-riwayat .rw-tgl{grid-column:1;grid-row:3;color:var(--muted)}
+  .tbl-riwayat .rw-aksi{grid-column:1 / -1;grid-row:4;padding-top:4px}
+}
+/* halaman 404 */
+.hal-404{max-width:560px;margin:24px auto;padding:36px 24px}
+.hal-404 h1{font-size:24px;margin:4px 0 8px}
+.hal-404 p{margin:0 auto 20px;max-width:440px}
+.hal-404 .row{justify-content:center}

@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ranking — CPNS Berhasil</title>
+<meta name="description" content="Ranking peserta CPNS Berhasil per paket Try Out SKD dan SKB Hukum.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Ranking — CPNS Berhasil"><meta property="og:description" content="Ranking peserta CPNS Berhasil per paket Try Out SKD dan SKB Hukum."><meta property="og:url" content="https://cpnsberhasil.com/ranking.html">
+<meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=32">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=32"></script>
-<script src="app.js?v=32"></script>
+<link rel="stylesheet" href="style.css?v=33">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
+<script src="config.js?v=33"></script>
+<script src="app.js?v=33"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -39,6 +44,8 @@
     try { list = s ? await App.rpc("daftar_tryout") : await App.rpc("tryout_publik"); } catch (_) {}
     if (progR) list = list.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === progR);
     list = list.filter((t) => t.ranking_dibuka || (t.mode_ranking === "tanggal" && t.pengumuman) || (t.mode_ranking === "setelah_tutup" && t.pakai_jadwal !== false));
+    // paket yang belum berisi soal tidak punya peserta, jadi tidak ditampilkan
+    list = list.filter((t) => t.jumlah_soal == null || Number(t.jumlah_soal) > 0);
     // dipisah per jenis latihan; perhitungan dan cakupan ranking tidak berubah (tetap RPC ranking per paket)
     const tipe = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
     const n = { FULL: list.filter((t) => tipe(t) !== "MINI").length, MINI: list.filter((t) => tipe(t) === "MINI").length };
@@ -49,13 +56,13 @@
       <div class="alat"><label class="cari" style="margin-left:0"><span class="sr-only">Cari paket</span>${App.ico("search")}<input type="search" id="cariRank" placeholder="Cari paket" autocomplete="off"></label></div>
       <div id="rankList"></div>`;
     const kartuR = (t) => `<a class="card to-item rank-item" href="ranking.html?t=${t.id}">
-      <span class="ri-top">${App.badgeJenis(t.jenis)}${t.ranking_dibuka ? '<span class="status st-done">' + App.ico("check") + "Dibuka</span>" : '<span class="status st-soon">' + App.ico("cal") + "Belum dibuka</span>"}</span>
-      <h3 style="margin:0">${esc(t.judul)}</h3>
+      <span class="ri-top">${App.badgeJenis(t.jenis)}${t.ranking_dibuka ? '<span class="status st-done">' + App.ico("check") + "Ranking dibuka</span>" : '<span class="status st-soon">' + App.ico("cal") + "Ranking belum dibuka</span>"}</span>
+      <h2 class="ri-judul">${esc(App.namaTO(t.judul))}</h2>
       <div class="small muted">${t.ranking_dibuka ? "Lihat peringkat dan posisimu" : t.mode_ranking === "tanggal" ? "Dibuka " + App.fmtTgl(t.pengumuman) : "Dibuka setelah TO ditutup (" + App.fmtTgl(t.selesai) + ")"}</div></a>`;
     const gambar = () => {
       document.getElementById("tabRank").innerHTML = [["MINI", "Mini Try Out"], ["FULL", "Try Out Lengkap"]].map(([k, l]) => `<a href="${qp(k)}" data-tab="${k}"${k === tab ? ' aria-current="page"' : ""}>${l} <span class="n">${n[k]}</span></a>`).join("");
       document.querySelectorAll("#tabRank a").forEach((a) => (a.onclick = (e) => { e.preventDefault(); tab = a.dataset.tab; history.replaceState(null, "", qp(tab)); App.segarkanPemilihProgram(); gambar(); document.querySelector(`#tabRank [data-tab="${tab}"]`).focus(); }));
-      const pil = list.filter((t) => (tipe(t) === "MINI") === (tab === "MINI") && (!q || t.judul.toLowerCase().includes(q)));
+      const pil = list.filter((t) => (tipe(t) === "MINI") === (tab === "MINI") && (!q || (t.judul + " " + App.namaTO(t.judul)).toLowerCase().includes(q)));
       // yang sudah dibuka dulu
       pil.sort((a, b) => (b.ranking_dibuka ? 1 : 0) - (a.ranking_dibuka ? 1 : 0));
       document.getElementById("rankList").innerHTML = pil.length ? `<div class="kartu-grid">${pil.map(kartuR).join("")}</div>`
@@ -73,7 +80,7 @@
     let r;
     try { r = await App.rpc("ranking", { p_tryout: tid, p_provinsi: prov || null, p_cari: cari || null, p_offset: hal * PER, p_limit: PER }); }
     catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
-    document.getElementById("judul").textContent = "Ranking — " + r.judul;
+    document.getElementById("judul").textContent = "Ranking — " + App.namaTO(r.judul);
     if (r.program && App.programDariKode(r.program) !== progR) {
       progR = App.pasangTema(App.programDariKode(r.program));
       App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin, program: progR, switcher: false });
