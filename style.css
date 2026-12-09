@@ -1705,3 +1705,58 @@ html.gelap body.tema-skb .sb-nav a[aria-current=page],html.gelap body.tema-skb .
 .hal-404 h1{font-size:24px;margin:4px 0 8px}
 .hal-404 p{margin:0 auto 20px;max-width:440px}
 .hal-404 .row{justify-content:center}
+
+/* ---------- Latihan: panel filter di kiri + kartu Mini Try Out ringkas ---------- */
+.lt-layout{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lt-isi{flex:999 1 480px;min-width:0}
+.lt-filter{flex:1 1 230px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-sizing:border-box}
+.lt-filter>summary{display:none;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
+.lt-filter>summary::-webkit-details-marker{display:none}
+.lt-filter>summary svg{width:18px;height:18px;color:var(--navy)}
+.lt-aktif{margin-left:auto;font-size:12px;font-weight:700;color:var(--navy);background:var(--sky);border-radius:999px;padding:1px 8px}
+.lt-aktif:empty{display:none}
+.lt-filter-isi{display:flex;flex-direction:column;gap:16px}
+.lt-filter .cari{max-width:none;margin:0;flex:none}
+.lt-grup:empty{display:none}
+.lt-grup+.lt-grup{border-top:1px solid var(--line);padding-top:14px}
+.lt-label{margin:0 0 6px 10px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lt-opsi{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 10px;border:0;border-radius:10px;background:transparent;font:600 14px var(--font);color:var(--ink);text-align:left;cursor:pointer}
+.lt-opsi:hover{background:var(--bg)}
+.lt-opsi[aria-pressed=true]{background:var(--navy);color:#fff}
+.lt-teks{flex:1;min-width:0;line-height:1.3}
+.lt-n{flex:none;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.lt-opsi[aria-pressed=true] .lt-n{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+.lt-titik{flex:none;width:9px;height:9px;border-radius:50%}
+.lt-todo{background:#8792A8}.lt-run{background:#D98E04}.lt-done{background:var(--ok)}.lt-lock{background:var(--line-2)}
+.lt-reset{align-self:flex-start;margin-left:10px;min-height:36px;border:0;background:none;padding:0;cursor:pointer;font-family:inherit}
+.lt-isi .to-grup:first-of-type{margin-top:4px}
+.to-grup-head .n{font-size:13px;font-weight:600;color:var(--muted);margin-left:6px}
+.lt-prog{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.lt-bar{width:96px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.lt-bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.lt-isi .kartu-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.lt-isi .kartu-grid.kg-2{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+/* kartu Mini Try Out */
+.ds-mini{gap:8px;padding:16px 18px}
+.ds-mini h3{font-size:17px;line-height:1.3}
+.ds-no{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.ds-mini .ds-tag{gap:6px}
+.ds-mini .status{font-size:12px;padding:2px 9px}
+.ds-mini .ds-meta{font-size:13px;gap:4px 0;padding:7px 0}
+.ds-mini .ds-to-top{flex-direction:column;align-items:flex-start;gap:6px}
+.ds-meta-teks{display:block}
+.ds-meta-tambah{border-top:0;padding-top:0}
+.lt-isi .to-grup{margin-top:26px}
+.ds-mini .ds-aksi{margin-top:2px}
+html.gelap .lt-opsi[aria-pressed=true]{background:var(--sky-2);color:var(--ink)}
+html.gelap .lt-opsi[aria-pressed=true] .lt-n{color:var(--ink)}
+html.gelap .lt-filter>summary svg,html.gelap .lt-aktif{color:var(--aksen)}
+@media(max-width:900px){
+  .lt-layout{gap:14px}
+  .lt-filter{flex-basis:100%;padding:6px 14px}
+  .lt-filter>summary{display:flex}
+  .lt-filter[open]{padding-bottom:14px}
+  .lt-filter[open]>summary{margin-bottom:8px}
+}
+@media(max-width:600px){.lt-isi .kartu-grid,.lt-isi .kartu-grid.kg-2{grid-template-columns:1fr}}
+.ds-meta-teks .nw{white-space:nowrap}

@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="config.js?v=36"></script>
+<script src="app.js?v=36"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -46,7 +46,8 @@
               <div><label>Program *</label><select id="toProgram"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select></div>
               <div><label>Tipe *</label><select id="toTipe"><option value="FULL">Try Out</option><option value="MINI">Mini Try Out (20–30 soal)</option></select></div>
             </div>
-            <div><label>Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1"></div>
+            <div><label for="toJudul">Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1" aria-describedby="toJudulBantu">
+              <p class="small muted" id="toJudulBantu" style="margin:4px 0 0">Mini Try Out: tulis topik di depan, dipisah garis tegak, mis. <b>TWK | Pancasila &amp; UUD 1945</b> atau <b>Kekuasaan Kehakiman &amp; Badan Peradilan | UU Mahkamah Agung</b>. Peserta hanya melihat nama paketnya; topik dipakai untuk mengelompokkan paket.</p></div>
           </div>
           <label>Deskripsi singkat</label><input id="toDesk" placeholder="Opsional, tampil di kartu tryout">
           <label>Instruksi (tampil sebelum peserta mulai)</label><textarea id="toInstruksi" style="min-height:80px;font-family:inherit;font-size:14px" placeholder="Opsional"></textarea>

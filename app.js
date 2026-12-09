@@ -175,7 +175,10 @@ try {
   // Judul di database tidak diubah; admin tetap melihat nama aslinya.
   const SUBTES_PANJANG = { TWK: "Tes Wawasan Kebangsaan", TIU: "Tes Intelegensia Umum", TKP: "Tes Karakteristik Pribadi" };
   // Nama paket ditampilkan persis seperti yang ditulis admin (mis. "TWK 1"); nama panjang dipakai untuk judul kelompok topik.
-  const namaTO = (j) => String(j == null ? "" : j);
+  // Admin boleh menulis topik di depan nama paket: "Topik | Nama paket" (mis. "Kekuasaan Kehakiman | UU Mahkamah Agung").
+  // Peserta hanya melihat nama paketnya; topiknya dipakai untuk mengelompokkan Mini Try Out.
+  const RE_TOPIK_JUDUL = /^\s*([^|]{2,60}?)\s+\|\s+(\S.*)$/;
+  const namaTO = (j) => { const s = String(j == null ? "" : j), m = s.match(RE_TOPIK_JUDUL); return m ? m[2].trim() : s; };
   // Judul kelompok topik Mini Try Out, disamakan dengan nama kategori di halaman Materi bila ada
   const namaTopik = (k, kategori) => {
     if (!SUBTES_PANJANG[k]) return k;
@@ -651,20 +654,30 @@ try {
   // SKD → TWK / TIU / TKP (lebih dari satu atau tidak ada → Campuran);
   // SKB → nama kategori materi yang katanya muncul di judul (tidak ada → Campuran).
   function topikMini(t, kategori) {
-    const j = String((t && t.judul) || ""), low = j.toLowerCase();
-    if (programDariKode(t && (t.program || t.jenis)) === "skd") {
-      const pola = { TWK: /\bTWK\b|wawasan kebangsaan/i, TIU: /\bTIU\b|intelegensi|inteligensi/i, TKP: /\bTKP\b|karakteristik pribadi/i };
+    const asli = String((t && t.judul) || ""), m = asli.match(RE_TOPIK_JUDUL);
+    const pola = { TWK: /\bTWK\b|wawasan kebangsaan/i, TIU: /\bTIU\b|intelegensi|inteligensi/i, TKP: /\bTKP\b|karakteristik pribadi/i };
+    const skd = programDariKode(t && (t.program || t.jenis)) === "skd";
+    if (m) {
+      // topik ditulis admin di judul: pakai apa adanya (SKD: "Tes Wawasan Kebangsaan" tetap dikenali sebagai TWK)
+      const k = m[1].trim(), kena = skd ? Object.keys(pola).filter((x) => pola[x].test(k)) : [];
+      return kena.length === 1 ? kena[0] : /^campuran$/i.test(k) ? "Campuran" : k;
+    }
+    const j = asli, low = j.toLowerCase();
+    if (skd) {
       const kena = Object.keys(pola).filter((k) => pola[k].test(j));
       if (kena.length === 1) return kena[0];
       const pg = Object.keys((t && t.pg_rinci) || {});
       return !kena.length && pg.length === 1 && pola[pg[0]] ? pg[0] : "Campuran";
     }
     const UMUM = new Set(["hukum", "dasar", "dasar-dasar", "pengantar", "umum", "tentang", "dalam", "serta", "dengan", "materi"]);
+    // pilih kategori materi dengan kata yang paling banyak cocok (bukan yang pertama ditemukan)
+    let terbaik = null, skor = 0;
     for (const c of kategori || []) {
       const kata = String(c.nama || "").toLowerCase().split(/[^a-z0-9-]+/).filter((w) => w.length >= 5 && !UMUM.has(w));
-      if (kata.some((w) => low.includes(w))) return c.nama;
+      const n = kata.filter((w) => low.includes(w)).length;
+      if (n > skor) { skor = n; terbaik = c.nama; }
     }
-    return "Campuran";
+    return terbaik || "Campuran";
   }
 
   // URL publik gambar kartu dashboard (bucket "dashboard")
