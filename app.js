@@ -174,7 +174,14 @@ try {
   // Nama paket untuk peserta: singkatan subtes di awal judul dipanjangkan, mis. "TWK 1" -> "Tes Wawasan Kebangsaan 1".
   // Judul di database tidak diubah; admin tetap melihat nama aslinya.
   const SUBTES_PANJANG = { TWK: "Tes Wawasan Kebangsaan", TIU: "Tes Intelegensia Umum", TKP: "Tes Karakteristik Pribadi" };
-  const namaTO = (j) => String(j == null ? "" : j).replace(/^\s*(TWK|TIU|TKP)(\d)?(?=$|[\s\d:.,\-–—()])/i, (m, k, d) => SUBTES_PANJANG[k.toUpperCase()] + (d ? " " + d : ""));
+  // Nama paket ditampilkan persis seperti yang ditulis admin (mis. "TWK 1"); nama panjang dipakai untuk judul kelompok topik.
+  const namaTO = (j) => String(j == null ? "" : j);
+  // Judul kelompok topik Mini Try Out, disamakan dengan nama kategori di halaman Materi bila ada
+  const namaTopik = (k, kategori) => {
+    if (!SUBTES_PANJANG[k]) return k;
+    const c = (kategori || []).find((x) => topikMini({ judul: x.nama, program: "SKD" }) === k);
+    return (c && c.nama) || SUBTES_PANJANG[k];
+  };
   // Teks soal untuk peserta: catatan untuk admin seperti "(Lihat gambar: TIU_Analogi_TO01_1.png)" tidak ditampilkan.
   const RE_CATATAN_GAMBAR = /[ \t]*\(\s*lihat\s+gambar\s*:[^)\n]*\)[ \t]*|[ \t]*\blihat\s+gambar\s*:\s*\S+\.(?:png|jpe?g|webp|gif|svg)\b[ \t]*/gi;
   const teksSoal = (s) => String(s == null ? "" : s).replace(RE_CATATAN_GAMBAR, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -663,6 +670,6 @@ try {
   // URL publik gambar kartu dashboard (bucket "dashboard")
   const urlGambarKartu = (p) => p ? URL_SB + "/storage/v1/object/public/dashboard/" + String(p).split("/").map(encodeURIComponent).join("/") : "";
 
-  window.App = { namaTO, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { namaTO, namaTopik, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

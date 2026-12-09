@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -317,14 +317,14 @@
       chip = b.dataset.chip; setURL(); render(); const f = $("fChips").querySelector(`[data-chip="${CSS.escape(chip)}"]`); if (f) f.focus();
     }));
     const q = cari.trim().toLowerCase();
-    const cocok = list.filter((t) => (!chip || (TAB === "MINI" ? topik(t) : aksesTO(t).t) === chip) && (!q || (t.judul + " " + App.namaTO(t.judul) + " " + (TAB === "MINI" ? topik(t) : "")).toLowerCase().includes(q)));
+    const cocok = list.filter((t) => (!chip || (TAB === "MINI" ? topik(t) : aksesTO(t).t) === chip) && (!q || (t.judul + " " + (TAB === "MINI" ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : "")).toLowerCase().includes(q)));
     const jenis = TAB === "MINI" ? "Mini Try Out" : "Try Out lengkap";
     let html;
     if (!list.length) html = `<div class="card empty"><div class="ico">${I("file")}</div><b>Belum ada ${jenis} ${App.esc(PG.nama)}</b>Pantau info terbaru di grup komunitas.</div>`;
     else if (!cocok.length) html = `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada paket yang cocok</b>Coba kata kunci lain atau pilih filter Semua.</div>`;
     else if (TAB === "MINI" && !chip) html = daftarTopik(cocok).map((k) => {
       const g = cocok.filter((t) => topik(t) === k);
-      return `<section class="to-grup"><h2 class="sec-h">${App.esc(k)} <span class="n">${g.length} paket</span></h2><div class="kartu-grid">${g.map(kartu).join("")}</div></section>`;
+      return `<section class="to-grup"><h2 class="sec-h">${App.esc(App.namaTopik(k, katMateri))} <span class="n">${g.length} paket</span></h2><div class="kartu-grid">${g.map(kartu).join("")}</div></section>`;
     }).join("");
     else html = `<div class="kartu-grid${TAB === "FULL" ? " kg-2" : ""}">${cocok.map(kartu).join("")}</div>`;
     $("daftar").innerHTML = html;
