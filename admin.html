@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -155,14 +155,17 @@
           <nav class="prog-seg" id="kdProg" aria-label="Program"><a href="#" data-p="SKD" class="on" aria-current="true">SKD</a><a href="#" data-p="SKB">SKB Hukum</a></nav>
         </div>
         <p class="small muted" style="margin:8px 0 0">Atur dua kartu teratas di dashboard peserta. <b>Otomatis</b> (bawaan) memilih materi dan latihan sesuai progres peserta.
-          Kartu <b>Manual</b> tampil setelah diterbitkan. Jika jadwal tayang berakhir, kartu dinonaktifkan, atau materi/paket tujuannya tidak tersedia,
-          dashboard kembali otomatis. Peserta yang sedang mengerjakan ujian tetap melihat "Lanjutkan pengerjaan".</p>
+          Kartu <b>Manual</b> baru tampil ke peserta setelah klik <b>Terbitkan</b>; <b>Simpan draf</b> hanya menyimpan tanpa mengubah dashboard peserta.
+          Jika jadwal tayang berakhir, kartu dinonaktifkan, atau materi/paket tujuannya tidak tersedia, dashboard kembali otomatis.
+          Peserta yang sedang mengerjakan ujian tetap melihat "Lanjutkan pengerjaan", dan peserta yang sudah mengerjakan paket tujuan
+          (atau aksesnya kedaluwarsa) melihat rekomendasi latihan otomatis.</p>
       </div>
       <div class="kd-grid" id="kdGrid"><div class="loading">Memuat…</div></div>
       <div class="card" id="kdPratinjau">
         <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Pratinjau</h2>
           <button class="btn btn-ghost btn-sm" type="button" id="kdSegarkan">Muat ulang pratinjau</button></div>
-        <p class="small muted" style="margin:6px 0 12px">Memakai halaman dashboard yang sama dengan peserta, dengan isian form saat ini (belum disimpan pun ikut). Data paket dan progres memakai akun admin ini.</p>
+        <p class="small muted" style="margin:6px 0 12px">Memakai halaman dashboard yang sama dengan peserta, dengan isian form saat ini (belum disimpan pun ikut). Kartu manual selalu ditampilkan di pratinjau;
+          bila ada peserta yang akan melihat rekomendasi otomatis (misalnya sudah mengerjakan paket tujuan), keterangannya muncul di atas pratinjau.</p>
         <div class="kd-pv">
           <figure class="kd-pv-desk"><figcaption class="small muted">Desktop (1280 px)</figcaption><div class="kd-pv-bingkai" id="kdPvDesk"></div></figure>
           <figure class="kd-pv-hp"><figcaption class="small muted">Ponsel (375 px)</figcaption><div class="kd-pv-bingkai" id="kdPvHp"></div></figure>
@@ -1482,7 +1485,7 @@
     latihan: { nama: "Rekomendasi Latihan", rasio: 1, css: "1 / 1", rek: [800, 800], min: [480, 480], rasioTeks: "1:1", tujuan: "Paket latihan",
       tombol: "Otomatis sesuai status akses", label: "Otomatis sesuai status akses", judul: "Kosongkan untuk memakai nama paket", desk: "Kosongkan untuk memakai syarat akses paket" },
   };
-  const kd = { prog: "SKD", rows: {}, form: {}, pilihan: { belajar: [], latihan: [] } };
+  const kd = { prog: "SKD", rows: {}, form: {}, pilihan: { belajar: [], latihan: [] }, tunda: {} };
   const kunciKD = (sl) => kd.prog + "/" + sl;
   const namaProgKD = () => (kd.prog === "SKB" ? "SKB Hukum" : "SKD");
   const salinKD = (o) => JSON.parse(JSON.stringify(o || { mode: "otomatis" }));
@@ -1558,6 +1561,7 @@
     const opsi = (f.tujuan && !ada ? `<option value="${esc(f.tujuan)}" selected disabled>(tujuan tersimpan sudah tidak ada)</option>` : "") +
       kd.pilihan[sl].map((g) => `<optgroup label="${esc(g.grup)}">${g.item.map((x) => `<option value="${x.id}"${x.id === f.tujuan ? " selected" : ""}${x.mati && x.id !== f.tujuan ? " disabled" : ""}>${esc(x.judul)}${x.ket ? " (" + esc(x.ket) + ")" : ""}</option>`).join("")}</optgroup>`).join("");
     const lokal = (iso) => keLokal(iso);
+    delete kd.tunda[kunciKD(sl)];
     formKDWadah(sl).innerHTML = `<form class="card kd-form" data-slot="${sl}" novalidate aria-labelledby="${id("h")}">
       <div class="kd-kepala"><h3 id="${id("h")}">${S.nama} <span class="muted" style="font-weight:600">· ${namaProgKD()}</span></h3><span class="badge ${cls}">${esc(st)}</span></div>
       <p class="small muted kd-ket">${esc(ket)} <b data-draf></b></p>
@@ -1675,6 +1679,7 @@
       const fr = box.querySelector(".kd-crop-bingkai"), im = fr.querySelector("img"), zr = box.querySelector("input[type=range]");
       const keluaran = () => { const ow = Math.round(Math.min(S.rek[0], c.cw)); return [ow, Math.round(ow / R)]; };
       const gambar = () => {
+        if (!fr.isConnected || !fr.clientWidth) return;   // panel crop sudah ditutup / diganti
         const ch = c.cw / R; c.x = Math.max(0, Math.min(W - c.cw, c.x)); c.y = Math.max(0, Math.min(H - ch, c.y));
         const sk = fr.clientWidth / c.cw;
         im.style.width = W * sk + "px"; im.style.height = H * sk + "px"; im.style.transform = `translate(${-c.x * sk}px,${-c.y * sk}px)`;
@@ -1693,11 +1698,15 @@
         if (m) { e.preventDefault(); c.x += m[0]; c.y += m[1]; gambar(); }
         else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoom(c.z * 1.1); } else if (e.key === "-") { e.preventDefault(); zoom(c.z / 1.1); }
       };
-      if (window.ResizeObserver) new ResizeObserver(gambar).observe(fr);
+      const ro = window.ResizeObserver ? new ResizeObserver(() => { if (fr.isConnected) gambar(); else ro.disconnect(); }) : null;
+      if (ro) ro.observe(fr);
       gambar(); fr.focus();
-      box.querySelector("[data-batal]").onclick = () => { box.classList.add("hidden"); box.innerHTML = ""; URL.revokeObjectURL(url); };
-      box.querySelector("[data-pakai]").onclick = async (ev) => {
-        const tb = ev.currentTarget; tb.disabled = true; tb.textContent = "Mengunggah…";
+      const kunci = kunciKD(sl);
+      box.querySelector("[data-batal]").onclick = () => { delete kd.tunda[kunci]; box.classList.add("hidden"); box.innerHTML = ""; URL.revokeObjectURL(url); tulisPesanKD(sl, ""); };
+      // Crop yang belum diterapkan ikut diunggah saat admin langsung menekan Simpan draf, Pratinjau, atau Terbitkan.
+      const pakai = async (lanjutPratinjau) => {
+        const tb = box.querySelector("[data-pakai]"); if (tb) { tb.disabled = true; tb.textContent = "Mengunggah…"; }
+        tulisPesanKD(sl, "Mengunggah gambar…");
         try {
           const [ow, oh] = keluaran();
           const besar = await eksporKD(img, c, ow, oh, file.type), kecil = await eksporKD(img, c, Math.round(ow / 2), Math.round(oh / 2), file.type);
@@ -1709,19 +1718,38 @@
             if (error) throw error;
           }
           bacaKD(sl);
-          kd.form[kunciKD(sl)].gambar = { path: p1, kecil: p2, w: ow, h: oh, _lokal: URL.createObjectURL(besar), _kb: Math.round(besar.size / 1024) };
+          kd.form[kunci].gambar = { path: p1, kecil: p2, w: ow, h: oh, _lokal: URL.createObjectURL(besar), _kb: Math.round(besar.size / 1024) };
           URL.revokeObjectURL(url);
           renderSlotKD(sl);
-          tulisPesanKD(sl, `Gambar siap (${ow} × ${oh} px, ${Math.round(besar.size / 1024)} KB). Simpan draf atau terbitkan agar dipakai.`, "ok");
-          pratinjauKD();
-        } catch (e) { tb.disabled = false; tb.textContent = "Pakai hasil crop"; tulisPesanKD(sl, App.pesanError(e), "bad"); }
+          // pastikan gambar bisa dibuka peserta dari alamat publik bucket
+          const terbuka = await bisaDibukaKD(App.urlGambarKartu(p1));
+          kd.takPublik = kd.takPublik || {}; kd.takPublik[kunci] = !terbuka;
+          tulisPesanKD(sl, terbuka ? `Gambar baru siap (${ow} × ${oh} px, ${Math.round(besar.size / 1024)} KB). Klik Terbitkan agar tampil ke peserta.`
+            : "Gambar terunggah, tetapi tidak bisa dibuka dari alamat publik. Pastikan bucket Storage \"dashboard\" berstatus Public di Supabase, lalu muat ulang pratinjau.", terbuka ? "ok" : "bad");
+          if (lanjutPratinjau !== false) pratinjauKD();
+          return true;
+        } catch (e) {
+          if (tb && tb.isConnected) { tb.disabled = false; tb.textContent = "Pakai hasil crop"; }
+          tulisPesanKD(sl, "Gambar belum terunggah: " + App.pesanError(e), "bad"); return false;
+        }
       };
+      kd.tunda[kunci] = pakai;
+      box.querySelector("[data-pakai]").onclick = () => pakai();
+      tulisPesanKD(sl, "Atur crop, lalu klik Pakai hasil crop. Gambar juga otomatis dipakai saat Anda menekan Pratinjau, Simpan draf, atau Terbitkan.");
     };
     img.src = url;
   }
 
   // ---------- simpan draf / pratinjau / terbitkan / nonaktifkan ----------
+  const bisaDibukaKD = (u) => new Promise((ok) => {
+    const i = new Image(), t = setTimeout(() => ok(false), 15000);
+    i.onload = () => { clearTimeout(t); ok(i.naturalWidth > 0); }; i.onerror = () => { clearTimeout(t); ok(false); };
+    i.src = u + (u.includes("?") ? "&" : "?") + "cek=" + Date.now();
+  });
   async function aksiKD(sl, aksi) {
+    const k0 = kunciKD(sl);
+    // gambar yang masih di alat crop diunggah dulu, supaya tidak tertinggal
+    if (aksi !== "hapus-gbr" && aksi !== "nonaktif" && kd.tunda[k0]) { if (!(await kd.tunda[k0](false))) return; }
     const S = SLOT_KD[sl], k = kunciKD(sl), f = bacaKD(sl), data = bersihKD(f);
     if (aksi === "pratinjau") { pratinjauKD(true); return; }
     if (aksi === "hapus-gbr") { f.gambar = null; renderSlotKD(sl); tulisPesanKD(sl, "Gambar dilepas. Simpan draf atau terbitkan untuk menerapkan; kartu memakai ilustrasi bawaan.", "ok"); pratinjauKD(); return; }
@@ -1742,9 +1770,11 @@
       const lok = f.gambar && f.gambar._lokal ? { _lokal: f.gambar._lokal, _kb: f.gambar._kb } : null;
       if (aksi !== "nonaktif") { kd.form[k] = salinKD(kd.rows[k].draf || data); if (lok && kd.form[k].gambar) Object.assign(kd.form[k].gambar, lok); }
       renderSlotKD(sl);
-      tulisPesanKD(sl, { simpan: "Draf disimpan. Belum tampil ke peserta.",
+      tulisPesanKD(sl, { simpan: "Draf disimpan. Belum tampil ke peserta: klik Terbitkan agar kartu tayang di dashboard.",
         terbit: data.mode === "manual" ? (data.mulai && new Date(data.mulai) > new Date() ? `Diterbitkan. Tayang mulai ${tglA(data.mulai)}.` : "Diterbitkan. Kartu tampil di dashboard peserta.") : "Diterbitkan: kartu memakai rekomendasi otomatis.",
-        nonaktif: "Dinonaktifkan. Dashboard peserta kembali otomatis." }[aksi], "ok");
+        nonaktif: "Dinonaktifkan. Dashboard peserta kembali otomatis." }[aksi]
+        + (kd.takPublik && kd.takPublik[k] && aksi !== "nonaktif" ? " Perhatian: gambar belum bisa dibuka dari alamat publik bucket \"dashboard\"." : ""), "ok");
+      pratinjauKD();
     } catch (e) {
       tombol.forEach((b) => (b.disabled = false)); tandaiKD(sl);
       tulisPesanKD(sl, App.pesanError(e), "bad");

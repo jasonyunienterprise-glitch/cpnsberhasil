@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -503,9 +503,15 @@
     const set = kecil ? ` srcset="${kecil} ${Math.round(g.w / 2)}w, ${src} ${g.w}w" sizes="${sizes}"` : "";
     return `<figure class="${kelas}"><img src="${src}"${set} width="${g.w}" height="${g.h}" alt="" decoding="async" data-gbr-kartu></figure>`;
   }
-  function jagaGambar(box, cadangan) {
+  // Pratinjau admin: catatan kenapa sebagian peserta bisa melihat kartu otomatis, ditampilkan di atas pratinjau
+  function catatPv(teks) {
+    const ul = document.querySelector("#pvInfo ul"); if (!ul) return;
+    ul.insertAdjacentHTML("beforeend", `<li>${App.esc(teks)}</li>`); ul.parentElement.querySelector("p").classList.remove("hidden");
+  }
+  function jagaGambar(box, cadangan, nama) {
     box.querySelectorAll("img[data-gbr-kartu]").forEach((img) => {
-      const gagal = () => { const f = img.closest("figure"); if (!f) return; if (cadangan) { f.parentElement.classList.add("tanpa-gbr"); f.outerHTML = cadangan; } else f.remove(); };
+      const gagal = () => { const f = img.closest("figure"); if (!f) return; if (PRATINJAU) catatPv(`Gambar ${nama} gagal dimuat dari Storage, jadi peserta melihat ${cadangan ? "ilustrasi bawaan" : "kartu tanpa gambar"}. Unggah ulang gambarnya.`);
+        if (cadangan) { f.parentElement.classList.add("tanpa-gbr"); f.outerHTML = cadangan; } else f.remove(); };
       if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) gagal(); else img.addEventListener("error", gagal, { once: true });
     });
   }
@@ -544,7 +550,14 @@
     const el = $("promo");
     const kl = KARTU.latihan, tk = kl && semua.find((t) => t.id === kl.tujuan);
     let html = "";
-    if (bisaDipromosikan(tk)) {
+    if (PRATINJAU && kl) {
+      if (!kl.tujuan) catatPv("Rekomendasi Latihan: pilih paket tujuan agar kartu bisa diterbitkan.");
+      else if (!tk) catatPv("Rekomendasi Latihan: paket tujuan tidak ada di daftar paket program ini (mungkin nonaktif), jadi peserta melihat rekomendasi otomatis.");
+      else if (tk.attempt_selesai) catatPv("Rekomendasi Latihan: akun ini sudah mengerjakan paket tujuan. Peserta yang sudah mengerjakannya melihat rekomendasi otomatis; peserta lain melihat kartu ini.");
+      else if (ditutup(tk)) catatPv("Rekomendasi Latihan: jadwal paket tujuan sudah ditutup, jadi peserta melihat rekomendasi otomatis.");
+      else if (["kedaluwarsa", "dicabut"].includes(tk.status_akses)) catatPv("Rekomendasi Latihan: akses akun ini ke paket tujuan kedaluwarsa/dicabut. Peserta dengan status yang sama melihat rekomendasi otomatis.");
+    }
+    if (bisaDipromosikan(tk) || (PRATINJAU && tk)) {
       const ak = aksesTO(tk);
       html = isiKartuLatihan(tk, { label: kl.label || (ak.k === "voucher" ? "Gratis dengan voucher" : ak.k === "gratis" ? (tipeTO(tk) === "MINI" ? "Coba Mini Try Out" : "Try Out gratis") : "Rekomendasi latihan"),
         judul: kl.judul, deskripsi: kl.deskripsi, tombol: kl.tombol, gambar: kl.gambar });
@@ -572,12 +585,13 @@
     el.innerHTML = html;
     el.classList.toggle("hidden", !html);
     $("rek").parentElement.classList.toggle("tanpa-promo", !html);
-    jagaGambar(el, "");
+    jagaGambar(el, "", "Rekomendasi Latihan");
   }
 
   async function renderBeranda(d) {
     await kartuSiap;
-    if (PRATINJAU) $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-warn small" style="margin-bottom:12px">Pratinjau kartu dari Admin → Tampilan Dashboard. Belum tampil ke peserta.</div>`);
+    if (PRATINJAU) $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-warn small" id="pvInfo" style="margin-bottom:12px">Pratinjau kartu dari Admin → Tampilan Dashboard. Tampil ke peserta setelah diterbitkan.
+      <p class="hidden" style="margin:6px 0 2px"><b>Catatan:</b></p><ul style="margin:0;padding-left:18px"></ul></div>`);
     kartuPromo(d);
     const kat = (await ambilMateri()) || [];
     const semuaM = kat.flatMap((c) => c.materi.map((m) => ({ ...m, buka: c.terbuka || m.gratis, kat: c.nama })));
@@ -599,7 +613,10 @@
       : { ic: "book", k: "Mulai persiapan", j: "Materi " + PG.nama, p: "Lihat materi dan paket latihan yang tersedia untuk program ini.", b: `<a class="btn btn-amber" href="materi.html?program=${prog}">Lihat materi</a>` };
     // Rekomendasi Belajar manual dari admin: tampil bila tidak ada sesi ujian yang berjalan dan materinya ada
     // di daftar peserta. Materi yang sedang dipelajari tetap bisa dilanjutkan lewat tautan di bawah tombol.
-    const kb = KARTU.belajar, mB = !sesi && kb && semuaM.find((m) => m.id === kb.tujuan);
+    const kb = KARTU.belajar, mB = (!sesi || PRATINJAU) && kb && semuaM.find((m) => m.id === kb.tujuan);
+    if (PRATINJAU && kb && !kb.tujuan) catatPv("Rekomendasi Belajar: pilih materi tujuan agar kartu bisa diterbitkan.");
+    else if (PRATINJAU && kb && !semuaM.some((m) => m.id === kb.tujuan)) catatPv("Rekomendasi Belajar: materi tujuan belum terbit atau bukan materi program ini, jadi peserta melihat rekomendasi otomatis.");
+    else if (PRATINJAU && kb && sesi) catatPv("Rekomendasi Belajar: akun ini sedang mengerjakan ujian. Peserta yang sedang mengerjakan ujian melihat \"Lanjutkan pengerjaan\"; peserta lain melihat kartu ini.");
     if (mB) Object.assign(r, { ic: "book", k: kb.label || "Rekomendasi belajar", j: kb.judul || mB.judul, p: kb.deskripsi || metaM(mB) + ".",
       b: keMateri(mB, kb.tombol || (mB.selesai ? "Baca lagi" : "Buka materi")) + (next && sudah && next.id !== mB.id
         ? `<a class="rek-lanjut" href="materi.html?program=${prog}&m=${next.id}">Lanjutkan materi: ${App.esc(next.judul)}</a>` : "") });
@@ -607,7 +624,7 @@
     $("rek").innerHTML = `<div class="rek-isi"><p class="rek-kicker">${I(r.ic)}${App.esc(r.k)}</p><h2 id="rekJudul">${App.esc(r.j)}</h2><p class="rek-teks">${App.esc(r.p)}</p><div class="rek-aksi">${r.b}</div></div>
       <div class="rek-art${gb ? "" : " tanpa-gbr"}" aria-hidden="true">${gb || ILUS}</div>`;
     $("rek").classList.toggle("rek-panjang", String(r.j).length > 56);
-    jagaGambar($("rek"), ILUS);
+    jagaGambar($("rek"), ILUS, "Rekomendasi Belajar");
     pasangAksi($("rek"));
 
     const pct = bisa.length ? Math.round(100 * sudah / bisa.length) : 0;

@@ -291,7 +291,8 @@ try {
   function programAktif(prof) {
     let p = keyProgram(param("program"));
     if (!p && param("jenis") === "SKB") p = "skb";
-    if (p) { try { localStorage.setItem("cb_program", p); } catch (e) {} return p; }
+    // pratinjau kartu di halaman admin tidak mengubah program pilihan admin
+    if (p) { if (param("pratinjau") !== "kartu") try { localStorage.setItem("cb_program", p); } catch (e) {} return p; }
     try { p = keyProgram(localStorage.getItem("cb_program")); } catch (e) {}
     if (p) return p;
     return prof && prof.program_minat === "SKB" ? "skb" : "skd";
