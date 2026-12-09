@@ -178,7 +178,16 @@ try {
   // Admin boleh menulis topik di depan nama paket: "Topik | Nama paket" (mis. "Kekuasaan Kehakiman | UU Mahkamah Agung").
   // Peserta hanya melihat nama paketnya; topiknya dipakai untuk mengelompokkan Mini Try Out.
   const RE_TOPIK_JUDUL = /^\s*([^|]{2,60}?)\s+\|\s+(\S.*)$/;
-  const namaTO = (j) => { const s = String(j == null ? "" : j), m = s.match(RE_TOPIK_JUDUL); return m ? m[2].trim() : s; };
+  // Judul generik "TWK 1", "TIU 2", "TKP 3" tampil sebagai "Latihan TWK 01" dst.; "SKD Campuran 1" (atau "Campuran 1" di program SKD)
+  // tampil "Latihan SKD Campuran 01". Judul yang sudah spesifik (mis. "Pancasila & UUD 1945") tidak diubah. ID paket tetap.
+  const namaTO = (j, program) => {
+    const s = String(j == null ? "" : j), m = s.match(RE_TOPIK_JUDUL), n = (m ? m[2] : s).trim();
+    const g = n.match(/^(TWK|TIU|TKP)\s*[-–.]?\s*0*(\d{1,3})$/i);
+    if (g) return "Latihan " + g[1].toUpperCase() + " " + g[2].padStart(2, "0");
+    const c = n.match(/^(SKD\s+)?Campuran\s*[-–.]?\s*0*(\d{1,3})$/i);
+    if (c && (c[1] || String(program || "").toLowerCase() === "skd")) return "Latihan SKD Campuran " + c[2].padStart(2, "0");
+    return m ? n : s;
+  };
   // Judul kelompok topik Mini Try Out, disamakan dengan nama kategori di halaman Materi bila ada
   const namaTopik = (k, kategori) => {
     if (!SUBTES_PANJANG[k]) return k;
@@ -461,7 +470,7 @@ try {
       const tutup = () => { mn.classList.add("hidden"); av.setAttribute("aria-expanded", "false"); };
       av.onclick = (e) => { e.stopPropagation(); const buka = mn.classList.toggle("hidden") === false; av.setAttribute("aria-expanded", String(buka)); };
       document.addEventListener("click", (e) => { if (!el.contains(e.target)) tutup(); });
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape") { tutup(); av.focus(); } });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mn.classList.contains("hidden")) { tutup(); av.focus(); } });
     }
   }
 
@@ -680,9 +689,78 @@ try {
     return terbaik || "Campuran";
   }
 
+  // ----- Dialog ringan: fokus masuk ke dialog, Tab berputar di dalam, Esc / klik latar menutup, fokus kembali ke pembuka -----
+  const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const PANAH_SVG = '<svg class="lt-panah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function bukaDialog(bg, o = {}) {
+    const pembuka = o.pembuka || document.activeElement;
+    bg.classList.remove("hidden"); document.body.classList.add("dialog-buka");
+    const bisaFokus = () => [...bg.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+    const tombol = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tutup(); return; }
+      if (e.key !== "Tab") return;
+      const f = bisaFokus(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
+    const latar = (e) => { if (e.target === bg) tutup(); };
+    bg.addEventListener("keydown", tombol); bg.addEventListener("mousedown", latar);
+    function tutup() {
+      if (bg.classList.contains("hidden")) return;
+      bg.classList.add("hidden"); document.body.classList.remove("dialog-buka");
+      bg.removeEventListener("keydown", tombol); bg.removeEventListener("mousedown", latar);
+      if (o.saatTutup) o.saatTutup();
+      // pembuka bisa sudah digambar ulang (mis. tombol filter): pakai penggantinya
+      const k = (o.kembali && o.kembali()) || pembuka;
+      if (k && k.isConnected && k.focus) k.focus();
+    }
+    setTimeout(() => { const a = (o.awal && o.awal()) || bisaFokus()[0]; if (a) a.focus(); }, 30);
+    return tutup;
+  }
+
+  // ----- Pemilih topik (SKB Hukum): satu tombol "Semua topik" → dialog dengan Cari topik dan daftar yang bisa digulir -----
+  // opsi: [{ k, label, n }], disusun menurut abjad; k "" = Semua topik.
+  function pemilihTopik(o) {
+    let bg = document.getElementById("tpDialog");
+    if (!bg) { bg = document.createElement("div"); bg.id = "tpDialog"; bg.className = "modal-bg tp-bg hidden"; document.body.appendChild(bg); }
+    const opsi = o.opsi.slice().sort((a, b) => String(a.label).localeCompare(String(b.label), "id", { sensitivity: "base" }));
+    const total = o.total != null ? o.total : opsi.reduce((a, x) => a + (x.n || 0), 0);
+    const item = (k, label, n) => `<li><button type="button" class="tp-item" data-k="${esc(k)}" aria-pressed="${k === (o.aktif || "")}"><span class="tp-teks">${esc(label)}</span>${n != null ? `<span class="tp-n" aria-label="${n} ${esc(o.satuan || "paket")}">${n}</span>` : ""}</button></li>`;
+    bg.innerHTML = `<div class="modal tp-modal" role="dialog" aria-modal="true" aria-labelledby="tpJudul">
+      <div class="dlg-kepala"><h2 id="tpJudul">${esc(o.judul || "Pilih topik")}</h2><button type="button" class="dlg-tutup" aria-label="Tutup">${X_SVG}</button></div>
+      <label class="cari tp-cari"><span class="sr-only">Cari topik</span>${ico("search")}<input type="search" placeholder="Cari topik" autocomplete="off"></label>
+      <ul class="tp-list">${item("", "Semua topik", total)}${opsi.map((x) => item(x.k, x.label, x.n)).join("")}</ul>
+      <p class="tp-kosong small muted hidden" role="status">Topik tidak ditemukan. Coba kata lain.</p></div>`;
+    const inp = bg.querySelector("input"), list = bg.querySelector(".tp-list");
+    const terlihat = () => [...list.querySelectorAll(".tp-item")].filter((b) => !b.parentElement.hidden);
+    const tutup = bukaDialog(bg, { pembuka: o.pembuka, kembali: o.kembali, awal: () => inp });
+    bg.querySelector(".dlg-tutup").onclick = tutup;
+    inp.oninput = () => {
+      const q = inp.value.trim().toLowerCase();
+      list.querySelectorAll(".tp-item").forEach((b) => { b.parentElement.hidden = !!q && b.dataset.k !== "" && !b.querySelector(".tp-teks").textContent.toLowerCase().includes(q); });
+      bg.querySelector(".tp-kosong").classList.toggle("hidden", terlihat().length > 1 || !q);
+    };
+    inp.onkeydown = (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); const f = terlihat(); (f[1] || f[0]).focus(); }
+      else if (e.key === "Enter") { e.preventDefault(); const f = terlihat(); if (q() && f[1]) f[1].click(); }
+    };
+    const q = () => inp.value.trim();
+    list.onkeydown = (e) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      e.preventDefault(); const f = terlihat(), i = f.indexOf(document.activeElement);
+      const j = e.key === "Home" ? 0 : e.key === "End" ? f.length - 1 : e.key === "ArrowDown" ? Math.min(f.length - 1, i + 1) : i - 1;
+      if (j < 0) inp.focus(); else f[j].focus();
+    };
+    list.onclick = (e) => { const b = e.target.closest(".tp-item"); if (!b) return; o.onPilih(b.dataset.k); tutup(); };
+    const aktif = list.querySelector('.tp-item[aria-pressed="true"]'); if (aktif) setTimeout(() => aktif.scrollIntoView({ block: "nearest" }), 40);
+    return tutup;
+  }
+  // tombol pembuka pemilih topik: "Semua topik" atau "Topik: Agraria"
+  const tombolTopik = (id, label) => `<button type="button" class="lt-pilih${label ? " on" : ""}" id="${id}" aria-haspopup="dialog">${label ? `<span class="lt-pilih-k">Topik:</span> <span class="lt-pilih-v">${esc(label)}</span>` : "Semua topik"}${PANAH_SVG}</button>`;
+
   // URL publik gambar kartu dashboard (bucket "dashboard")
   const urlGambarKartu = (p) => p ? URL_SB + "/storage/v1/object/public/dashboard/" + String(p).split("/").map(encodeURIComponent).join("/") : "";
 
-  window.App = { namaTO, namaTopik, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

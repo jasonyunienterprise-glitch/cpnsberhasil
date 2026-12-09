@@ -13,16 +13,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main>
   <div class="wrap">
-    <header class="ph"><h1 id="judulView">Dashboard</h1><p id="subView"></p></header>
+    <header class="ph" id="phView"><div class="ph-teks"><h1 id="judulView">Dashboard</h1><p id="subView"></p></div>
+      <button type="button" class="btn lt-voucher hidden" id="btnVoucher" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/></svg>Punya Voucher?</button></header>
 
     <div class="card hidden" id="cardProfil">
       <h2>Profil &amp; privasi</h2>
@@ -67,23 +68,16 @@
     <!-- ===== LATIHAN (dulu: Try Out) ===== -->
     <div data-view="tryout">
       <nav class="utab" id="tabLatihan" aria-label="Jenis latihan"></nav>
-      <div class="lt-layout">
-        <!-- panel filter: kolom kiri di layar lebar, bisa dibuka-tutup di HP -->
-        <details class="lt-filter" id="fPanel">
-          <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter &amp; cari<span class="lt-aktif" id="fAktif"></span></summary>
-          <div class="lt-filter-isi">
-            <label class="cari"><span class="sr-only">Cari paket</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cariPaket" placeholder="Cari paket atau topik" autocomplete="off"></label>
-            <div class="lt-grup" id="fChips" role="group" aria-labelledby="fChipsJudul"></div>
-            <div class="lt-grup" id="fStatus" role="group" aria-labelledby="fStatusJudul"></div>
-            <button type="button" class="textlink lt-reset hidden" id="fReset">Atur ulang filter</button>
-          </div>
-        </details>
-        <div class="lt-isi">
-          <div class="voucher-bar"><b>Punya kode voucher?</b>
-            <form class="fVoucher"><input class="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber btn-sm" type="submit">Gunakan</button></form></div>
-          <div id="daftar" aria-live="polite"><div class="loading">Memuat…</div></div>
+      <!-- bilah filter: topik, cari paket, dan status bisa dipakai bersamaan -->
+      <div class="lt-alat" id="fBar" role="search" aria-label="Filter paket">
+        <div class="lt-topik" id="fTopik"></div>
+        <div class="lt-kanan">
+          <label class="cari"><span class="sr-only">Cari paket</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cariPaket" placeholder="Cari paket" autocomplete="off"></label>
+          <label class="lt-status"><span class="sr-only">Status paket</span><select id="fStatus"></select></label>
         </div>
       </div>
+      <p class="sr-only" id="fHasil" aria-live="polite"></p>
+      <div id="daftar"><div class="loading">Memuat…</div></div>
     </div>
 
     <!-- ===== RIWAYAT ===== -->
@@ -99,6 +93,21 @@
   </div>
 </main>
 <footer class="site-foot" id="foot"></footer>
+
+<!-- Punya Voucher?: dari header (umum) atau dari kartu paket (dengan konteks paket) -->
+<div class="modal-bg dlg-bawah hidden" id="mVoucher">
+  <div class="modal mv-modal" role="dialog" aria-modal="true" aria-labelledby="mvJudul" aria-describedby="mvKonteks">
+    <div class="dlg-kepala"><h2 id="mvJudul">Gunakan Voucher</h2><button type="button" class="dlg-tutup" id="mvTutup" aria-label="Tutup"></button></div>
+    <p class="small muted" id="mvKonteks"></p>
+    <form id="mvForm" novalidate>
+      <label for="mvKode">Kode voucher</label>
+      <input id="mvKode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" style="text-transform:uppercase" aria-describedby="mvPesan">
+      <div id="mvPesan" role="status" aria-live="polite"></div>
+      <button class="btn btn-amber mv-kirim" type="submit" id="mvKirim">Gunakan Voucher</button>
+    </form>
+    <div id="mvSukses" class="hidden" role="status" aria-live="polite"></div>
+  </div>
+</div>
 
 <div class="modal-bg hidden" id="modal">
   <div class="modal" style="max-width:520px">
@@ -133,6 +142,8 @@
     $("judulView").textContent = j;
     $("subView").textContent = VIEW === "tryout" ? (TAB === "MINI" ? "Pilih topik untuk latihan singkat dengan pembahasan." : "Pilih simulasi dan cek syarat akses sebelum mulai.") : SUB[VIEW];
     document.title = j + " — CPNS Berhasil";
+    $("phView").classList.toggle("lt-hero", VIEW === "tryout");
+    $("btnVoucher").classList.toggle("hidden", VIEW !== "tryout");
   }
   aturJudul();
   App.PROVINSI.forEach((x) => $("pProv").insertAdjacentHTML("beforeend", `<option>${x}</option>`));
@@ -183,22 +194,64 @@
     $("cardProfil").classList.add("hidden"); App.toast(lengkap() ? "Profil tersimpan. Sekarang kamu bisa mulai Try Out." : "Profil tersimpan");
   };
 
-  document.querySelectorAll(".fVoucher").forEach((f) => (f.onsubmit = async (e) => {
+  // ----- Punya Voucher?: modal ringkas. Dari header = alur voucher umum; dari kartu = dengan konteks paket. -----
+  let mvPaket = null, mvTutup = null;
+  $("mvTutup").innerHTML = App.X_SVG;
+  function bukaVoucher(t, pembuka) {
+    mvPaket = t || null;
+    $("mvKonteks").innerHTML = t ? `Untuk paket <b>${App.esc(App.namaTO(t.judul, prog))}</b>. Kode voucher dibagikan di grup komunitas.`
+      : "Masukkan kode voucher dari grup komunitas atau kampanye CPNS Berhasil. Akses paket terbuka setelah kode diterima.";
+    $("mvForm").classList.remove("hidden"); $("mvSukses").classList.add("hidden"); $("mvSukses").innerHTML = "";
+    $("mvPesan").innerHTML = ""; $("mvKode").removeAttribute("aria-invalid");
+    mvTutup = App.bukaDialog($("mVoucher"), { pembuka, awal: () => $("mvKode"),
+      kembali: () => {
+        // kartu paket bisa sudah digambar ulang (voucher diterima → tombolnya berganti): fokus ke tombol kartu itu
+        const k = t && document.querySelector(`[data-to="${CSS.escape(t.id)}"]`);
+        return (k && (k.querySelector("[data-voucher]") || k.querySelector(".btn:not([disabled])"))) || (VIEW === "tryout" ? $("btnVoucher") : null);
+      } });
+  }
+  $("mvTutup").onclick = () => mvTutup && mvTutup();
+  $("btnVoucher").onclick = (e) => bukaVoucher(null, e.currentTarget);
+  // tampilkan kartu paket: tab yang sesuai, filter dibersihkan, kartu disorot dan tombolnya difokuskan
+  function tunjukkanPaket(t) {
+    TAB = tipeTO(t) === "MINI" ? "MINI" : "FULL"; chip = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render();
+    const el = $("daftar").querySelector(`[data-to="${CSS.escape(t.id)}"]`); if (!el) return;
+    el.classList.add("to-sorot"); el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el.classList.remove("to-sorot"), 4000);
+    const f = el.querySelector(".btn:not([disabled])"); if (f) f.focus({ preventScroll: true });
+  }
+  $("mvForm").onsubmit = async (e) => {
     e.preventDefault();
-    const inp = f.querySelector(".vKode"), kode = inp.value.trim(); if (!kode) return;
-    try {
-      const r = await App.rpc("tukar_voucher", { p_kode: kode });
-      if (r.gagal) return App.toast(App.pesanError(new Error(r.gagal)));
-      App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
-      inp.value = ""; await muat();
-      const to = semuaProgram.find((t) => t.id === r.tryout_id);
-      if (to && App.programDariKode(to.program) !== prog) {
-        const lain = App.programDariKode(to.program);
-        App.toast(`Paket ini ada di program ${App.PROGRAM[lain].nama}. Membuka dashboard ${App.PROGRAM[lain].nama}…`, 4000);
-        App.simpanProgram(lain); setTimeout(() => (location.href = "dashboard.html?program=" + lain + "&v=tryout"), 1800);
-      }
-    } catch (err) { App.toast(App.pesanError(err)); }
-  }));
+    const inp = $("mvKode"), kode = inp.value.trim(), btn = $("mvKirim");
+    // kode yang sudah diketik tetap di kolom supaya mudah dikoreksi
+    const gagal = (teks) => { $("mvPesan").innerHTML = `<div class="alert alert-bad small">${App.esc(teks)}</div>`; inp.setAttribute("aria-invalid", "true"); inp.focus(); };
+    if (!kode) return gagal("Masukkan kode voucher terlebih dulu.");
+    btn.disabled = true; btn.textContent = "Memproses…"; btn.setAttribute("aria-busy", "true"); $("mvPesan").innerHTML = "";
+    let r;
+    try { r = await App.rpc("tukar_voucher", { p_kode: kode }); }
+    catch (err) { r = { gagal: null, err }; }
+    btn.disabled = false; btn.textContent = "Gunakan Voucher"; btn.removeAttribute("aria-busy");
+    if (r.err) return gagal(App.pesanError(r.err));
+    if (r.gagal) return gagal(App.pesanError(new Error(r.gagal)));
+    inp.value = ""; inp.removeAttribute("aria-invalid");
+    await muat();   // status akses paket diperbarui dari server
+    const to = semuaProgram.find((t) => t.id === r.tryout_id);
+    const progTo = to ? App.programDariKode(to.program || (to.jenis === "SKB" ? "SKB" : "SKD")) : prog, lain = progTo !== prog ? progTo : "";
+    const nama = App.esc(App.namaTO((to && to.judul) || r.judul, progTo));
+    const beda = mvPaket && r.tryout_id !== mvPaket.id ? `<p class="small">Kode ini berlaku untuk paket <b>${nama}</b>, bukan ${App.esc(App.namaTO(mvPaket.judul, prog))}.</p>` : "";
+    const aksi = lain ? `<a class="btn btn-amber" href="dashboard.html?program=${lain}&v=tryout&t=${r.tryout_id}">Buka di ${App.esc(App.PROGRAM[lain].nama)}</a>`
+      : to && urutan(to) === 1 ? `<button type="button" class="btn btn-amber" data-mv="mulai">Mulai sekarang</button>`
+      : `<button type="button" class="btn btn-amber" data-mv="lihat">Lihat paket</button>`;
+    $("mvForm").classList.add("hidden");
+    $("mvSukses").innerHTML = `<div class="mv-ok">${I("check")}<div><b>${r.sudah ? "Kamu sudah punya akses" : "Voucher berhasil digunakan"}</b>
+      <p class="small">${r.sudah ? "Akses ke" : "Akses dibuka untuk"} <b>${nama}</b>${lain ? ` di program ${App.esc(App.PROGRAM[lain].nama)}` : ""}.</p>${beda}</div></div>
+      <div class="mv-aksi">${aksi}<button type="button" class="btn btn-ghost" data-mv="tutup">Tutup</button></div>`;
+    $("mvSukses").classList.remove("hidden");
+    $("mvSukses").querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => {
+      const a = b.dataset.mv; mvTutup();
+      if (a === "mulai") bukaInstruksi(to); else if (a === "lihat" && to) tunjukkanPaket(to);
+    }));
+    $("mvSukses").querySelector(".btn").focus();
+  };
 
   const skorMini = (t) => {
     // Mini Try Out: cukup angka kecil, tidak sebesar kotak nilai Try Out lengkap
@@ -255,11 +308,11 @@
       kunci = true;
       status = st("st-lock", "lock", "Terkunci");
       // voucher: tombol utama Gunakan voucher; pembelian tetap tersedia seperti sebelumnya sebagai pilihan kedua
-      const vb = (kls) => `<button class="btn ${kls} btn-sm" data-voucher>Gunakan voucher</button>`;
+      const vb = (kls) => `<button class="btn ${kls} btn-sm" data-voucher="${t.id}" aria-haspopup="dialog">Gunakan voucher</button>`;
       aksi = aksesTO(t).k === "voucher" ? vb("btn-amber") + tombolBeli(t, mini).replace("btn-amber", "btn-ghost") : tombolBeli(t, mini) + (mini ? "" : vb("btn-ghost"));
     } else {
       status = st("st-todo", "play", "Belum dimulai");
-      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai</button>`;
+      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">${mini ? "Mulai latihan" : "Mulai"}</button>`;
     }
     const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
     const waktu = jadwal ? tglPendek(t.mulai) + " – " + tglPendek(t.selesai)
@@ -271,27 +324,25 @@
       : `<p class="ds-catatan">${mini ? `Mini Try Out ini terbuka untuk pemilik paket Full Akses ${nm}.` : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out ${nm} dengan paket Full Akses.` : `Buka semua Try Out ${nm} dengan paket Full Akses.`}</p>`;
     const umum = t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<li>${I("trophy")}Ranking ${tglPendek(t.pengumuman)}</li>` : "";
     if (mini) {
-      // Kartu Mini Try Out ringkas: "PAKET 01 · TWK", judul, satu baris keterangan, tombol.
-      // Label akses (Berbayar/Gratis) hanya muncul kalau paket masih terkunci, supaya tidak berulang di setiap kartu.
-      const kt = topik(t), kode = prog === "skd" && kt.length <= 8 ? " · " + App.esc(kt.toUpperCase()) : "";
+      // Kartu Mini Try Out: status akses + status pengerjaan, nama paket, jumlah soal & durasi, tanggal, tombol
       return `<article class="card ds-to ds-mini${kunci ? " is-kunci" : ""}" data-to="${t.id}">
-      <div class="ds-to-top"><span class="ds-no">${no ? "PAKET " + no : "PAKET"}${kode}</span><span class="ds-tag">${kunci ? akses : ""}${status}</span></div>
-      <h3>${App.esc(App.namaTO(t.judul))}</h3>
-      <p class="ds-meta ds-meta-teks">${[t.jumlah_soal + " soal", t.durasi_menit + " menit", `<span class="nw">${waktu}</span>`].join(" · ")}</p>${umum ? `<ul class="ds-meta ds-meta-tambah">${umum}</ul>` : ""}
+      <div class="ds-tag">${akses}${status}</div>
+      <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>
+      <p class="ds-meta-baris">${I("clock")}<span>${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></p>
+      <p class="ds-meta-baris">${I("cal")}<span>${waktu}</span></p>${umum ? `<ul class="ds-meta ds-meta-tambah">${umum}</ul>` : ""}
       ${catatan}
       ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
     }
     return `<article class="card ds-to${kunci ? " is-kunci" : ""}" data-to="${t.id}">
       <div class="ds-to-top"><div class="ds-tag"><span class="ds-tipe">${App.esc(mini ? topik(t) : "Campuran")}</span>${akses}</div>${status}</div>
-      <h3>${App.esc(App.namaTO(t.judul))}</h3>
+      <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>
       <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li>${umum}</ul>
       ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
       ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
   }
-  const vouc = () => { const el = document.querySelector('[data-view]:not(.hidden) .vKode'); if (el) { el.focus(); el.scrollIntoView({ behavior: "smooth", block: "center" }); } };
   function pasangAksi(box) {
     box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
-    box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = vouc));
+    box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = () => bukaVoucher(semua.find((t) => t.id === b.dataset.voucher), b)));
   }
   // Urutan tampil: bisa dikerjakan → segera dibuka → terkunci → selesai → ditutup
   function urutan(t) {
@@ -325,7 +376,7 @@
   }
   let stat = STATUS.some(([k]) => k === App.param("status")) ? App.param("status") : "";
   // urutan alami nama paket: "TWK 2" sesudah "TWK 1", "TWK 10" sesudah "TWK 9"
-  const urutNama = (l) => l.slice().sort((a, b) => App.namaTO(a.judul).localeCompare(App.namaTO(b.judul), "id", { numeric: true, sensitivity: "base" }));
+  const urutNama = (l) => l.slice().sort((a, b) => App.namaTO(a.judul, prog).localeCompare(App.namaTO(b.judul, prog), "id", { numeric: true, sensitivity: "base" }));
   function setURL() {
     const u = new URL(location.href);
     u.searchParams.set("v", "tryout"); if (TAB) u.searchParams.set("tipe", TAB);
@@ -347,57 +398,64 @@
       TAB = a.dataset.tab; chip = ""; setURL(); render(); $("tabLatihan").querySelector(`[data-tab="${TAB}"]`).focus();
     }));
     const list = TAB === "MINI" ? mini : full;
-    const MINI = TAB === "MINI";
+    const MINI = TAB === "MINI", skbMini = MINI && prog === "skb";
     const kelompok = (t) => MINI ? topik(t) : aksesTO(t).t;
-    const opsi = MINI ? daftarTopik(list) : ["Gratis", "Gratis dengan voucher", "Berbayar"].filter((x) => list.some((t) => aksesTO(t).t === x));
+    // SKD: Semua, TWK, TIU, TKP, Campuran selalu tersedia (sekali klik); topik lain dari judul admin menyusul
+    const SKD_TOPIK = ["TWK", "TIU", "TKP", "Campuran"];
+    let opsi = MINI ? daftarTopik(list) : ["Gratis", "Gratis dengan voucher", "Berbayar"].filter((x) => list.some((t) => aksesTO(t).t === x));
+    if (MINI && prog === "skd") opsi = [...SKD_TOPIK, ...opsi.filter((k) => !SKD_TOPIK.includes(k))];
     if (chip && !opsi.includes(chip)) chip = "";
-    // ----- panel filter: daftar ke bawah, masing-masing dengan jumlah paket -----
-    const tombolF = (attr, val, teks, n, on, titik) => `<button type="button" class="lt-opsi" ${attr}="${App.esc(val)}" aria-pressed="${on}">${titik ? `<span class="lt-titik lt-${titik}" aria-hidden="true"></span>` : ""}<span class="lt-teks">${teks}</span><span class="lt-n">${n}</span></button>`;
-    $("fChips").innerHTML = opsi.length > 1 ? `<p class="lt-label" id="fChipsJudul">${MINI ? (prog === "skd" ? "Subtes" : "Materi") : "Akses"}</p>`
-      + tombolF("data-chip", "", "Semua paket", list.length, !chip)
-      + opsi.map((x) => tombolF("data-chip", x, App.esc(MINI ? App.namaTopik(x, katMateri) : x), list.filter((t) => kelompok(t) === x).length, x === chip)).join("") : "";
-    const dasarStatus = list.filter((t) => !chip || kelompok(t) === chip);
-    const nSt = (k) => dasarStatus.filter((t) => statusKey(t) === k).length;
-    const opsiSt = STATUS.filter(([k]) => k !== "lock" || nSt(k) || stat === k);
-    if (stat && !opsiSt.some(([k]) => k === stat)) stat = "";
-    $("fStatus").innerHTML = `<p class="lt-label" id="fStatusJudul">Status</p>` + tombolF("data-status", "", "Semua status", dasarStatus.length, !stat)
-      + opsiSt.map(([k, l]) => tombolF("data-status", k, l, nSt(k), k === stat, k)).join("");
-    const nAktif = (chip ? 1 : 0) + (stat ? 1 : 0) + (cari.trim() ? 1 : 0);
-    $("fAktif").textContent = nAktif ? nAktif + " aktif" : "";
-    $("fReset").classList.toggle("hidden", !nAktif);
-    const pasangF = (box, attr, set) => box.querySelectorAll(`[${attr}]`).forEach((b) => (b.onclick = () => {
-      set(b.getAttribute(attr)); setURL(); render(); const f = box.querySelector(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`); if (f) f.focus();
-    }));
-    pasangF($("fChips"), "data-chip", (v) => (chip = v));
-    pasangF($("fStatus"), "data-status", (v) => (stat = v));
     const q = cari.trim().toLowerCase();
-    const cocokCari = (t) => !q || (t.judul + " " + (MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : "")).toLowerCase().includes(q);
-    const cocok = list.filter((t) => (!chip || kelompok(t) === chip) && (!stat || statusKey(t) === stat) && cocokCari(t));
+    // cari di nama asli, nama tampilan (mis. "Latihan TWK 02"), dan nama topik
+    const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : ""].join(" ").toLowerCase().includes(q);
+    const kenaTopik = (t) => !chip || kelompok(t) === chip;
+    // ----- kontrol topik -----
+    const box = $("fTopik");
+    if (skbMini) {
+      box.removeAttribute("role"); box.removeAttribute("aria-label");
+      box.innerHTML = list.length ? App.tombolTopik("btnTopik", chip ? App.namaTopik(chip, katMateri) : "") : "";
+      if ($("btnTopik")) $("btnTopik").onclick = (e) => App.pemilihTopik({ judul: "Pilih topik", aktif: chip, pembuka: e.currentTarget, kembali: () => $("btnTopik"), total: list.length,
+        opsi: opsi.map((k) => ({ k, label: App.namaTopik(k, katMateri), n: list.filter((t) => topik(t) === k).length })),
+        onPilih: (k) => { chip = k; setURL(); render(); } });
+    } else {
+      const tampil = MINI ? opsi.length > 0 : opsi.length > 1;
+      box.setAttribute("role", "group"); box.setAttribute("aria-label", MINI ? "Topik" : "Akses");
+      box.innerHTML = tampil ? ["", ...opsi].map((x) => `<button type="button" class="chip" data-chip="${App.esc(x)}" aria-pressed="${x === chip}"${MINI && App.namaTopik(x, katMateri) !== x ? ` title="${App.esc(App.namaTopik(x, katMateri))}"` : ""}>${x ? App.esc(x) : "Semua"}</button>`).join("") : "";
+      box.querySelectorAll("[data-chip]").forEach((b) => (b.onclick = () => {
+        chip = b.dataset.chip; setURL(); render(); const f = box.querySelector(`[data-chip="${CSS.escape(chip)}"]`); if (f) f.focus();
+      }));
+    }
+    // ----- status: hanya status yang memang dipakai sistem; jumlah mengikuti topik & kata kunci -----
+    const dasarSt = list.filter((t) => kenaTopik(t) && cocokCari(t));
+    const nSt = (k) => dasarSt.filter((t) => statusKey(t) === k).length;
+    const opsiSt = STATUS.filter(([k]) => k !== "lock" || list.some((t) => statusKey(t) === "lock") || stat === k);
+    if (stat && !opsiSt.some(([k]) => k === stat)) stat = "";
+    $("fStatus").innerHTML = `<option value="">Semua status</option>` + opsiSt.map(([k, l]) => `<option value="${k}"${k === stat ? " selected" : ""}>${l} (${nSt(k)})</option>`).join("");
+    $("fBar").classList.toggle("hidden", !list.length);
+    const cocok = list.filter((t) => kenaTopik(t) && (!stat || statusKey(t) === stat) && cocokCari(t));
     const jenis = MINI ? "Mini Try Out" : "Try Out lengkap";
     let html;
     if (!list.length) html = `<div class="card empty"><div class="ico">${I("file")}</div><b>Belum ada ${jenis} ${App.esc(PG.nama)}</b>Pantau info terbaru di grup komunitas.</div>`;
-    else if (!cocok.length) html = `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada paket yang cocok</b>Coba kata kunci lain, atau atur ulang filter.</div>`;
+    else if (!cocok.length) html = `<div class="card empty lt-kosong"><div class="ico">${I("search")}</div><b>Tidak ada paket yang cocok</b>Ubah kata kunci atau filter yang dipilih.
+      <div><button type="button" class="btn btn-ghost btn-sm" id="btnResetF">Reset filter</button></div></div>`;
     else if (MINI) html = daftarTopik(cocok).map((k) => {
-      // Nomor paket dihitung dari seluruh paket di topik itu (bukan hasil filter), jadi "Paket 02" tetap "Paket 02".
-      const semuaG = urutNama(list.filter((t) => topik(t) === k));
-      const g = semuaG.filter((t) => cocok.includes(t));
+      const semuaG = urutNama(list.filter((t) => topik(t) === k)), g = semuaG.filter((t) => cocok.includes(t));
       const sel = semuaG.filter((t) => t.attempt_selesai).length, pct = Math.round(100 * sel / semuaG.length);
-      return `<section class="to-grup"><div class="to-grup-head"><h2>${App.esc(App.namaTopik(k, katMateri))} <span class="n">${semuaG.length} paket</span></h2>
-        <div class="lt-prog" aria-label="${sel} dari ${semuaG.length} paket selesai"><span>${sel}/${semuaG.length} selesai</span><span class="lt-bar"><i style="width:${pct}%"></i></span></div></div>
-        <div class="kartu-grid">${g.map((t) => kartuDS(t, String(semuaG.indexOf(t) + 1).padStart(2, "0"))).join("")}</div></section>`;
+      const nama = k === "Campuran" ? "Paket Campuran" : App.namaTopik(k, katMateri);
+      return `<section class="to-grup" aria-label="${App.esc(nama)}"><div class="to-grup-head"><h2>${App.esc(nama)} <span class="n">· ${semuaG.length} paket</span></h2>
+        <div class="lt-prog" role="img" aria-label="${sel} dari ${semuaG.length} paket selesai"><span>${sel}/${semuaG.length} selesai</span><span class="lt-bar"><i style="width:${pct}%"></i></span></div></div>
+        <div class="kartu-grid">${g.map((t) => kartuDS(t)).join("")}</div></section>`;
     }).join("");
     else html = `<div class="kartu-grid kg-2">${cocok.map(kartu).join("")}</div>`;
     $("daftar").innerHTML = html;
     pasangAksi($("daftar"));
+    if ($("btnResetF")) $("btnResetF").onclick = resetFilter;
+    $("fHasil").textContent = !list.length ? "" : cocok.length ? `${cocok.length} paket ditampilkan` : "Tidak ada paket yang cocok";
   }
   chip = App.param("topik") || App.param("akses") || "";
-  // Panel filter selalu terbuka di layar lebar; di HP tertutup dulu supaya daftar paket langsung terlihat
-  const layarLebar = window.matchMedia("(min-width: 901px)");
-  const aturPanel = () => { $("fPanel").open = layarLebar.matches || !!(chip || stat || cari.trim()); };
-  aturPanel();
-  if (layarLebar.addEventListener) layarLebar.addEventListener("change", aturPanel);
-  $("fPanel").querySelector("summary").addEventListener("click", (e) => { if (layarLebar.matches) e.preventDefault(); });
-  $("fReset").onclick = () => { chip = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render(); $("cariPaket").focus(); };
+  // Reset filter: topik/akses, status, dan kata kunci
+  function resetFilter() { chip = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render(); $("cariPaket").focus(); }
+  $("fStatus").onchange = () => { stat = $("fStatus").value; setURL(); render(); };
   if ($("cariPaket")) {
     $("cariPaket").value = cari; let tunda;
     $("cariPaket").oninput = (e) => { clearTimeout(tunda); tunda = setTimeout(() => { cari = e.target.value; setURL(); render(); }, 150); };
@@ -759,7 +817,7 @@
     setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
     setTimeout(() => el.classList.remove("to-sorot"), 4000);
     if (urutan(t) === 1 && lengkap()) setTimeout(() => bukaInstruksi(t), 500);
-    else if (urutan(t) === 3 && aksesTO(t).k === "voucher") setTimeout(() => { App.toast("Masukkan kode voucher untuk membuka " + t.judul + ".", 5000); vouc(); }, 900);
+    else if (urutan(t) === 3 && aksesTO(t).k === "voucher") setTimeout(() => bukaVoucher(t, el.querySelector("[data-voucher]")), 700);
   }
 
   let pilihan = null;

@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -49,6 +49,8 @@
     ? ["TWK", "TIU", "TKP"].map((k) => ({ key: k, label: k, kats: kategori.filter((c) => singkatan(c) === k) }))
     : kategori.filter((c) => c.materi.length).map((c) => ({ key: c.id, label: c.nama, kats: [c] })));
 
+  // SKB Hukum: topik banyak, jadi pakai satu tombol "Semua topik" yang membuka pemilih (cari + daftar, jumlah materi per topik)
+  const PILIH = prog === "skb";
   const mid = App.param("m");
   if (mid) return tampilkan(mid);
 
@@ -62,7 +64,7 @@
     <header class="ph"><h1>Materi ${esc(PG.nama)}</h1><p>Pilih topik, baca materi, atau buka cheatsheet. Tandai materi yang sudah selesai untuk memantau kemajuanmu.</p></header>
     ${total ? `<div class="panel mat-ring"><div class="pnl-row"><div><b>${selesai} dari ${total} materi selesai</b><span>Progres materi ${esc(PG.nama)}</span></div><b class="mat-pct">${pct}%</b></div>
       <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres materi"><i style="width:${pct}%"></i></div></div>` : ""}
-    ${adaIsi ? `<div class="alat"><div class="chips-f" id="matFilter" role="group" aria-label="Filter topik">${TAB.map((t) => `<button type="button" class="chip" data-k="${esc(t.key)}" aria-pressed="false">${esc(t.label)}</button>`).join("")}</div>
+    ${adaIsi ? `<div class="alat">${PILIH ? `<div class="mat-pilih" id="matFilter"></div>` : `<div class="chips-f" id="matFilter" role="group" aria-label="Filter topik">${TAB.map((t) => `<button type="button" class="chip" data-k="${esc(t.key)}" aria-pressed="false">${esc(t.label)}</button>`).join("")}</div>`}
       <label class="cari"><span class="sr-only">Cari materi</span>${I("search")}<input type="search" id="cariMateri" placeholder="Cari materi" autocomplete="off" value="${esc(App.param("q") || "")}"></label></div>
       <div id="matIsi"></div>` :
       `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(PG.nama)} sedang disiapkan</b>Pantau info terbaru di grup komunitas.</div>`}`;
@@ -78,7 +80,7 @@
   const URUT_J = { intro: 0, isi: 1, cheat: 2 };
   let tabAktif = "";
   if (adaIsi) {
-    document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
+    if (!PILIH) document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
     let tunda;
     $("cariMateri").oninput = () => { clearTimeout(tunda); tunda = setTimeout(() => {
       const u = new URL(location.href), q = $("cariMateri").value.trim(); if (q) u.searchParams.set("q", q); else u.searchParams.delete("q");
@@ -88,14 +90,20 @@
 
   function pilihTab(key, simpan) {
     tabAktif = key;
-    document.querySelectorAll("#matFilter button").forEach((b) => { const on = b.dataset.k === key; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     const tab = TAB.find((t) => t.key === key) || TAB[0];
+    if (PILIH) {
+      $("matFilter").innerHTML = App.tombolTopik("matTopik", key ? tab.label : "");
+      $("matTopik").onclick = (e) => App.pemilihTopik({ judul: "Pilih topik", aktif: key, pembuka: e.currentTarget, kembali: () => $("matTopik"), satuan: "materi",
+        total: TAB[0].kats.reduce((a, c) => a + c.materi.length, 0),
+        opsi: TAB.slice(1).map((t) => ({ k: t.key, label: t.label, n: t.kats.reduce((a, c) => a + c.materi.length, 0) })),
+        onPilih: (k) => pilihTab(k, true) });
+    } else document.querySelectorAll("#matFilter button").forEach((b) => { const on = b.dataset.k === key; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     const q = (($("cariMateri") && $("cariMateri").value) || "").trim().toLowerCase();
     const kats = tab.kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !q || (m.judul + " " + (m.ringkasan || "")).toLowerCase().includes(q))
       .map((m, i) => [m, i]).sort((a, b) => URUT_J[jenisMateri(a[0])] - URUT_J[jenisMateri(b[0])] || a[1] - b[1]).map((x) => x[0]) })).filter((c) => c.materi.length);
     $("matIsi").innerHTML = kats.length ? kats.map((c) => kartuKategori(c, key)).join("")
-      : q ? `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada materi yang cocok</b>Coba kata kunci lain atau pilih topik Semua.</div>`
-      : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di tab Semua.</div>`;
+      : q ? `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada materi yang cocok</b>Coba kata kunci lain atau pilih ${PILIH ? "Semua topik" : "topik Semua"}.</div>`
+      : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di ${PILIH ? "Semua topik" : "tab Semua"}.</div>`;
     if (simpan) { const u = new URL(location.href); if (key) u.searchParams.set("k", key); else u.searchParams.delete("k"); history.replaceState(null, "", u); App.segarkanPemilihProgram(); }
   }
 
