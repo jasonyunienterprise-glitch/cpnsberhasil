@@ -467,7 +467,10 @@
 
   async function muat() {
     try { hargaTo = (await App.harga()).PER_TO || null; } catch (e) {}
-    try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
+    try {
+      // paket aktif yang belum berisi soal tidak ditampilkan ke peserta (kecuali sudah pernah dikerjakan)
+      semuaProgram = (await App.rpc("daftar_tryout")).filter((t) => t.jumlah_soal == null || Number(t.jumlah_soal) > 0 || t.attempt_id);
+      semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
     catch (err) {
       const pesan = `<div class="alert alert-bad">${App.esc(App.pesanError(err))} <button type="button" class="btn btn-ghost btn-sm" id="btnUlang">Coba lagi</button></div>`;
       if (VIEW === "tryout") $("daftar").innerHTML = pesan; else if (VIEW === "beranda") { $("rek").innerHTML = pesan; $("panelHasil").innerHTML = `<h2>Hasil terakhir</h2>${pesan.replace('id="btnUlang"', "")}`; } else $("riwayat").innerHTML = pesan;
