@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="config.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -77,6 +77,8 @@
         </div>
       </div>
       <p class="sr-only" id="fHasil" aria-live="polite"></p>
+      <!-- pintasan paket yang bisa langsung dikerjakan; hanya tampil tanpa pencarian/filter -->
+      <section class="lt-siap hidden" id="blokSiap" aria-labelledby="blokSiapJudul"></section>
       <div id="daftar"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -386,6 +388,39 @@
     if (cari.trim()) u.searchParams.set("q", cari.trim()); else u.searchParams.delete("q");
     history.replaceState(null, "", u); App.segarkanPemilihProgram();
   }
+  // ----- Blok "Bisa dikerjakan sekarang": maks. 3 pintasan dari tab aktif -----
+  // Syarat: peserta bisa memulai (urutan 1) atau melanjutkan sesi yang waktunya masih ada (urutan 0), dan paket berisi soal.
+  // Prioritas: 1 sesi berjalan → 2 paket unggulan kampanye → 3 paket lain siap dimulai (urutan katalog).
+  // Unggulan = paket tujuan kartu Rekomendasi Latihan yang sedang tayang (Admin → Tampilan Dashboard),
+  // atau paket voucher yang aksesnya sudah dibuka peserta (kampanye voucher, mis. TO Gratis) dan masih berlaku.
+  // Pintasan memakai ID dan aksi yang sama dengan kartu katalog; jumlah paket di tab/kelompok tidak berubah.
+  function blokSiap(list, adaFilter) {
+    const el = $("blokSiap"), now = Date.now();
+    const berisi = (t) => t.jumlah_soal == null || Number(t.jumlah_soal) > 0;
+    const sesiAktif = (t) => urutan(t) === 0 && (!t.attempt_batas || new Date(t.attempt_batas).getTime() > now);
+    const siap = (t) => urutan(t) === 1 && berisi(t);
+    const tujuan = KARTU.latihan && KARTU.latihan.tujuan;
+    const unggul = (t) => t.id === tujuan || (aksesTO(t).k === "voucher" && t.punya_akses && (!t.akses_berakhir || new Date(t.akses_berakhir).getTime() > now));
+    // urutan katalog: Mini per kelompok topik lalu nama; Lengkap mengikuti urutan kartu
+    const katalog = TAB === "MINI" ? daftarTopik(list).flatMap((k) => urutNama(list.filter((t) => topik(t) === k))) : list;
+    const pilih = [], ada = new Set(), ambil = (t, jenis) => { if (t && !ada.has(t.id) && pilih.length < 3) { ada.add(t.id); pilih.push([t, jenis]); } };
+    ambil(katalog.find(sesiAktif), "lanjut");
+    katalog.filter((t) => siap(t) && unggul(t)).forEach((t) => ambil(t, "unggul"));
+    katalog.filter(siap).forEach((t) => ambil(t, "siap"));
+    if (adaFilter || !pilih.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+    const mini = TAB === "MINI";
+    const jenisPaket = (t) => mini ? topik(t) : "Try Out Lengkap";
+    el.innerHTML = `<h2 id="blokSiapJudul"><span class="lt-siap-ic" aria-hidden="true">${I("bolt")}</span>Bisa dikerjakan sekarang</h2>
+      <ul class="lt-siap-list">${pilih.map(([t, j], i) => {
+        const st = j === "lanjut" ? "Sedang dikerjakan" : j === "unggul" ? (t.id === tujuan || aksesTO(t).k !== "voucher" ? "Paket unggulan" : "Akses kampanye") : "Siap dimulai";
+        const kls = i === 0 ? "btn-amber" : "btn-ghost";
+        const aksi = j === "lanjut" ? `<a class="btn ${kls} btn-sm" href="ujian.html?a=${t.attempt_id}">Lanjutkan pengerjaan</a>`
+          : `<button type="button" class="btn ${kls} btn-sm" data-mulai="${t.id}">${mini ? "Mulai latihan" : "Mulai simulasi"}</button>`;
+        return `<li class="lt-siap-item" data-siap="${t.id}"><p class="lt-siap-meta">${App.esc(jenisPaket(t))} · ${st}</p>
+          <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>${aksi}</li>`; }).join("")}</ul>`;
+    el.classList.remove("hidden");
+    pasangAksi(el);
+  }
   function render() {
     if (VIEW !== "tryout") return;
     const full = urutkan(semua.filter((t) => tipeTO(t) !== "MINI")), mini = urutkan(semua.filter((t) => tipeTO(t) === "MINI"));
@@ -449,6 +484,7 @@
     else html = `<div class="kartu-grid kg-2">${cocok.map(kartu).join("")}</div>`;
     $("daftar").innerHTML = html;
     pasangAksi($("daftar"));
+    blokSiap(list, !!(chip || stat || q));
     if ($("btnResetF")) $("btnResetF").onclick = resetFilter;
     $("fHasil").textContent = !list.length ? "" : cocok.length ? `${cocok.length} paket ditampilkan` : "Tidak ada paket yang cocok";
   }
@@ -483,6 +519,7 @@
     // datang lewat tautan paket (?t=): buka tab paket itu tanpa filter supaya kartunya terlihat
     const tPilih = !sudahSorot && App.param("t") && semua.find((x) => x.id === App.param("t"));
     if (tPilih) { TAB = tipeTO(tPilih) === "MINI" ? "MINI" : "FULL"; chip = ""; cari = ""; if ($("cariPaket")) $("cariPaket").value = ""; }
+    if (VIEW === "tryout") await kartuSiap;   // paket unggulan kampanye untuk blok "Bisa dikerjakan sekarang"
     render();
     const jalan = semuaProgram.filter((t) => t.attempt_id && !t.attempt_selesai);
     // di dashboard, sesi pertama sudah tampil sebagai rekomendasi utama "Lanjutkan pengerjaan"
@@ -608,7 +645,7 @@
     try { (await App.rpc("kartu_dashboard", { p_program: PG.kode }) || []).forEach((k) => { if (k && k.mode === "manual" && KARTU.hasOwnProperty(k.slot)) KARTU[k.slot] = k; }); }
     catch (e) { /* fungsi belum dipasang atau gagal dimuat: tetap otomatis */ }
   }
-  const kartuSiap = VIEW === "beranda" ? ambilKartu() : Promise.resolve();
+  const kartuSiap = VIEW === "beranda" || VIEW === "tryout" ? ambilKartu() : Promise.resolve();
 
   // ilustrasi bawaan: kartu dokumen miring dengan ikon buku dan tanda centang emas
   const ILUS = `<svg class="rek-ilus" viewBox="0 0 220 200" aria-hidden="true" focusable="false">
