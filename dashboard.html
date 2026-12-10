@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -67,7 +67,7 @@
 
     <!-- ===== LATIHAN (dulu: Try Out) ===== -->
     <div data-view="tryout">
-      <nav class="utab" id="tabLatihan" aria-label="Jenis latihan"></nav>
+      <nav class="utab" id="tabLatihan" aria-label="Jenis Try Out"></nav>
       <!-- bilah filter: topik, cari paket, dan status bisa dipakai bersamaan -->
       <div class="lt-alat" id="fBar" role="search" aria-label="Filter paket">
         <div class="lt-topik" id="fTopik"></div>
@@ -128,12 +128,12 @@
   const prog = App.pasangTema(App.programAktif(p)), PG = App.PROGRAM[prog];
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog });
   App.footer(document.getElementById("foot"));
-  // ?v=tryout (Latihan) dan ?v=riwayat tetap dipakai. Tautan lama dashboard.html?t=<paket> tanpa v dibawa ke Latihan,
+  // ?v=tryout (menu Try Out) dan ?v=riwayat tetap dipakai. Tautan lama dashboard.html?t=<paket> tanpa v dibawa ke menu Try Out,
   // karena kartu paket sekarang ada di sana.
   const VIEW = ["tryout", "riwayat"].includes(App.param("v")) ? App.param("v") : location.hash === "#tryout" || App.param("t") ? "tryout" : "beranda";
   document.querySelectorAll("[data-view]").forEach((el) => el.classList.toggle("hidden", !el.dataset.view.split(" ").includes(VIEW)));
   const I = App.ico;
-  // tab Latihan: Mini Try Out / Try Out Lengkap. Parameter lama (tipe=, jenis=MINI) tetap dibaca.
+  // tab menu Try Out: Mini Try Out / Try Out Lengkap. Parameter lama (tipe=, jenis=MINI) tetap dibaca.
   let TAB = App.param("tipe") === "MINI" || App.param("jenis") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : "";
   let TAB_RW = App.param("tab") === "tersimpan" ? "tersimpan" : "hasil";
   const SUB = { beranda: "Pilih sesi belajar yang sesuai dengan waktu dan persiapanmu.", riwayat: "Tinjau hasil latihan dan soal yang kamu simpan." };

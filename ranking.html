@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -52,7 +52,7 @@
     let tab = App.param("tipe") === "MINI" ? "MINI" : App.param("tipe") === "FULL" ? "FULL" : n.FULL || !n.MINI ? "FULL" : "MINI", q = "";
     document.getElementById("subJudul").classList.remove("hidden");
     const qp = (k) => "ranking.html?" + (progR ? "program=" + progR + "&" : "") + "tipe=" + k;
-    box.innerHTML = `<nav class="utab" id="tabRank" aria-label="Jenis latihan"></nav>
+    box.innerHTML = `<nav class="utab" id="tabRank" aria-label="Jenis Try Out"></nav>
       <div class="alat"><label class="cari" style="margin-left:0"><span class="sr-only">Cari paket</span>${App.ico("search")}<input type="search" id="cariRank" placeholder="Cari paket" autocomplete="off"></label></div>
       <div id="rankList"></div>`;
     const kartuR = (t) => `<a class="card to-item rank-item" href="ranking.html?t=${t.id}">

@@ -371,14 +371,17 @@ try {
     const prog = keyProgram(opts.program);
     const q = prog ? "?program=" + prog : "";
     const v = param("v") || "";
+    // tautan lama dashboard.html?t=<paket> atau #tryout (tanpa v) dibuka di halaman Try Out
+    const keTryout = !["tryout", "riwayat"].includes(v) && (location.hash === "#tryout" || !!param("t"));
     const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
     const items = s
       ? [
-          // urutan menu mengikuti desain baru: Dashboard, Materi, Latihan, Riwayat, Ranking.
-          // "Latihan" = halaman Try Out lama (dashboard.html?v=tryout), jadi tautan lama tetap berlaku.
-          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v],
+          // urutan menu: Dashboard, Materi, Try Out, Riwayat, Ranking.
+          // "Try Out" = dashboard.html?v=tryout (tab Mini Try Out / Try Out Lengkap); tautan lama tetap berlaku
+          // dan menu tetap aktif di kedua tab (tipe= tidak ikut diperiksa).
+          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v && !keTryout],
           ["materi.html" + q, "book", "Materi", path === "materi.html"],
-          ["dashboard.html" + qv("tryout"), "clipboard", "Latihan", path === "dashboard.html" && v === "tryout"],
+          ["dashboard.html" + qv("tryout"), "clipboard", "Try Out", path === "dashboard.html" && (v === "tryout" || keTryout)],
           ["dashboard.html" + qv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
           ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
         ]
@@ -480,7 +483,7 @@ try {
     const diApp = hlm !== "index.html" && (document.body.classList.contains("has-sidebar") || document.body.classList.contains("has-bottomnav"));
     el.classList.remove("site-foot-ringkas");
     const tautan = diApp
-      ? `<a href="dashboard.html">Dashboard</a><br><a href="materi.html">Materi</a><br><a href="dashboard.html?v=tryout">Latihan</a><br><a href="dashboard.html?v=riwayat">Riwayat</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
+      ? `<a href="dashboard.html">Dashboard</a><br><a href="materi.html">Materi</a><br><a href="dashboard.html?v=tryout">Try Out</a><br><a href="dashboard.html?v=riwayat">Riwayat</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
       : `<a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a>`;
     el.innerHTML = `<div class="wrap">
       <div class="foot-grid">
