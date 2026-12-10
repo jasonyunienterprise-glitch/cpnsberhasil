@@ -197,6 +197,211 @@ try {
   // Teks soal untuk peserta: catatan untuk admin seperti "(Lihat gambar: TIU_Analogi_TO01_1.png)" tidak ditampilkan.
   const RE_CATATAN_GAMBAR = /[ \t]*\(\s*lihat\s+gambar\s*:[^)\n]*\)[ \t]*|[ \t]*\blihat\s+gambar\s*:\s*\S+\.(?:png|jpe?g|webp|gif|svg)\b[ \t]*/gi;
   const teksSoal = (s) => String(s == null ? "" : s).replace(RE_CATATAN_GAMBAR, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  // ======================= MathText: rumus LaTeX (KaTeX) =======================
+  // Teks biasa dan rumus boleh bercampur dalam satu kolom. Delimiter: $…$ dan \(…\) (sebaris), $$…$$ dan \[…\] (baris sendiri).
+  // Isi database tidak diubah: sintaks asli disimpan apa adanya dan hanya dirender di tampilan.
+  // Keamanan: teks di luar rumus di-escape; rumus dirender KaTeX dengan trust:false, maxExpand & maxSize dibatasi.
+  // Teks tanpa delimiter menghasilkan HTML yang sama persis dengan esc() (soal lama tidak berubah).
+  // "\$" ditulis untuk tanda dolar biasa. "$" tunggal (mis. "$5 dan $10") tidak dianggap rumus.
+  const MATH_MAKS = 2000;   // rumus lebih panjang dari ini tampil sebagai teks
+  const KATEX_DIR = (() => {
+    try { const s = document.currentScript && document.currentScript.src; if (s) return new URL("vendor/katex-0.19.1/", s).href; } catch (e) {}
+    return "vendor/katex-0.19.1/";
+  })();
+  const adaMath = (s) => { s = String(s == null ? "" : s); return s.includes("$") || s.includes("\\(") || s.includes("\\["); };
+  function pecahMath(src) {
+    const s = String(src == null ? "" : src), out = []; let teks = "", i = 0;
+    const dorong = (tex, d, raw) => { if (teks) out.push({ t: 0, v: teks }); teks = ""; out.push({ t: 1, tex, d, raw }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "\\" && s[i + 1] === "$") { teks += "$"; i += 2; continue; }
+      if (c === "\\" && (s[i + 1] === "(" || s[i + 1] === "[")) {
+        const tutup = s[i + 1] === "(" ? "\\)" : "\\]", j = s.indexOf(tutup, i + 2);
+        if (j > i + 2 && j - i <= MATH_MAKS) { dorong(s.slice(i + 2, j), s[i + 1] === "[", s.slice(i, j + 2)); i = j + 2; continue; }
+      }
+      if (c === "$" && s[i + 1] === "$") {
+        const j = s.indexOf("$$", i + 2);
+        if (j > i + 2 && j - i <= MATH_MAKS && s.slice(i + 2, j).trim()) { dorong(s.slice(i + 2, j), true, s.slice(i, j + 2)); i = j + 2; continue; }
+      }
+      if (c === "$" && s[i + 1] && !/\s/.test(s[i + 1]) && s[i + 1] !== "$") {
+        // penutup: "$" yang tidak didahului spasi/backslash, tidak diikuti angka, dan masih dalam paragraf yang sama
+        let j = i + 1, ok = -1;
+        while ((j = s.indexOf("$", j)) > 0 && j - i <= MATH_MAKS) {
+          if (s.slice(i, j).includes("\n\n")) break;
+          if (s[j - 1] !== "\\" && !/\s/.test(s[j - 1]) && !/\d/.test(s[j + 1] || "") && s[j + 1] !== "$") { ok = j; break; }
+          j++;
+        }
+        if (ok > 0) { dorong(s.slice(i + 1, ok), false, s.slice(i, ok + 1)); i = ok + 1; continue; }
+      }
+      teks += c; i++;
+    }
+    if (teks) out.push({ t: 0, v: teks });
+    return out;
+  }
+  const memoMath = new Map();
+  const OPSI_KATEX = { throwOnError: false, trust: false, strict: "ignore", maxExpand: 500, maxSize: 20, output: "htmlAndMathml", errorColor: "#B42318" };
+  function htmlRumus(tex, d) {
+    const k = (d ? "D" : "I") + tex;
+    if (memoMath.has(k)) return memoMath.get(k);
+    let h;
+    try { h = window.katex.renderToString(tex, Object.assign({ displayMode: !!d }, OPSI_KATEX)); }
+    catch (e) { h = `<span class="mt-galat" title="Rumus tidak bisa ditampilkan">${esc(tex)}</span>`; }
+    if (memoMath.size > 800) memoMath.clear();
+    memoMath.set(k, h);
+    return h;
+  }
+  // MathText: teks (+ rumus) -> HTML aman. fmt = pengubah teks biasa (bawaan: esc), mis. untuk artikel materi.
+  function mt(src, fmt) {
+    fmt = fmt || esc;
+    if (!adaMath(src)) return fmt(src);
+    const seg = pecahMath(src);
+    if (!seg.some((x) => x.t)) return fmt(seg.map((x) => x.v).join(""));
+    const siap = !!window.katex;
+    if (!siap) muatKatex();
+    return seg.map((x, n) => {
+      if (!x.t) {
+        // rumus baris sendiri sudah membuat baris baru: buang satu baris kosong di sekitarnya agar jarak tidak dobel
+        let v = x.v;
+        if (seg[n + 1] && seg[n + 1].t && seg[n + 1].d) v = v.replace(/\n$/, "");
+        if (seg[n - 1] && seg[n - 1].t && seg[n - 1].d) v = v.replace(/^\n/, "");
+        return fmt(v);
+      }
+      const kls = "mt" + (x.d ? " mt-d" : "");
+      return siap ? `<span class="${kls} mt-ok">${htmlRumus(x.tex, x.d)}</span>`
+        : `<span class="${kls}" data-tex="${esc(x.tex)}">${esc(x.raw)}</span>`;
+    }).join("");
+  }
+  // Potong teks untuk cuplikan tanpa memotong rumus di tengah (rumus utuh atau dilewati seluruhnya)
+  function potongMath(src, n) {
+    const s = String(src == null ? "" : src);
+    if (s.length <= n) return s;
+    if (!adaMath(s)) return s.slice(0, n - 1).trimEnd() + "…";
+    let out = "";
+    for (const x of pecahMath(s)) {
+      const v = x.t ? x.raw : x.v.replace(/\$/g, "\\$");
+      if (out.length + v.length <= n - 1) { out += v; continue; }
+      if (!x.t) out += v.slice(0, n - 1 - out.length);
+      break;
+    }
+    return out.trimEnd() + "…";
+  }
+  // ---------- Math Equation Editor (admin): toolbar template LaTeX di posisi kursor ----------
+  // Penanda ‹…› = bagian yang langsung terpilih setelah disisipkan, agar admin tinggal mengetik penggantinya.
+  const RUMUS_GRUP = [
+    ["Pecahan", [["a/b", "Pecahan biasa", "\\frac{‹a›}{b}"], ["2 a/b", "Pecahan campuran", "‹2›\\frac{a}{b}"]]],
+    ["Pangkat & akar", [["x²", "Pangkat", "x^{‹2›}"], ["x₁", "Subscript", "x_{‹1›}"], ["√x", "Akar kuadrat", "\\sqrt{‹x›}"], ["∛x", "Akar pangkat tiga", "\\sqrt[3]{‹x›}"], ["ⁿ√x", "Akar pangkat n", "\\sqrt[‹n›]{x}"]]],
+    ["Operasi", [["×", "Kali", "\\times "], ["÷", "Bagi", "\\div "], ["±", "Plus minus", "\\pm "], ["·", "Titik kali", "\\cdot "], ["%", "Persen", "\\%"]]],
+    ["Relasi", [["=", "Sama dengan", " = "], ["≠", "Tidak sama dengan", "\\neq "], ["≈", "Kira-kira", "\\approx "], ["<", "Kurang dari", " < "], [">", "Lebih dari", " > "], ["≤", "Kurang dari atau sama dengan", "\\le "], ["≥", "Lebih dari atau sama dengan", "\\ge "]]],
+    ["Kurung", [["( )", "Kurung biasa", "\\left( ‹x› \\right)"], ["[ ]", "Kurung siku", "\\left[ ‹x› \\right]"], ["{ }", "Kurung kurawal", "\\left\\{ ‹x› \\right\\}"], ["|x|", "Nilai mutlak", "\\left| ‹x› \\right|"]]],
+    ["Persamaan", [["ax+b", "Persamaan", "‹2x+5›=15"], ["{ ⋮", "Sistem persamaan", "\\begin{cases} ‹x+y=5› \\\\ x-y=1 \\end{cases}"], ["⊞", "Matriks 2×2", "\\begin{pmatrix} ‹a› & b \\\\ c & d \\end{pmatrix}"], ["¶", "Rumus di baris sendiri", "$$‹x›$$"]]],
+    ["Geometri", [["∠", "Sudut", "\\angle "], ["△", "Segitiga", "\\triangle "], ["°", "Derajat", "^{\\circ}"], ["π", "Pi", "\\pi "], ["∥", "Sejajar", "\\parallel "], ["⊥", "Tegak lurus", "\\perp "], ["≅", "Kongruen", "\\cong "], ["∼", "Sebangun", "\\sim "]]],
+  ];
+  // posisi kursor sedang di dalam rumus? (hitung delimiter yang belum ditutup sebelum kursor)
+  function dalamRumus(teks, pos) {
+    const p = teks.slice(0, pos); let buka = "";
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i], d = p[i + 1];
+      if (c === "\\") {
+        if (d === "$") { i++; continue; }
+        if (!buka && (d === "(" || d === "[")) { buka = d; i++; continue; }
+        if ((buka === "(" && d === ")") || (buka === "[" && d === "]")) { buka = ""; i++; continue; }
+        i++; continue;
+      }
+      if (c === "$") {
+        const dd = d === "$";
+        if (!buka) buka = dd ? "$$" : "$";
+        else if (buka === (dd ? "$$" : "$")) buka = "";
+        if (dd) i++;
+      }
+    }
+    return !!buka;
+  }
+  function sisipRumus(el, tpl) {
+    if (!el) return;
+    const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a, pilih = el.value.slice(a, b);
+    let t = tpl;
+    const baris = t.startsWith("$$");
+    if (!baris && !dalamRumus(el.value, a)) t = "$" + t.trim() + "$";
+    // teks yang dipilih admin menggantikan bagian ‹…› pertama
+    let i = t.indexOf("‹"), j = t.indexOf("›");
+    if (pilih && i > -1) { t = t.slice(0, i) + pilih + t.slice(j + 1); i = j = -1; }
+    const bersih = t.replace(/[‹›]/g, "");
+    el.setRangeText(bersih, a, b, "end");
+    el.focus();
+    if (i > -1) el.setSelectionRange(a + i, a + j - 1);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // toolbar: elemen penampung; ambilTarget(): kolom teks yang terakhir difokuskan
+  function editorRumus(toolbar, ambilTarget) {
+    toolbar.classList.add("rumus-bar");
+    toolbar.setAttribute("role", "toolbar");
+    toolbar.setAttribute("aria-label", "Sisipkan rumus");
+    toolbar.innerHTML = RUMUS_GRUP.map(([g, isi]) => `<div class="rumus-grup" role="group" aria-label="${esc(g)}"><span class="rumus-gl">${esc(g)}</span>${isi.map(([l, ket, tpl]) =>
+      `<button type="button" class="rumus-btn" data-tpl="${esc(tpl)}" title="${esc(ket)}: ${esc(tpl.replace(/[‹›]/g, ""))}" aria-label="${esc(ket)}">${esc(l)}</button>`).join("")}</div>`).join("");
+    // jangan curi fokus dari kolom teks saat tombol diklik
+    toolbar.addEventListener("mousedown", (e) => { if (e.target.closest(".rumus-btn")) e.preventDefault(); });
+    toolbar.addEventListener("click", (e) => { const btn = e.target.closest(".rumus-btn"); if (btn) sisipRumus(ambilTarget(), btn.dataset.tpl); });
+    muatKatex();
+  }
+  const CONTOH_RUMUS = [
+    ["Pecahan biasa", "$\\frac{3}{5}$"], ["Pecahan campuran", "$2\\frac{3}{4}$"], ["Akar kuadrat", "$\\sqrt{144}$"],
+    ["Akar pangkat tiga", "$\\sqrt[3]{27}$"], ["Pangkat", "$x^{2}$"], ["Subscript", "$U_{n}$"], ["Persamaan", "$2x+5=15$"],
+    ["Operasi pecahan", "$\\frac{3}{4}+\\frac{2}{5}$"], ["Kali & bagi", "$12 \\times 3 \\div 4$"], ["Pertidaksamaan", "$x \\le 5$, $y \\ge 2$, $a \\neq b$"],
+    ["Persen", "$25\\%$"], ["Sudut & derajat", "$\\angle ABC = 90^{\\circ}$"], ["Matriks", "$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$"],
+    ["Rumus di baris sendiri", "$$L = \\frac{1}{2} \\times a \\times t$$"], ["Tanda dolar biasa (bukan rumus)", "\\$5"],
+  ];
+  function panduanRumus() {
+    return `<div class="tbl-wrap"><table class="rumus-panduan"><thead><tr><th>Jenis</th><th>Tulis di sel</th><th>Tampil</th></tr></thead><tbody>${CONTOH_RUMUS.map(([n, src]) =>
+      `<tr><td>${esc(n)}</td><td><code>${esc(src)}</code></td><td>${mt(src)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  // Daftar rumus yang sintaksnya salah (untuk peringatan admin; peserta tetap melihat rumus berwarna merah, halaman tidak rusak)
+  function cekRumus(src) {
+    if (!window.katex || !adaMath(src)) return [];
+    return pecahMath(src).filter((x) => x.t).map((x) => {
+      try { window.katex.renderToString(x.tex, Object.assign({}, OPSI_KATEX, { throwOnError: true, displayMode: x.d })); return null; }
+      catch (e) { return { raw: x.raw, pesan: String(e && e.message || e).replace(/^KaTeX parse error:\s*/, "") }; }
+    }).filter(Boolean);
+  }
+  let janjiKatex = null;
+  function muatKatex() {
+    if (window.katex) return Promise.resolve(true);
+    if (janjiKatex) return janjiKatex;
+    janjiKatex = new Promise((ok) => {
+      if (!document.querySelector("link[data-katex]")) {
+        const l = document.createElement("link"); l.rel = "stylesheet"; l.href = KATEX_DIR + "katex.min.css"; l.dataset.katex = "1"; document.head.appendChild(l);
+      }
+      const sc = document.createElement("script"); sc.src = KATEX_DIR + "katex.min.js"; sc.async = true;
+      sc.onload = () => { ok(true); renderMath(document.body); };
+      sc.onerror = () => { janjiKatex = null; ok(false); };   // gagal dimuat: rumus tetap tampil sebagai teks aslinya
+      document.head.appendChild(sc);
+    });
+    return janjiKatex;
+  }
+  // Muat KaTeX lebih dulu bila ada teks yang berisi rumus (dipakai sebelum soal pertama tampil, supaya tidak berkedip)
+  function siapMath(daftar) {
+    if (!(daftar || []).some(adaMath)) return Promise.resolve(false);
+    // jaringan lambat: jangan tahan soal lebih dari 3 detik; rumus dirender begitu KaTeX tiba
+    return Promise.race([muatKatex(), new Promise((ok) => setTimeout(() => ok(false), 3000))]);
+  }
+  // Render placeholder rumus yang belum dirender di dalam root
+  function renderMath(root) {
+    if (!root || !window.katex) return;
+    const el = root.classList && root.classList.contains("mt") && !root.classList.contains("mt-ok") ? [root] : [...(root.querySelectorAll ? root.querySelectorAll(".mt:not(.mt-ok)") : [])];
+    el.forEach((x) => { if (x.dataset.tex == null) return; x.innerHTML = htmlRumus(x.dataset.tex, x.classList.contains("mt-d")); x.classList.add("mt-ok"); x.removeAttribute("data-tex"); });
+    if (el.length) cekLebar(el);
+  }
+  // Rumus sebaris yang lebih lebar dari kolomnya digulir menyamping (halaman tidak ikut melebar)
+  function cekLebar(daftar) {
+    requestAnimationFrame(() => {
+      const vw = document.documentElement.clientWidth;
+      daftar.forEach((x) => {
+        if (x.classList.contains("mt-d") || !x.parentElement || !x.isConnected) return;
+        const p = x.parentElement, batas = Math.min(p.clientWidth, vw - Math.max(0, p.getBoundingClientRect().left) - 12);
+        if (batas > 0 && Math.max(x.scrollWidth, x.getBoundingClientRect().width) > batas + 1) x.classList.add("mt-lebar");
+      });
+    });
+  }
+  const punyaRumus = (s) => adaMath(s) && pecahMath(s).some((x) => x.t);
   const adaCatatanGambar = (s) => { RE_CATATAN_GAMBAR.lastIndex = 0; const r = RE_CATATAN_GAMBAR.test(String(s || "")); RE_CATATAN_GAMBAR.lastIndex = 0; return r; };
 
   // urutan subtes untuk tampilan: TWK, TIU, TKP dulu, sisanya sesuai abjad
@@ -583,10 +788,11 @@ try {
   // Teks artikel sederhana -> HTML aman. Mendukung: ## judul, ### subjudul, - daftar, 1. daftar, > kutipan,
   // **tebal**, *miring*, [teks](https://tautan). Semua teks di-escape lebih dulu.
   function mdRingan(src) {
-    const inline = (t) => esc(t)
+    // rumus LaTeX ($…$) dipisah dulu supaya tanda * di dalam rumus tidak dibaca sebagai miring/tebal
+    const inline = (t) => mt(t, (x) => esc(x)
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<i>$2</i>")
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, h) => `<a href="${h}" target="_blank" rel="noopener">${a}</a>`);
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, h) => `<a href="${h}" target="_blank" rel="noopener">${a}</a>`));
     const out = []; let list = null, para = [];
     const tutupPara = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } };
     const tutupList = () => { if (list) { out.push(`<${list.tag}>${list.items.map((i) => "<li>" + inline(i) + "</li>").join("")}</${list.tag}>`); list = null; } };
@@ -764,6 +970,23 @@ try {
   // URL publik gambar kartu dashboard (bucket "dashboard")
   const urlGambarKartu = (p) => p ? URL_SB + "/storage/v1/object/public/dashboard/" + String(p).split("/").map(encodeURIComponent).join("/") : "";
 
-  window.App = { namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  // Render otomatis: placeholder rumus yang masuk ke halaman kapan pun (pindah soal, daftar admin, pratinjau) ikut dirender.
+  // Hanya node elemen baru yang diperiksa, jadi perubahan teks timer tidak memicu render ulang.
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches(".mt:not(.mt-ok)") || n.querySelector(".mt:not(.mt-ok)")) { if (window.katex) renderMath(n); else muatKatex(); }
+        else if (n.matches(".mt-ok") || n.querySelector(".mt-ok")) cekLebar(n.matches(".mt-ok") ? [n] : [...n.querySelectorAll(".mt-ok:not(.mt-d)")]);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  // ukuran layar berubah (mis. HP diputar): periksa ulang rumus sebaris yang terlalu lebar
+  let jedaLebar = 0;
+  window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
+    const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
+
+  window.App = { mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

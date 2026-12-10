@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -180,6 +180,8 @@
   App.pasangTema(App.programDariKode(data.program || (data.jenis === "SKB" ? "SKB" : "SKD")));
 
   const soal = data.soal, N = soal.length;
+  // muat KaTeX lebih dulu bila ada rumus, agar soal pertama tidak berkedip dari teks mentah ke rumus
+  await App.siapMath(soal.flatMap((q) => [q.soal, q.pembahasan, ...Object.values(q.opsi || {})]));
   const offset = new Date(data.server_now).getTime() - Date.now();
   const batas = new Date(data.attempt.batas).getTime();
   const jawaban = Object.assign({}, data.attempt.jawaban || {});
@@ -285,7 +287,7 @@
       img.onerror = () => { $("qImg").innerHTML = `<div class="alert alert-warn">Gambar soal nomor ${no} tidak dapat dimuat. Periksa koneksi, lalu muat ulang halaman. Jika tetap kosong, laporkan ke admin.</div>`; };
       $("btnImg").onclick = () => bukaGambar(q.gambar, no);
     }
-    $("qText").textContent = App.teksSoal(q.soal);
+    $("qText").innerHTML = App.mt(App.teksSoal(q.soal));
     // kunci opsi asli (A–E) disimpan sebagai jawaban; huruf tampilan mengikuti urutan acak
     const urut = opsiUrut(q);
     $("qOpts").innerHTML = urut.map((k, i) => {
@@ -295,7 +297,7 @@
         if (q.bobot) tag = `<span class="pv-tag">Nilai ${esc(String(q.bobot[k] ?? 0))}</span>`;
         else if (k === q.kunci) { tag = '<span class="pv-tag ok">Kunci</span>'; kls = " pv-kunci"; }
       }
-      return `<button type="button" class="opt${sel ? " sel" : ""}${kls}" data-k="${k}" aria-pressed="${sel}"><span class="l">${HURUF[i]}</span><span class="t">${esc(q.opsi[k])}</span>${tag}</button>`;
+      return `<button type="button" class="opt${sel ? " sel" : ""}${kls}" data-k="${k}" aria-pressed="${sel}"><span class="l">${HURUF[i]}</span><span class="t">${App.mt(q.opsi[k])}</span>${tag}</button>`;
     }).join("");
     $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
     $("btnLapor").classList.toggle("hidden", !!PRATINJAU || !q.id);
@@ -306,7 +308,7 @@
       const kunci = q.bobot ? "Soal berbobot (TKP): nilai tiap pilihan tertera di atas."
         : q.kunci ? `Kunci: ${posKunci > -1 ? HURUF[posKunci] : "?"}${posKunci > -1 && HURUF[posKunci] !== q.kunci ? " (huruf asli " + q.kunci + ")" : ""}`
         : "Kunci belum diisi.";
-      $("pvInfo").innerHTML = `<div class="pemb pv-pemb"><b>${esc(kunci)}</b>${q.pembahasan ? "\n" + esc(q.pembahasan) : '\n<span class="pv-kosong">Pembahasan belum diisi.</span>'}</div>`;
+      $("pvInfo").innerHTML = `<div class="pemb pv-pemb"><b>${esc(kunci)}</b>${q.pembahasan ? "\n" + App.mt(q.pembahasan) : '\n<span class="pv-kosong">Pembahasan belum diisi.</span>'}</div>`;
     } else $("pvInfo").innerHTML = "";
     $("cbRagu").checked = ragu.has(q.id);
     $("btnPrev").disabled = cur === 0;

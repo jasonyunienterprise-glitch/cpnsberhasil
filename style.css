@@ -1821,3 +1821,38 @@ html.gelap .mv-ok{background:rgba(13,122,74,.18)}
 html.gelap .lt-siap{background:color-mix(in srgb,var(--navy) 22%,var(--card));border-color:var(--line)}
 html.gelap .lt-siap h2{color:inherit}
 @media (max-width:600px){.lt-siap{padding:12px}.lt-siap-list{grid-template-columns:1fr}}
+
+/* ===== Rumus LaTeX (KaTeX) ===== */
+.mt{white-space:normal}
+.mt .katex{font-size:1.08em;line-height:1.2}
+/* placeholder sebelum KaTeX dimuat: tampil sebagai teks asli, tanpa melebarkan halaman */
+.mt:not(.mt-ok){font-family:inherit;overflow-wrap:anywhere}
+/* rumus baris sendiri: ruang vertikal cukup untuk pecahan; rumus panjang digulir menyamping */
+.mt-d{display:block;width:0;min-width:100%;margin:.35em 0;padding:.25em 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.mt-d .katex-display{margin:0}
+/* rumus sebaris yang lebih lebar dari kolomnya */
+.mt-lebar{display:block;width:0;min-width:100%;overflow-x:auto;overflow-y:hidden;padding:.15em 0;-webkit-overflow-scrolling:touch}
+.qtext .mt .katex,.opt .t .mt .katex{font-size:1.06em}
+/* teks yang berisi pecahan sebaris diberi ruang supaya tidak bertumpuk */
+.qtext:has(.mfrac),.opt .t:has(.mfrac),.rsoal:has(.mfrac),.ropt:has(.mfrac),.pemb:has(.mfrac){line-height:1.9}
+.mt-galat{font-family:ui-monospace,monospace;color:var(--bad)}
+.katex .katex-mathml{position:absolute;clip:rect(1px,1px,1px,1px);padding:0;border:0;height:1px;width:1px;overflow:hidden}
+/* Editor rumus (admin) */
+.kr-rumus,.kr-pv,.rumus-info{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.kr-rumus>summary,.kr-pv>summary,.rumus-info>summary{cursor:pointer;font-weight:600;font-size:14px}
+.rumus-bar{display:flex;flex-wrap:wrap;gap:8px 14px}
+.rumus-grup{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.rumus-gl{font-size:12px;color:var(--muted);margin-right:2px;width:100%}
+.rumus-btn{min-width:36px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.rumus-btn:hover{border-color:var(--blue)}
+.rumus-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#krPratinjau,.kr-pv>.kr-pv-soal{margin-top:8px}
+.kr-pv-soal{white-space:pre-wrap;font-size:15px;line-height:1.6}
+.kr-pv-opsi{display:grid;gap:4px;margin:8px 0}
+.kr-pv-o{display:flex;gap:8px;align-items:baseline;white-space:pre-wrap;font-size:14px}
+.kr-pv-o>b{flex:none;width:18px}
+.kr-pv-o>span{min-width:0;flex:1}
+.kr-pv-soal:has(.mfrac),.kr-pv-o:has(.mfrac){line-height:1.9}
+.rumus-panduan td{vertical-align:middle}
+.rumus-panduan code{white-space:nowrap}
+@media (min-width:700px){.kr-rumus[open]{position:sticky;top:-16px;z-index:2;box-shadow:0 6px 12px -10px rgba(0,0,0,.25)}}

@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -832,10 +832,10 @@
     catch (e) { box.innerHTML = `<div class="alert alert-bad">${App.esc(App.pesanError(e))}</div>`; return; }
     d = (d || []).filter((q) => App.programDariKode(q.program) === prog);
     if (!d.length) { box.innerHTML = `<div class="card empty"><div class="ico">${I("star")}</div><b>Belum ada soal tersimpan</b>Di halaman pembahasan, tekan ☆ Simpan soal pada soal yang ingin kamu latih lagi.</div>`; return; }
-    const potong = (x) => { x = App.teksSoal ? App.teksSoal(x || "") : String(x || ""); return x.length > 160 ? x.slice(0, 157).trimEnd() + "…" : x; };
+    const potong = (x) => App.potongMath(App.teksSoal ? App.teksSoal(x || "") : String(x || ""), 158);
     box.innerHTML = `<div class="rw-kepala"><p class="muted" style="margin:0">${d.length} soal tersimpan di program ${App.esc(PG.nama)}.</p><a class="btn btn-primary btn-sm" href="latihan.html?mode=tersimpan">Latih soal tersimpan</a></div>
       <div class="rw-list tanpa-salin">${d.map((q) => `<article class="panel rw-soal"><div class="rw-meta"><span class="badge b-info">${App.esc(q.subtes || "Soal")}</span>${q.topik ? `<span class="small muted">${App.esc(q.topik)}</span>` : ""}<span class="small muted">${App.esc(App.namaTO(q.judul))} · No. ${q.nomor}</span></div>
-        <p>${App.esc(potong(q.soal))}</p>
+        <p>${App.mt(potong(q.soal))}</p>
         ${q.attempt_id ? `<a class="textlink" href="hasil.html?a=${q.attempt_id}">${q.pembahasan_dibuka ? "Lihat pembahasan" : "Lihat hasil"}</a>` : ""}</article>`).join("")}</div>`;
   }
   if (VIEW === "riwayat") tabRiwayat();

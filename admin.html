@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -109,6 +109,10 @@
         <b>Gambar</b> (boleh kosong): cukup tulis <b>nama file</b> yang sudah diupload ke Supabase Storage, mis. <code>SKD1 57.png</code>, atau link lengkap. Gambar menempel pada soalnya, jadi tetap benar walau urutan soal diacak. Nama file yang tidak ditemukan akan ditandai saat diperiksa.<br>
         <b>Kunci</b>: satu huruf (mis. <code>C</code>) untuk soal benar/salah, atau bobot tiap opsi (mis. <code>A4,B5,C1,D3,E2</code>) untuk soal berpoin. Kategori TKP wajib berbobot.<br>
         Untuk SKB Hukum, tulis rujukan regulasi (nama, nomor/tahun, pasal) di kolom pembahasan. Import <b>mengganti</b> semua soal lama di paket ini.</p>
+        <details class="rumus-info"><summary>Panduan rumus matematika (LaTeX)</summary>
+          <p class="small muted" style="margin:8px 0">Rumus ditulis langsung di sel Excel, di kolom soal, A–E, atau pembahasan. Tidak perlu kolom tambahan. Apit rumus dengan <code>$…$</code> agar tampil sebaris dengan teks, atau <code>$$…$$</code> agar tampil di baris sendiri. <code>\(…\)</code> dan <code>\[…\]</code> juga bisa. Teks di luar tanda tersebut tampil apa adanya. Sintaks disimpan asli ke database, dan rumus yang salah tulis akan ditandai saat <b>Periksa</b>.</p>
+          <div id="panduanRumus"></div>
+        </details>
         <div class="row" style="margin-bottom:10px">
           <button class="btn btn-ghost btn-sm" id="btnTemplate">Template SKD</button>
           <button class="btn btn-ghost btn-sm" id="btnTemplateSkb">Template SKB Hukum</button>
@@ -322,10 +326,15 @@
   <form class="modal modal-koreksi" id="fKoreksi" novalidate>
     <h2 id="krJudul" style="margin:0 0 4px;font-size:20px">Koreksi soal</h2>
     <p class="small muted" id="krInfo" style="margin:0 0 12px"></p>
+    <details class="kr-rumus" id="krRumusBox"><summary>Editor rumus matematika</summary>
+      <p class="small muted" style="margin:6px 0 8px">Klik kolom soal, pilihan, atau pembahasan, lalu pilih simbol. Template disisipkan di posisi kursor. Rumus ditulis di antara <code>$…$</code> (sebaris) atau <code>$$…$$</code> (baris sendiri).</p>
+      <div id="krRumus"></div>
+    </details>
     <label for="krSoal">Teks soal</label><textarea id="krSoal" rows="4" style="font-family:var(--font);font-size:15px"></textarea>
     <div id="krOpsi" class="kr-opsi"></div>
     <div id="krKunciBaris"><label for="krKunci">Kunci jawaban</label><select id="krKunci" style="width:auto"></select></div>
     <label for="krPemb">Pembahasan</label><textarea id="krPemb" rows="4" style="font-family:var(--font);font-size:15px"></textarea>
+    <details class="kr-pv" id="krPvBox"><summary>Pratinjau tampilan peserta</summary><div id="krPratinjau" aria-live="polite"></div></details>
     <div class="grid grid-2" style="gap:10px"><div><label for="krTopik">Topik</label><input id="krTopik"></div><div><label for="krGambar">Gambar (nama file atau link)</label><input id="krGambar"></div></div>
     <label for="krAlasan">Alasan koreksi <span class="muted small">(wajib, tampil ke peserta di pembahasan)</span></label>
     <textarea id="krAlasan" rows="2" maxlength="500" style="min-height:64px;font-family:var(--font);font-size:15px" placeholder="Contoh: Kunci keliru. Dasar: UU 20/2023 Pasal 5 ayat 2."></textarea>
@@ -687,9 +696,9 @@
           ${t.pemb ? '<span class="badge b-warn">Belum ada pembahasan</span>' : ""}
           ${t.gbr ? '<span class="badge b-bad">Gambar belum ada</span>' : ""}</div>
         ${q.gambar ? `<a href="${esc(q.gambar)}" target="_blank" rel="noopener"><img class="ds-gbr" src="${esc(q.gambar)}" alt="Gambar soal no. ${q.nomor}" loading="lazy"></a>` : ""}
-        <p class="ds-soal">${esc(q.soal)}</p>
-        <ul class="ds-opsi">${opsi.map((k) => `<li class="${benar(k) ? "ds-kunci" : ""}"><b>${k}.</b> ${esc(q.opsi[k])}${q.bobot && q.bobot[k] != null ? ` <span class="muted">(${q.bobot[k]})</span>` : ""}</li>`).join("")}</ul>
-        ${t.pemb ? "" : `<details><summary class="small">Pembahasan</summary><div class="ds-pemb small">${esc(q.pembahasan)}</div></details>`}
+        <p class="ds-soal">${App.mt(q.soal)}</p>
+        <ul class="ds-opsi">${opsi.map((k) => `<li class="${benar(k) ? "ds-kunci" : ""}"><b>${k}.</b> ${App.mt(q.opsi[k])}${q.bobot && q.bobot[k] != null ? ` <span class="muted">(${q.bobot[k]})</span>` : ""}</li>`).join("")}</ul>
+        ${t.pemb ? "" : `<details><summary class="small">Pembahasan</summary><div class="ds-pemb small">${App.mt(q.pembahasan)}</div></details>`}
         ${riwayatSoal[q.nomor] ? `<details class="ds-riwayat"><summary class="small">Riwayat koreksi (${riwayatSoal[q.nomor].length})</summary>${riwayatSoal[q.nomor].map(barisRiwayat).join("")}</details>` : ""}
         <div class="row" style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-koreksi="${q.id}">Koreksi</button></div>
       </article>`;
@@ -723,9 +732,31 @@
     $("krKunci").innerHTML = huruf.map((k) => `<option${k === q.kunci ? " selected" : ""}>${k}</option>`).join("");
     $("krTutupBaris").classList.toggle("hidden", !krLaporan.length);
     $("krTutupTeks").textContent = `Tandai ${krLaporan.length} laporan terkait selesai (tanggapan = alasan koreksi)`;
+    krTarget = $("krSoal");
+    const adaRumus = [q.soal, q.pembahasan, ...huruf.map((k) => q.opsi[k])].some(App.punyaRumus);
+    $("krRumusBox").open = adaRumus; $("krPvBox").open = adaRumus;
+    if (adaRumus) App.muatKatex().then(pratinjauKoreksi);
+    pratinjauKoreksi();
     $("modalKoreksi").classList.remove("hidden"); $("krSoal").focus();
   }
   const tutupKoreksi = () => $("modalKoreksi").classList.add("hidden");
+  // Editor rumus: tombol menyisipkan template ke kolom teks terakhir yang difokuskan
+  let krTarget = null;
+  const kolomRumus = (el) => el && (el.id === "krSoal" || el.id === "krPemb" || /^krO[A-E]$/.test(el.id));
+  $("fKoreksi").addEventListener("focusin", (e) => { if (kolomRumus(e.target)) krTarget = e.target; });
+  App.editorRumus($("krRumus"), () => (krTarget && document.body.contains(krTarget) ? krTarget : $("krSoal")));
+  function pratinjauKoreksi() {
+    const q = krSoal; if (!q) return;
+    const huruf = HURUF_OPSI.filter((k) => q.opsi && q.opsi[k] != null);
+    const teks = [$("krSoal").value, $("krPemb").value, ...huruf.map((k) => $("krO" + k).value)];
+    const salah = teks.flatMap(App.cekRumus);
+    $("krPratinjau").innerHTML = `<div class="kr-pv-soal">${App.mt(App.teksSoal($("krSoal").value))}</div>`
+      + `<div class="kr-pv-opsi">${huruf.map((k) => `<div class="kr-pv-o"><b>${k}</b><span>${App.mt($("krO" + k).value)}</span></div>`).join("")}</div>`
+      + ($("krPemb").value.trim() ? `<div class="pemb"><b>Pembahasan</b>\n${App.mt($("krPemb").value)}</div>` : "")
+      + (salah.length ? `<div class="alert alert-warn" style="margin-top:8px">${salah.length} rumus belum benar: ${salah.map((x) => `<code>${esc(x.raw)}</code> (${esc(x.pesan)})`).join("; ")}</div>` : "");
+  }
+  let krPvJadwal = 0;
+  $("fKoreksi").addEventListener("input", (e) => { if (kolomRumus(e.target) && !krPvJadwal) krPvJadwal = requestAnimationFrame(() => { krPvJadwal = 0; pratinjauKoreksi(); }); });
   $("krBatal").onclick = tutupKoreksi;
   $("fKoreksi").addEventListener("input", () => ($("krPesan").innerHTML = ""));
   $("modalKoreksi").addEventListener("keydown", (e) => { if (e.key === "Escape") tutupKoreksi(); });
@@ -831,7 +862,7 @@
         <div class="lp-kepala"><div><b>${esc(l0.judul)}</b> · No. ${l0.nomor} ${l0.subtes ? `<span class="badge b-info">${esc(l0.subtes)}</span>` : ""}
           ${Object.entries(jenis).map(([k, n]) => `<span class="badge b-warn">${JENIS_LP[k] || k}${n > 1 ? " ×" + n : ""}</span>`).join(" ")}</div>
           <span class="small muted">${g.length} pelapor</span></div>
-        ${l0.soal ? `<p class="lp-soal small">${esc(l0.soal)}${l0.soal.length >= 240 ? "…" : ""}</p>` : '<p class="small muted">Soal sudah tidak ada (paket diimport ulang).</p>'}
+        ${l0.soal ? `<p class="lp-soal small">${App.mt(l0.soal)}${l0.soal.length >= 240 ? "…" : ""}</p>` : '<p class="small muted">Soal sudah tidak ada (paket diimport ulang).</p>'}
         ${versiLama ? `<p class="small" style="color:var(--warn);margin:4px 0">Soal sudah dikoreksi ke versi ${l0.versi_kini} setelah dilaporkan.</p>` : ""}
         <ul class="lp-catatan">${g.map((l) => `<li><span class="small muted">${App.fmtTgl(l.dibuat)} · ${esc(l.pelapor || "-")} · ${JENIS_LP[l.jenis] || l.jenis}</span>${l.catatan ? `<div>${esc(l.catatan)}</div>` : ""}${l.tanggapan ? `<div class="small"><b>Tanggapan:</b> ${esc(l.tanggapan)}</div>` : ""}</li>`).join("")}</ul>
         ${lpStatus !== "selesai" ? `<div class="row lp-aksi">
@@ -1032,9 +1063,19 @@
       if (berGambar) html += `<p class="small muted" style="margin:8px 0 0">Gambar terpasang di <b>${berGambar}</b> soal. ${esc(infoGambar)}</p>`;
     }
     if (catatanGbr) html += `<div class="alert alert-warn" style="margin-top:8px">${catatanGbr} soal berisi tulisan "(Lihat gambar: nama file)" di teks soal. Tulisan ini tidak tampil ke peserta. Agar gambarnya muncul, tulis nama file di kolom <b>gambar</b>.</div>`;
+    const berRumus = hasil.map((q, i) => ({ q, i, teks: [q.soal, q.pembahasan, ...Object.values(q.opsi || {})] })).filter((x) => x.teks.some(App.punyaRumus));
+    if (berRumus.length) {
+      await App.muatKatex();
+      if (giliran !== nPeriksa) return;
+      const salah = berRumus.flatMap((x) => x.teks.flatMap(App.cekRumus).map((r) => `Soal ke-${x.i + 1}: ${r.raw} (${r.pesan})`));
+      html += `<p class="small muted" style="margin:8px 0 0">Rumus matematika terdeteksi di <b>${berRumus.length}</b> soal${window.katex ? "" : " (pratinjau rumus belum bisa dimuat, periksa koneksi)"}.</p>`;
+      if (salah.length) html += `<div class="alert alert-warn" style="margin-top:8px"><b>${salah.length} rumus belum benar.</b> Soal tetap bisa diimport, tetapi rumusnya tampil merah ke peserta. Perbaiki di Excel lalu periksa lagi.<div class="small" style="margin-top:4px">${salah.slice(0, 20).map(esc).join("<br>")}${salah.length > 20 ? "<br>…" : ""}</div></div>`;
+      html += `<details style="margin-top:8px"><summary class="small">Pratinjau ${Math.min(3, berRumus.length)} soal berumus</summary>${berRumus.slice(0, 3).map(({ q, i }) =>
+        `<div class="kr-pv"><div class="small muted">Soal ke-${i + 1} · ${esc(q.subtes)}</div><div class="kr-pv-soal">${App.mt(App.teksSoal(q.soal))}</div><div class="kr-pv-opsi">${Object.keys(q.opsi).filter((k) => q.opsi[k]).map((k) => `<div class="kr-pv-o"><b>${k}</b><span>${App.mt(q.opsi[k])}</span></div>`).join("")}</div>${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>\n${App.mt(q.pembahasan)}</div>` : ""}</div>`).join("")}</details>`;
+    }
     if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
-    if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${esc(q.soal.slice(0, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
+    if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${App.mt(App.potongMath(q.soal, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
     $("cekHasil").innerHTML = html;
     if (!err.length && hasil.length) { siapImport = hasil.map(({ _baris, ...q }) => q); $("btnImport").disabled = false; }
   }
@@ -1063,6 +1104,7 @@
     catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; }
   };
   const H = ["kategori", "topik", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"];
+  $("panduanRumus").innerHTML = App.panduanRumus();
   $("btnTemplate").onclick = () => unduh("template-soal-skd.csv", [H,
     ["TWK", "Pilar Negara", "Pancasila sebagai dasar negara tercantum dalam ...", "Pembukaan UUD 1945 alinea IV", "Batang tubuh UUD 1945", "Tap MPR", "UU No. 12 Tahun 2011", "Penjelasan UUD 1945", "A", "Rumusan Pancasila terdapat dalam Pembukaan UUD 1945 alinea keempat.", ""],
     ["TIU", "Deret Angka", "2, 4, 8, 16, ...", "18", "24", "30", "32", "34", "D", "Setiap suku dikali 2, sehingga 16 x 2 = 32.", ""],

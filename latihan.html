@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -84,7 +84,7 @@
       const tag = diperiksa ? (q.bobot ? ` <span class="muted small">poin ${q.bobot[k] || 0}</span>` : "")
         + (k === pilihan ? ' <span class="badge b-info">pilihanmu</span>' : "")
         + (benarK.includes(k) ? ` <span class="badge b-ok">${q.bobot ? "poin tertinggi" : "jawaban benar"}</span>` : "") : "";
-      return `<button type="button" class="opt latih-opt${!diperiksa && k === pilihan ? " sel" : ""}${c}" data-k="${k}" aria-pressed="${k === pilihan}"${diperiksa ? " disabled" : ""}><span class="l">${k}</span><span class="t">${esc(q.opsi[k])}${tag}</span></button>`;
+      return `<button type="button" class="opt latih-opt${!diperiksa && k === pilihan ? " sel" : ""}${c}" data-k="${k}" aria-pressed="${k === pilihan}"${diperiksa ? " disabled" : ""}><span class="l">${k}</span><span class="t">${App.mt(q.opsi[k])}${tag}</span></button>`;
     }).join("");
     const umpan = !diperiksa ? "" : !adaKunci ? `<p class="latih-umpan">Kunci soal ini belum dibuka.</p>`
       : `<p class="latih-umpan st-${q.bobot && st === "salah" ? "kurang" : st}">${q.bobot ? (pilihan ? `◐ Poin ${q.bobot[pilihan] || 0} dari ${top}` : "– Tidak dijawab") + (st === "benar" ? " · poin tertinggi" : "")
@@ -99,10 +99,10 @@
         <div class="qhead"><div class="qhead-k"><h2 class="q-no" id="lNo" tabindex="-1">No. ${q.no}</h2> <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</div>
           ${mode === "tersimpan" ? `<span class="small muted">${esc(App.namaTO(q.judul))}</span>` : ""}</div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${q.no}" class="rev-img">` : ""}
-        <div class="qtext">${esc(App.teksSoal(q.soal))}</div>
+        <div class="qtext">${App.mt(App.teksSoal(q.soal))}</div>
         <div class="opts" role="group" aria-label="Pilihan jawaban">${opsi}</div>
         <div aria-live="polite">${umpan}</div>
-        ${diperiksa && q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>\n${esc(q.pembahasan)}</div>` : ""}
+        ${diperiksa && q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>\n${App.mt(q.pembahasan)}</div>` : ""}
         ${diperiksa && q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${esc(q.koreksi.alasan || "")}</p>` : ""}
         ${diperiksa ? `<div class="rev-aksi">${q.attempt_id ? `<button type="button" class="btn btn-ghost btn-sm btn-simpan" id="btnSimpan" aria-pressed="${!!q.tersimpan}">${q.tersimpan ? "★ Tersimpan" : "☆ Simpan soal"}</button>` : ""}
           <button type="button" class="btn btn-ghost btn-sm" id="btnLapor">Laporkan soal</button></div>` : ""}

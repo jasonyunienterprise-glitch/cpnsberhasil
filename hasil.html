@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -187,14 +187,14 @@
         const tag = (q.bobot ? ` <span class="muted small">poin ${q.bobot[k] || 0}</span>` : "")
           + (k === q.jawab ? ' <span class="badge b-info">jawabanmu</span>' : "")
           + (kunciK.includes(k) ? ` <span class="badge b-ok">${q.bobot ? "poin tertinggi" : "jawaban benar"}</span>` : "");
-        return `<div class="ropt ${c}"><b>${label(k)}.</b> ${esc(q.opsi[k])}${tag}${diacak && label(k) !== k ? ` <span class="ropt-asli">huruf asli ${k}</span>` : ""}</div>`;
+        return `<div class="ropt ${c}"><b>${label(k)}.</b> ${App.mt(q.opsi[k])}${tag}${diacak && label(k) !== k ? ` <span class="ropt-asli">huruf asli ${k}</span>` : ""}</div>`;
       }).join("");
       const ringkas = `<div class="jw-ring"><span>Jawabanmu: <b>${q.jawab ? label(q.jawab) : "tidak dijawab"}</b></span><span>${q.bobot ? "Poin tertinggi" : "Jawaban benar"}: <b>${kunciK.map(label).join(", ") || "-"}</b></span></div>`;
       return `<article class="card rev ${tampil}" data-cls="${cls}" data-sub="${esc(q.subtes)}" data-topik="${esc(q.topik || "")}" aria-labelledby="rv${i}">
         <div class="rev-head"><h3 id="rv${i}">No. ${i + 1} <span class="badge b-info">${esc(q.subtes)}</span>${q.topik ? ` <span class="q-topik">${esc(q.topik)}</span>` : ""}</h3><span class="rev-st st-${tampil}"><span aria-hidden="true">${ikon}</span> ${ket}</span></div>
         ${q.gambar ? `<img src="${esc(q.gambar)}" alt="Gambar soal nomor ${i + 1}" class="rev-img">` : ""}
-        <div class="rsoal">${esc(App.teksSoal(q.soal))}</div>${ringkas}${opsi}
-        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${esc(q.pembahasan)}</div>` : ""}
+        <div class="rsoal">${App.mt(App.teksSoal(q.soal))}</div>${ringkas}${opsi}
+        ${q.pembahasan ? `<div class="pemb"><b>Pembahasan</b>${diacak ? '<span class="pemb-catatan">Pilihan di ujianmu diacak. Huruf di pembahasan mengikuti huruf asli.</span>' : ""}\n${App.mt(q.pembahasan)}</div>` : ""}
         ${q.koreksi ? `<p class="koreksi-info"><b>Soal ini dikoreksi ${App.fmtTgl(q.koreksi.waktu)}.</b> ${q.koreksi.alasan ? esc(q.koreksi.alasan) : ""}${q.koreksi.pengaruh_skor ? (h.nilai_ulang_tryout && new Date(h.nilai_ulang_tryout) >= new Date(q.koreksi.waktu) ? " Skor sudah dihitung ulang dengan kunci baru." : " Skor Try Out ini belum dihitung ulang.") : ""}</p>` : ""}
         ${q.id ? `<div class="rev-aksi"><button type="button" class="btn btn-ghost btn-sm btn-simpan" data-simpan="${q.id}" aria-pressed="${!!q.tersimpan}">${q.tersimpan ? "★ Tersimpan" : "☆ Simpan soal"}</button>
           <button type="button" class="btn btn-ghost btn-sm" data-lapor="${q.id}" data-no="${i + 1}">Laporkan soal</button></div>
