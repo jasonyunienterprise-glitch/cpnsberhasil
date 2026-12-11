@@ -557,3 +557,60 @@ revoke execute on function public._nilai_kedaluwarsa(uuid) from public, anon, au
 revoke execute on function public._catat(text, text, jsonb, text) from public, anon, authenticated;
 revoke execute on function public.buat_profil() from public, anon, authenticated;
 grant execute on function public.tryout_publik() to anon, authenticated;
+
+-- ---------- FOLLOW UP WHATSAPP (versi 3) -----------------------------
+-- Admin mencatat siapa yang sudah dihubungi lewat WA, statusnya, dan catatan.
+
+create table if not exists public.followup_wa (
+  user_id   uuid primary key references public.profiles(id) on delete cascade,
+  status    text not null default 'baru',      -- baru / dihubungi / dibalas / tidak_aktif
+  catatan   text,
+  jumlah    int  not null default 0,           -- berapa kali pesan dikirim
+  terakhir  timestamptz,                        -- waktu pesan terakhir dikirim
+  oleh      text,                               -- email admin terakhir
+  diubah    timestamptz not null default now()
+);
+alter table public.followup_wa enable row level security;
+drop policy if exists p_followup_adm on public.followup_wa;
+create policy p_followup_adm on public.followup_wa for all using (public.is_admin()) with check (public.is_admin());
+
+-- daftar pendaftar + status tryout (opsional per paket) + status follow up
+create or replace function public.admin_followup(p_tryout uuid default null)
+returns json language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  if p_tryout is not null then perform public._nilai_kedaluwarsa(p_tryout); end if;
+  return coalesce((select json_agg(row_to_json(x) order by x.created_at desc) from (
+    select p.id, p.nama, p.email, p.no_wa, p.provinsi, p.instansi, p.created_at,
+           (select count(*) from public.attempts a where a.user_id = p.id) as jumlah_to,
+           (select count(*) from public.attempts a where a.user_id = p.id and a.selesai is not null) as selesai_to,
+           a.mulai as to_mulai, a.selesai as to_selesai, a.total as to_total, a.lulus as to_lulus,
+           coalesce(f.status, 'baru') as fu_status, f.catatan as fu_catatan, coalesce(f.jumlah, 0) as fu_jumlah,
+           f.terakhir as fu_terakhir, f.oleh as fu_oleh
+    from public.profiles p
+    left join public.attempts a on a.user_id = p.id and a.tryout_id = p_tryout
+    left join public.followup_wa f on f.user_id = p.id
+    where not p.is_admin) x), '[]'::json);
+end $$;
+
+-- ubah status / catatan; p_kirim = true menambah hitungan pesan terkirim
+create or replace function public.admin_followup_tandai(p_user uuid, p_status text default null,
+                                                        p_catatan text default null, p_kirim boolean default false)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_oleh text := (select email from public.profiles where id = auth.uid());
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  if p_status is not null and p_status not in ('baru', 'dihubungi', 'dibalas', 'tidak_aktif') then
+    raise exception 'Status tidak dikenal';
+  end if;
+  insert into public.followup_wa as f (user_id, status, catatan, jumlah, terakhir, oleh, diubah)
+  values (p_user, coalesce(p_status, case when p_kirim then 'dihubungi' else 'baru' end), p_catatan,
+          case when p_kirim then 1 else 0 end, case when p_kirim then now() end, v_oleh, now())
+  on conflict (user_id) do update set
+    status   = coalesce(p_status, case when p_kirim and f.status = 'baru' then 'dihubungi' else f.status end),
+    catatan  = coalesce(p_catatan, f.catatan),
+    jumlah   = f.jumlah + case when p_kirim then 1 else 0 end,
+    terakhir = case when p_kirim then now() else f.terakhir end,
+    oleh     = v_oleh,
+    diubah   = now();
+end $$;

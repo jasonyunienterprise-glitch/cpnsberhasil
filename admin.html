@@ -25,6 +25,7 @@
       <button data-tab="tVoucher">Voucher</button>
       <button data-tab="tPeserta">Peserta & Hasil</button>
       <button data-tab="tUser">Pengguna</button>
+      <button data-tab="tFu">Follow Up WA</button>
       <button data-tab="tAudit">Log Audit</button>
     </div>
     <div>
@@ -137,6 +138,55 @@
       </div>
     </section>
 
+    <!-- ============ FOLLOW UP WA ============ -->
+    <section id="tFu" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0">Follow up WhatsApp</h2>
+        <p class="small muted" style="margin-top:-4px">Pilih kelompok peserta, pilih template, lalu klik <b>Kirim WA</b>. WhatsApp terbuka dengan pesan siap kirim, dan status peserta otomatis jadi <i>Dihubungi</i>.</p>
+        <div class="grid grid-3">
+          <div><label>Paket tryout (opsional)</label><select id="fuTo"></select></div>
+          <div><label>Kelompok</label><select id="fuSeg">
+            <option value="semua">Semua pendaftar</option>
+            <option value="belum_to">Belum pernah ikut tryout</option>
+            <option value="sudah_to">Pernah ikut tryout</option>
+            <option value="belum_paket" data-paket>Belum ikut paket ini</option>
+            <option value="proses" data-paket>Mulai paket ini, belum selesai</option>
+            <option value="selesai" data-paket>Sudah selesai paket ini</option>
+            <option value="lulus" data-paket>Memenuhi nilai min. paket ini</option>
+            <option value="tidak_lulus" data-paket>Belum memenuhi nilai min. paket ini</option>
+          </select></div>
+          <div><label>Status follow up</label><select id="fuStat">
+            <option value="">Semua status</option><option value="baru">Belum dihubungi</option><option value="dihubungi">Dihubungi</option>
+            <option value="dibalas">Dibalas</option><option value="tidak_aktif">Nomor tidak aktif / tolak</option>
+          </select></div>
+        </div>
+        <div class="grid grid-3">
+          <div><label>Daftar sejak</label><input type="date" id="fuDari"></div>
+          <div><label>Daftar sampai</label><input type="date" id="fuSampai"></div>
+          <div><label>Cari</label><input id="fuCari" placeholder="Nama / email / no WA / provinsi"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="fuTanpaWa"> Tampilkan juga yang belum mengisi nomor WA</label>
+      </div>
+      <div class="kpi" id="fuKpi" style="margin-bottom:16px"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Template pesan</h2>
+          <div class="row"><select id="fuTpl" style="width:auto;min-width:200px"></select>
+            <button class="btn btn-ghost btn-sm" id="fuTplBaru">Template baru</button>
+            <button class="btn btn-ghost btn-sm" id="fuTplHapus">Hapus</button></div></div>
+        <label>Nama template</label><input id="fuTplNama">
+        <label>Isi pesan</label><textarea id="fuPesan" style="min-height:150px;font-family:inherit;font-size:14px"></textarea>
+        <p class="small muted">Kata kunci otomatis: <code>{nama}</code> nama lengkap · <code>{panggilan}</code> nama depan · <code>{tryout}</code> judul paket terpilih · <code>{skor}</code> total skor paket itu · <code>{link}</code> link dashboard · <code>{grup}</code> link grup. Template tersimpan di browser ini.</p>
+        <div class="row"><button class="btn btn-blue btn-sm" id="fuTplSimpan">Simpan template</button><button class="btn btn-ghost btn-sm" id="fuTplReset">Kembalikan template bawaan</button></div>
+        <div id="fuPreview" class="alert alert-info small" style="margin-top:12px;white-space:pre-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Daftar <span class="muted small" id="fuJml"></span></h2>
+          <div class="row"><button class="btn btn-amber btn-sm" id="fuNext">Kirim ke berikutnya ▶</button><button class="btn btn-ghost btn-sm" id="fuMuat">Muat ulang</button><button class="btn btn-ghost btn-sm" id="fuCsv">Unduh CSV</button></div></div>
+        <p class="small muted"><b>Kirim ke berikutnya</b> membuka WA untuk peserta teratas yang belum dihubungi, satu per klik. Kirim pesan di WhatsApp, kembali ke sini, lalu klik lagi.</p>
+        <div id="fuList" class="tbl-wrap" style="margin-top:8px"></div>
+      </div>
+    </section>
+
     <!-- ============ AUDIT ============ -->
     <section id="tAudit" class="hidden">
       <div class="card"><h2>Log audit</h2><p class="small muted">Catatan siapa melakukan apa: hapus hasil, import soal, ubah admin.</p><div id="aList" class="tbl-wrap"></div></div>
@@ -166,8 +216,8 @@
 
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    ["tTo", "tSoal", "tVoucher", "tPeserta", "tUser", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tVoucher: muatVoucher, tPeserta: muatPeserta, tUser: muatUser, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ["tTo", "tSoal", "tVoucher", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ({ tSoal: infoSoal, tVoucher: muatVoucher, tPeserta: muatPeserta, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -433,6 +483,160 @@
     } catch (e) { $("uList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; }
   }
   $("uCari").oninput = () => { clearTimeout(tmrU); tmrU = setTimeout(muatUser, 400); };
+
+  // ================= FOLLOW UP WA =================
+  const FU_STATUS = { baru: ["Belum dihubungi", "b-info"], dihubungi: ["Dihubungi", "b-warn"], dibalas: ["Dibalas", "b-ok"], tidak_aktif: ["Tidak aktif", "b-bad"] };
+  const FU_KEY = "fu_template_v1";
+  const FU_DEFAULT = [
+    { nama: "Sambutan pendaftar baru", isi: "Halo kak {panggilan} 👋\n\nTerima kasih sudah daftar di *CPNS Berhasil*! Akunmu sudah aktif dan bisa langsung latihan tryout SKD & SKB.\n\nMulai di sini: {link}\nGabung grup info & diskusi: {grup}\n\nSemangat persiapannya ya! 💪" },
+    { nama: "Ajak ikut tryout", isi: "Halo kak {panggilan} 👋\n\nTryout *{tryout}* sudah dibuka di CPNS Berhasil. Yuk kerjakan untuk mengukur kesiapanmu dan lihat posisimu di ranking.\n\nLangsung kerjakan: {link}\n\nSemangat! 🔥" },
+    { nama: "Pengingat tryout belum selesai", isi: "Halo kak {panggilan}, tryout *{tryout}* kamu belum selesai nih. Jangan lupa diselesaikan sebelum periodenya ditutup ya.\n\nLanjutkan di: {link}" },
+    { nama: "Setelah selesai tryout", isi: "Halo kak {panggilan} 🎉\n\nTerima kasih sudah mengerjakan *{tryout}*. Skormu: *{skor}*.\n\nCek pembahasan & ranking di: {link}\nInfo tryout berikutnya ada di grup: {grup}" },
+  ];
+  let fuData = [], fuTpls, fuTplIdx = 0, fuMuatKe = 0;
+  const fuTerkirim = new Set();
+  try { fuTpls = JSON.parse(localStorage.getItem(FU_KEY)) || FU_DEFAULT.slice(); } catch (e) { fuTpls = FU_DEFAULT.slice(); }
+  if (!fuTpls.length) fuTpls = FU_DEFAULT.slice();
+  const simpanTpls = () => localStorage.setItem(FU_KEY, JSON.stringify(fuTpls));
+
+  function normWa(n) {
+    let d = String(n || "").replace(/\D/g, "");
+    if (d.startsWith("0")) d = "62" + d.slice(1); else if (d.startsWith("8")) d = "62" + d;
+    return d.length >= 10 && d.length <= 15 ? d : null;
+  }
+  const fuPaket = () => tryouts.find((t) => t.id === $("fuTo").value);
+  function isiPesan(p) {
+    const t = fuPaket(), nama = (p && p.nama) || "";
+    const v = { nama: nama || "kak", panggilan: nama.trim().split(/\s+/)[0] || "", tryout: t ? t.judul : "", skor: p && p.to_total != null ? p.to_total : "-",
+                link: location.origin + "/dashboard.html", grup: App.K.LINK_GRUP || "" };
+    return $("fuPesan").value.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+  }
+  function renderTpl() {
+    $("fuTpl").innerHTML = fuTpls.map((t, i) => `<option value="${i}"${i === fuTplIdx ? " selected" : ""}>${esc(t.nama)}</option>`).join("");
+    $("fuTplNama").value = fuTpls[fuTplIdx].nama; $("fuPesan").value = fuTpls[fuTplIdx].isi; previewFu();
+  }
+  function previewFu() {
+    const p = fuSaring().find((x) => normWa(x.no_wa)) || { nama: "Budi Santoso", to_total: 420 };
+    $("fuPreview").textContent = "Contoh untuk " + (p.nama || "peserta") + ":\n\n" + isiPesan(p);
+  }
+  $("fuTpl").onchange = () => { fuTplIdx = +$("fuTpl").value; renderTpl(); };
+  $("fuPesan").oninput = previewFu;
+  $("fuTplSimpan").onclick = () => { fuTpls[fuTplIdx] = { nama: $("fuTplNama").value.trim() || "Tanpa nama", isi: $("fuPesan").value }; simpanTpls(); renderTpl(); App.toast("Template disimpan"); };
+  $("fuTplBaru").onclick = () => { fuTpls.push({ nama: "Template baru", isi: "Halo kak {panggilan}, " }); fuTplIdx = fuTpls.length - 1; simpanTpls(); renderTpl(); $("fuTplNama").focus(); };
+  $("fuTplHapus").onclick = () => {
+    if (fuTpls.length < 2) return App.toast("Minimal harus ada 1 template");
+    if (!confirm(`Hapus template "${fuTpls[fuTplIdx].nama}"?`)) return;
+    fuTpls.splice(fuTplIdx, 1); fuTplIdx = 0; simpanTpls(); renderTpl();
+  };
+  $("fuTplReset").onclick = () => { if (!confirm("Kembalikan semua template ke bawaan? Template buatan sendiri akan hilang.")) return; fuTpls = FU_DEFAULT.slice(); fuTplIdx = 0; simpanTpls(); renderTpl(); };
+
+  function fuSaring() {
+    const seg = $("fuSeg").value, st = $("fuStat").value, q = $("fuCari").value.trim().toLowerCase(), adaPaket = !!$("fuTo").value;
+    const dari = $("fuDari").value ? new Date($("fuDari").value + "T00:00:00+07:00") : null;
+    const sampai = $("fuSampai").value ? new Date($("fuSampai").value + "T23:59:59+07:00") : null;
+    return fuData.filter((p) => {
+      if (!$("fuTanpaWa").checked && !normWa(p.no_wa)) return false;
+      if (st && p.fu_status !== st) return false;
+      if (dari && new Date(p.created_at) < dari) return false;
+      if (sampai && new Date(p.created_at) > sampai) return false;
+      if (q && ![p.nama, p.email, p.no_wa, p.provinsi].some((x) => (x || "").toLowerCase().includes(q))) return false;
+      switch (seg) {
+        case "belum_to": return !+p.jumlah_to;
+        case "sudah_to": return +p.jumlah_to > 0;
+        case "belum_paket": return adaPaket && !p.to_mulai;
+        case "proses": return adaPaket && p.to_mulai && !p.to_selesai;
+        case "selesai": return adaPaket && !!p.to_selesai;
+        case "lulus": return adaPaket && p.to_lulus === true;
+        case "tidak_lulus": return adaPaket && p.to_selesai && p.to_lulus === false;
+      }
+      return true;
+    });
+  }
+  function infoTo(p) {
+    const t = fuPaket();
+    const umum = `<span class="small muted">${p.jumlah_to} tryout (${p.selesai_to} selesai)</span>`;
+    if (!t) return umum;
+    const pk = !p.to_mulai ? '<span class="badge b-info">Belum ikut</span>' : !p.to_selesai ? '<span class="badge b-warn">Mengerjakan</span>'
+      : `<span class="badge ${p.to_lulus === false ? "b-bad" : "b-ok"}">Skor ${p.to_total ?? "-"}</span>`;
+    return pk + "<br>" + umum;
+  }
+  function renderFu() {
+    const list = fuSaring(), punyaWa = fuData.filter((p) => normWa(p.no_wa));
+    const n = (s) => punyaWa.filter((p) => p.fu_status === s).length;
+    $("fuKpi").innerHTML = [["PENDAFTAR", fuData.length], ["PUNYA NO. WA", punyaWa.length], ["BELUM DIHUBUNGI", n("baru")], ["DIHUBUNGI", n("dihubungi")], ["DIBALAS", n("dibalas")]]
+      .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+    $("fuJml").textContent = "— " + list.length + " orang";
+    $("fuList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>WhatsApp</th><th>Tryout</th><th>Status</th><th>Terakhir</th><th></th></tr></thead><tbody>${list.map((p) => {
+      const wa = normWa(p.no_wa);
+      return `<tr>
+      <td>${esc(p.nama || "-")}<div class="small muted">${esc(p.provinsi || "")}${p.provinsi ? " · " : ""}daftar ${new Date(p.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "2-digit" })}</div>${p.fu_catatan ? `<div class="small" style="color:var(--blue)">📝 ${esc(p.fu_catatan)}</div>` : ""}</td>
+      <td class="small">${wa ? esc(p.no_wa) : '<span class="muted">belum diisi</span>'}<div class="muted">${esc(p.email || "")}</div></td>
+      <td>${infoTo(p)}</td>
+      <td><select data-st="${p.id}" style="min-width:140px;padding:6px 8px;font-size:13px">${Object.entries(FU_STATUS).map(([k, v]) => `<option value="${k}"${k === p.fu_status ? " selected" : ""}>${v[0]}</option>`).join("")}</select></td>
+      <td class="small">${p.fu_terakhir ? App.fmtTgl(p.fu_terakhir) + `<div class="muted">${p.fu_jumlah}× dikirim</div>` : '<span class="muted">-</span>'}</td>
+      <td><div class="row" style="gap:6px;flex-wrap:nowrap">${wa ? `<button class="btn btn-blue btn-sm" style="white-space:nowrap" data-kirim="${p.id}">Kirim WA</button>` : ""}<button class="btn btn-ghost btn-sm" data-cat="${p.id}" title="Catatan">📝</button></div></td></tr>`;
+    }).join("")}</tbody></table>` : '<div class="loading">Tidak ada peserta di kelompok ini.</div>';
+    $("fuList").querySelectorAll("[data-kirim]").forEach((b) => (b.onclick = () => kirimWa(fuData.find((x) => x.id === b.dataset.kirim))));
+    $("fuList").querySelectorAll("[data-st]").forEach((sel) => (sel.onchange = () => tandaiFu(sel.dataset.st, { p_status: sel.value })));
+    $("fuList").querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => {
+      const p = fuData.find((x) => x.id === b.dataset.cat);
+      const c = prompt(`Catatan untuk ${p.nama || p.email}:`, p.fu_catatan || "");
+      if (c !== null) tandaiFu(p.id, { p_catatan: c.trim() });
+    }));
+    previewFu();
+  }
+  async function tandaiFu(id, args) {
+    try {
+      await App.rpc("admin_followup_tandai", { p_user: id, ...args });
+      const p = fuData.find((x) => x.id === id);
+      if (args.p_status) p.fu_status = args.p_status;
+      if (args.p_catatan != null) p.fu_catatan = args.p_catatan;
+      if (args.p_kirim) { p.fu_jumlah = +p.fu_jumlah + 1; p.fu_terakhir = new Date().toISOString(); if (p.fu_status === "baru") p.fu_status = "dihubungi"; }
+      renderFu();
+    } catch (e) { App.toast(App.pesanError(e)); }
+  }
+  function kirimWa(p) {
+    const wa = normWa(p && p.no_wa);
+    if (!wa) return App.toast("Nomor WA tidak valid");
+    if (/\{(tryout|skor)\}/.test($("fuPesan").value) && !fuPaket()) return App.toast("Template ini memakai {tryout}/{skor}. Pilih paket tryout dulu.");
+    window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(isiPesan(p)), "_blank", "noopener");
+    fuTerkirim.add(p.id);
+    tandaiFu(p.id, { p_kirim: true });
+  }
+  $("fuNext").onclick = () => {
+    const p = fuSaring().find((x) => normWa(x.no_wa) && x.fu_status === "baru" && !fuTerkirim.has(x.id));
+    if (!p) return App.toast("Semua peserta di daftar ini sudah dihubungi 🎉");
+    kirimWa(p);
+  };
+  async function muatFu() {
+    const ke = ++fuMuatKe;
+    $("fuList").innerHTML = '<div class="loading">Memuat…</div>';
+    try {
+      const d = await App.rpc("admin_followup", { p_tryout: $("fuTo").value || null });
+      if (ke !== fuMuatKe) return;
+      fuData = d; renderFu();
+    } catch (e) {
+      if (ke !== fuMuatKe) return;
+      const belum = /admin_followup|function|schema cache/i.test(e.message || "");
+      $("fuList").innerHTML = `<div class="alert alert-bad" style="margin:10px">${belum ? "Fitur ini butuh pembaruan database. Jalankan ulang file <b>database.sql</b> di Supabase (SQL Editor), lalu muat ulang halaman." : esc(App.pesanError(e))}</div>`;
+    }
+  }
+  let fuSiap = false;
+  function bukaFu() {
+    if (!fuSiap) {
+      fuSiap = true;
+      $("fuTo").innerHTML = '<option value="">— Tanpa paket —</option>' + tryouts.map((t) => `<option value="${t.id}">${esc(App.jenisLabel(t.jenis) + " · " + t.judul)}</option>`).join("");
+      renderTpl();
+    }
+    muatFu();
+  }
+  const segPerluPaket = () => "paket" in $("fuSeg").selectedOptions[0].dataset;
+  $("fuTo").onchange = muatFu; $("fuMuat").onclick = muatFu;
+  $("fuSeg").onchange = () => { if (segPerluPaket() && !$("fuTo").value) App.toast("Pilih paket tryout dulu untuk kelompok ini"); renderFu(); };
+  ["fuStat", "fuDari", "fuSampai", "fuTanpaWa"].forEach((id) => ($(id).onchange = renderFu));
+  $("fuCari").oninput = renderFu;
+  $("fuCsv").onclick = () => unduh("follow-up-wa.csv", [["nama", "email", "no_wa", "wa_internasional", "provinsi", "instansi", "daftar", "jumlah_tryout", "skor_paket", "status_follow_up", "dikirim", "terakhir_dikirim", "catatan"],
+    ...fuSaring().map((p) => [p.nama, p.email, p.no_wa, normWa(p.no_wa), p.provinsi, p.instansi, p.created_at, p.jumlah_to, p.to_total, FU_STATUS[p.fu_status][0], p.fu_jumlah, p.fu_terakhir, p.fu_catatan])]);
 
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin" };
