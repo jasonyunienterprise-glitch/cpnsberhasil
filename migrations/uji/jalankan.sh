@@ -46,3 +46,6 @@ $P -d uji_cpns -c "alter table storage.buckets add column if not exists file_siz
 $P -d uji_cpns -f ../v3_12_kartu_dashboard.sql
 $P -d uji_cpns -f ../v3_12_kartu_dashboard.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 14_uji_v3_12.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_14_followup_wa.sql
+$P -d uji_cpns -f ../v3_14_followup_wa.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 15_uji_v3_14.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
