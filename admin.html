@@ -622,12 +622,12 @@
     if ($("toModeRank").value === "setelah_tutup" && !jadwal) $("toInfoAkses").textContent += (info ? " " : "") + "Ranking “setelah ditutup” butuh jadwal; tanpa jadwal ranking tidak akan terbuka.", $("toInfoAkses").classList.remove("hidden");
   }
   ["toJadwal", "toAkses", "toModeRank"].forEach((id) => ($(id).onchange = aturFormTo));
-  // bawaan paket baru: SKD 100 menit, SKB 90 menit, nilai benar 5; passing grade hanya untuk Try Out SKD
+  // bawaan paket baru: Try Out SKD 100 / SKB 90 menit, Mini TO SKD 30 / SKB 20 menit, nilai benar 5; passing grade hanya untuk Try Out SKD
   function isiDefault() {
     if ($("toId").value) return;
     const skd = $("toProgram").value === "SKD", full = $("toTipe").value === "FULL";
     $("toPg").value = skd && full ? "TWK=65, TIU=80, TKP=166" : "";
-    $("toDurasi").value = skd ? 100 : 90;
+    $("toDurasi").value = full ? (skd ? 100 : 90) : (skd ? 30 : 20);
     $("toBenar").value = 5; $("toSalah").value = 0;
     if ($("toTipe").value === "MINI" && $("toAkses").value === "voucher") { $("toAkses").value = "gratis"; aturFormTo(); }
   }
