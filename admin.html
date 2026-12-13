@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="config.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -126,7 +126,8 @@
       <div class="card" id="cardDaftar">
         <div class="ds-atas">
           <h2 style="margin:0">Daftar soal</h2>
-          <button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
+          <div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
+          <button class="btn btn-ghost btn-sm btn-hapus" id="btnKosongkan" disabled>Hapus semua soal</button></div>
         </div>
         <p class="small muted">Urutan asli seperti saat import, tidak diacak. Untuk memperbaiki satu soal, tekan <b>Koreksi</b> pada soalnya: versi lama tersimpan di riwayat dan jawaban peserta tetap terhubung. Import ulang hanya bisa sebelum ada peserta.</p>
         <div class="ds-saring">
@@ -286,7 +287,8 @@
     <section id="tUser" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pengguna</h2><input id="uCari" type="search" placeholder="Cari nama/email…" aria-label="Cari pengguna" class="cari-kecil"></div>
-        <p class="small muted">Menampilkan 200 pengguna terbaru. Perubahan status admin tercatat di Log Audit.</p>
+        <p class="small muted">Menampilkan 200 pengguna terbaru. Perubahan status admin dan penghapusan akun tercatat di Log Audit.</p>
+        <div class="row hidden" id="uPilihBar" style="margin-bottom:8px"><span class="small" id="uPilihJml"></span><button class="btn btn-ghost btn-sm btn-hapus" id="uHapusPilih">Hapus akun yang dipilih</button></div>
         <div id="uList" class="tbl-wrap"></div>
       </div>
       <div class="card hidden" id="aksBox">
@@ -748,7 +750,7 @@
     const f = $("dsFilter").value, cari = $("dsCari").value.trim().toLowerCase();
     const semua = daftarSoal.map((q) => ({ q, t: tandaSoal(q) }));
     const hit = (k) => semua.filter((x) => x.t[k]).length;
-    $("btnUnduhSoal").disabled = !daftarSoal.length;
+    $("btnUnduhSoal").disabled = !daftarSoal.length; $("btnKosongkan").disabled = !daftarSoal.length;
     if (!daftarSoal.length) { $("dsRingkas").textContent = ""; $("dsList").innerHTML = '<p class="small muted">Belum ada soal di paket ini.</p>'; return; }
     const nP = hit("pemb"), nG = hit("gbr"), nT = hit("topik");
     $("dsRingkas").innerHTML = `<b>${daftarSoal.length}</b> soal · ` +
@@ -769,11 +771,32 @@
         <ul class="ds-opsi">${opsi.map((k) => `<li class="${benar(k) ? "ds-kunci" : ""}"><b>${k}.</b> ${App.mt(q.opsi[k])}${q.bobot && q.bobot[k] != null ? ` <span class="muted">(${q.bobot[k]})</span>` : ""}</li>`).join("")}</ul>
         ${t.pemb ? "" : `<details><summary class="small">Pembahasan</summary><div class="ds-pemb small">${App.mt(q.pembahasan)}</div></details>`}
         ${riwayatSoal[q.nomor] ? `<details class="ds-riwayat"><summary class="small">Riwayat koreksi (${riwayatSoal[q.nomor].length})</summary>${riwayatSoal[q.nomor].map(barisRiwayat).join("")}</details>` : ""}
-        <div class="row" style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-koreksi="${q.id}">Koreksi</button></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-koreksi="${q.id}">Koreksi</button><button type="button" class="btn btn-ghost btn-sm btn-hapus" data-hapus-soal="${q.id}">Hapus</button></div>
       </article>`;
     }).join("") : '<p class="small muted">Tidak ada soal yang cocok.</p>';
   }
-  $("dsList").addEventListener("click", (e) => { const b = e.target.closest("[data-koreksi]"); if (b) bukaKoreksi(b.dataset.koreksi); });
+  $("dsList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-koreksi]"); if (b) return bukaKoreksi(b.dataset.koreksi);
+    const h = e.target.closest("[data-hapus-soal]"); if (h) hapusSoal(daftarSoal.find((q) => q.id === h.dataset.hapusSoal));
+  });
+  // hapus soal: ditolak server bila paket sudah dikerjakan peserta (sama seperti import)
+  const pesanHapus = (e) => (/admin_(hapus_soal|kosongkan_paket|hapus_pengguna)|schema cache|does not exist/i.test((e && e.message) || "")
+    ? "Fitur hapus butuh pembaruan database. Jalankan file migrations/v3_15_hapus_soal_pengguna.sql di Supabase (SQL Editor), lalu muat ulang halaman."
+    : App.pesanError(e));
+  async function hapusSoal(q) {
+    if (!q) return;
+    const alasan = prompt(`Hapus soal no. ${q.nomor} (${q.subtes})?\n"${(q.soal || "").slice(0, 120)}"\n\nSoal sesudahnya maju satu nomor. Tindakan ini tidak bisa dibatalkan.\n\nTulis alasannya (mis. salah upload):`);
+    if (alasan === null) return;
+    try { const n = await App.rpc("admin_hapus_soal", { p_question: q.id, p_alasan: alasan.trim() }); App.toast(`Soal no. ${q.nomor} dihapus. Sisa ${n} soal.`); infoSoal(); hitungSoal(); }
+    catch (e) { App.toast(pesanHapus(e), 8000); }
+  }
+  $("btnKosongkan").onclick = async () => {
+    const id = $("soalTo").value, t = tryouts.find((x) => x.id === id); if (!id || !daftarSoal.length) return;
+    if (!confirm(`Hapus SEMUA ${daftarSoal.length} soal di paket "${t ? t.judul : ""}"?\n\nPaket tetap ada, tinggal import soal yang benar. Tindakan ini tidak bisa dibatalkan.`)) return;
+    const alasan = prompt("Tulis alasannya (mis. salah upload):"); if (alasan === null) return;
+    try { const n = await App.rpc("admin_kosongkan_paket", { p_tryout: id, p_alasan: alasan.trim() }); App.toast(n + " soal dihapus. Paket sekarang kosong."); infoSoal(); hitungSoal(); }
+    catch (e) { App.toast(pesanHapus(e), 8000); }
+  };
   const NAMA_KOLOM = { soal: "teks soal", opsi: "pilihan", kunci: "kunci", bobot: "bobot", pembahasan: "pembahasan", gambar: "gambar", topik: "topik", subtes: "kategori" };
   const ringkasNilai = (k, v) => v == null ? "kosong" : k === "bobot" ? Object.entries(v).map(([h, n]) => h + n).join(",") : k === "kunci" ? v : k === "opsi" ? Object.keys(v).length + " pilihan" : "";
   function barisRiwayat(r) {
@@ -1519,13 +1542,40 @@
 
   // ================= PENGGUNA =================
   let tmrU;
+  const bolehHapus = (u) => !u.is_admin && u.id !== s.user.id;
+  const dipilih = () => [...$("uList").querySelectorAll("[data-pilih]:checked")].map((c) => c.dataset.pilih);
+  function pilihUser() { const n = dipilih().length; $("uPilihBar").classList.toggle("hidden", !n); $("uPilihJml").textContent = n + " akun dipilih"; }
+  $("uHapusPilih").onclick = () => hapusPengguna(dipilih());
+  // hapus akun (mis. akun uji coba): tampilkan dulu apa saja yang ikut terhapus
+  async function hapusPengguna(ids) {
+    if (!ids.length) return;
+    let info;
+    try { info = await Promise.all(ids.map((id) => App.rpc("admin_hapus_pengguna", { p_user: id, p_alasan: null, p_hapus: false }))); }
+    catch (e) { return App.toast(pesanHapus(e), 8000); }
+    const bayar = info.filter((v) => +v.pembayaran > 0);
+    if (bayar.length) return App.toast(`Tidak bisa dihapus karena punya pembayaran: ${bayar.map((v) => v.email).join(", ")}. Catatan keuangan harus tetap utuh.`, 9000);
+    const daftar = info.slice(0, 8).map((v) => `• ${v.nama || "-"} (${v.email}): ${v.tryout_selesai} TO selesai, ${v.voucher} voucher, ${v.akses} akses`).join("\n") + (info.length > 8 ? `\n… dan ${info.length - 8} akun lain` : "");
+    if (!confirm(`Hapus PERMANEN ${ids.length} akun?\n\n${daftar}\n\nAkun, hasil try out (keluar dari ranking), akses, dan riwayatnya ikut terhapus. Kuota voucher yang dipakai dikembalikan. Tidak bisa dibatalkan.`)) return;
+    const alasan = prompt("Tulis alasannya (mis. akun uji coba):"); if (alasan === null) return;
+    let ok = 0; const gagal = [];
+    for (const id of ids) {
+      try { await App.rpc("admin_hapus_pengguna", { p_user: id, p_alasan: alasan.trim(), p_hapus: true }); ok++; }
+      catch (e) { gagal.push(pesanHapus(e)); if (/ALASAN|pembaruan database/i.test(gagal[0])) break; }
+    }
+    App.toast(ok + " akun dihapus" + (gagal.length ? `. ${gagal.length} gagal: ${gagal[0]}` : ""), gagal.length ? 9000 : 4000);
+    muatUser();
+  }
   async function muatUser() {
     try {
       const list = await App.rpc("admin_pengguna", { p_cari: $("uCari").value.trim() || null });
-      $("uList").innerHTML = list.length ? `<table><thead><tr><th>Nama</th><th>Email</th><th class="num">Try Out</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
+      $("uList").innerHTML = list.length ? `<table><thead><tr><th><span class="sr-only">Pilih</span></th><th>Nama</th><th>Email</th><th class="num">Try Out</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
+        <td>${bolehHapus(u) ? `<input type="checkbox" data-pilih="${u.id}" aria-label="Pilih ${esc(u.nama || u.email || "")}">` : ""}</td>
         <td>${esc(u.nama || "-")}</td><td class="small">${esc(u.email || "")}</td><td class="num">${u.jumlah_to} <button class="btn btn-ghost btn-sm" data-aks="${u.id}" data-nama="${esc(u.nama || u.email || "")}">Akses</button></td><td class="small">${App.fmtTgl(u.created_at)}</td>
-        <td>${u.is_admin ? '<span class="badge b-info">Admin</span>' : '<span class="small muted">Peserta</span>'} ${u.id === s.user.id ? "" : `<button class="btn btn-ghost btn-sm" data-u="${u.id}" data-a="${!u.is_admin}">${u.is_admin ? "Cabut admin" : "Jadikan admin"}</button>`}</td></tr>`).join("")}</tbody></table>` : '<div class="loading">Tidak ada pengguna.</div>';
+        <td>${u.is_admin ? '<span class="badge b-info">Admin</span>' : '<span class="small muted">Peserta</span>'} ${u.id === s.user.id ? "" : `<button class="btn btn-ghost btn-sm" data-u="${u.id}" data-a="${!u.is_admin}">${u.is_admin ? "Cabut admin" : "Jadikan admin"}</button>`}${bolehHapus(u) ? ` <button class="btn btn-ghost btn-sm btn-hapus" data-hapus-u="${u.id}">Hapus akun</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="loading">Tidak ada pengguna.</div>';
       $("uList").querySelectorAll("[data-aks]").forEach((b) => (b.onclick = () => bukaAkses(b.dataset.aks, b.dataset.nama)));
+      $("uList").querySelectorAll("[data-hapus-u]").forEach((b) => (b.onclick = () => hapusPengguna([b.dataset.hapusU])));
+      $("uList").querySelectorAll("[data-pilih]").forEach((c) => (c.onchange = pilihUser));
+      pilihUser();
       $("uList").querySelectorAll("[data-u]").forEach((b) => (b.onclick = async () => {
         const jadi = b.dataset.a === "true";
         const alasan = prompt((jadi ? "Jadikan admin? Admin bisa mengubah semua paket, soal, dan hasil." : "Cabut status admin?") + "\n\nTulis alasannya:");
@@ -2199,7 +2249,8 @@
 
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang" };
+    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
+    hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
     if (error) { $("aList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
@@ -2207,7 +2258,7 @@
       const d = a.data || {};
       const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
         : a.aksi === "ubah_harga" ? `${esc(d.nama || "")}: ${rpA(d.sebelum && (d.sebelum.promo ?? d.sebelum.dasar))} → ${rpA(d.sesudah && (d.sesudah.promo ?? d.sesudah.dasar))}${d.sesudah && d.sesudah.promo != null ? " (promo, normal " + rpA(d.sesudah.dasar) + ")" : ""}`
-        : a.aksi === "import_soal" ? `${d.jumlah} soal` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
+        : a.aksi === "import_soal" || a.aksi === "kosongkan_paket" ? `${d.jumlah} soal` : a.aksi === "hapus_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · sisa ${d.sisa} soal` : a.aksi === "hapus_pengguna" ? `${esc(d.nama || "")} · ${esc(d.email || "")} · ${d.tryout_selesai} TO selesai` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
         : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="loading">Belum ada catatan.</div>';

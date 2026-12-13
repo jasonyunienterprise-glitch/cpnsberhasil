@@ -98,6 +98,7 @@ main{padding:28px 0 64px}
 .btn-amber{background:var(--yellow);color:var(--navy-900);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}.btn-amber:hover:not(:disabled){background:var(--yellow-300);color:var(--navy-900)}
 .btn-ghost{background:#fff;border-color:var(--line-2);color:var(--navy)}.btn-ghost:hover:not(:disabled){border-color:var(--navy);color:var(--navy);background:#fff}
 .btn-danger{background:var(--bad);color:#fff}.btn-danger:hover:not(:disabled){background:#8F1D17;color:#fff}
+.btn-ghost.btn-hapus{color:var(--bad)}.btn-ghost.btn-hapus:hover:not(:disabled){background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
 .btn-sm{padding:7px 14px;min-height:38px;font-size:14px;border-radius:10px}
 .btn-block{width:100%}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;color:var(--ink)}
@@ -1856,3 +1857,5 @@ html.gelap .lt-siap h2{color:inherit}
 .rumus-panduan td{vertical-align:middle}
 .rumus-panduan code{white-space:nowrap}
 @media (min-width:700px){.kr-rumus[open]{position:sticky;top:-16px;z-index:2;box-shadow:0 6px 12px -10px rgba(0,0,0,.25)}}
+html.gelap .btn-ghost.btn-hapus,html.gelap .btn-ghost.btn-hapus:hover:not(:disabled){color:var(--bad)}html.gelap .btn-ghost.btn-hapus:hover:not(:disabled){border-color:var(--bad);background:var(--bad-bg)}
+.btn-ghost.btn-hapus:disabled{color:var(--muted)}
