@@ -1859,3 +1859,38 @@ html.gelap .lt-siap h2{color:inherit}
 @media (min-width:700px){.kr-rumus[open]{position:sticky;top:-16px;z-index:2;box-shadow:0 6px 12px -10px rgba(0,0,0,.25)}}
 html.gelap .btn-ghost.btn-hapus,html.gelap .btn-ghost.btn-hapus:hover:not(:disabled){color:var(--bad)}html.gelap .btn-ghost.btn-hapus:hover:not(:disabled){border-color:var(--bad);background:var(--bad-bg)}
 .btn-ghost.btn-hapus:disabled{color:var(--muted)}
+
+/* ===== Admin: Ringkasan ===== */
+.rk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rk-kotak{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg);font:inherit;color:inherit}
+.rk-kotak b{font-size:28px;line-height:1.1;color:var(--navy)}
+.rk-kotak span{font-weight:700;font-size:14px}
+.rk-kotak small{color:var(--muted);font-size:13px}
+button.rk-kotak{cursor:pointer}
+button.rk-kotak:hover{border-color:var(--line-2)}
+.rk-kotak.rk-aksi{border-color:#F3C77A;background:#FFF8EB}
+.rk-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rk-list li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rk-list li.rk-berat{border-color:#F3B5AE;background:#FFF5F4}
+.rk-ikon{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#FFF1D6;color:#8A5A00}
+.rk-berat .rk-ikon{background:#FDE2DF;color:#B42318}
+.rk-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.rk-isi b{overflow-wrap:anywhere}
+.rk-isi span{font-size:14px;color:var(--muted)}
+.rk-list .btn{flex:none}
+@media(max-width:560px){
+  .rk-grid{grid-template-columns:1fr 1fr;gap:8px}.rk-kotak{padding:12px}.rk-kotak b{font-size:24px}
+  .rk-list li{flex-wrap:wrap;align-items:flex-start}.rk-isi{flex-basis:calc(100% - 40px)}.rk-list .btn{margin-left:38px}
+  .rk-tbl th:nth-child(4),.rk-tbl td:nth-child(4){display:none}.rk-tbl td:first-child{min-width:150px}
+}
+html.gelap .rk-kotak{background:transparent}
+html.gelap .rk-kotak b{color:var(--ink)}
+html.gelap .rk-kotak.rk-aksi{background:rgba(243,199,122,.12)}
+html.gelap .rk-list li.rk-berat{background:rgba(243,181,174,.10)}
+/* Admin di HP: menu satu baris yang bisa digeser, tidak memakan setengah layar */
+@media(max-width:899px){
+  .admin-layout .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:2px 16px 6px;scroll-padding:0 16px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .admin-layout .tabs::-webkit-scrollbar{display:none}
+  .admin-layout .tabs button{flex:none;white-space:nowrap;min-height:44px}
+}

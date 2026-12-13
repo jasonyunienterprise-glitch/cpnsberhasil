@@ -69,6 +69,8 @@ try {
     TIDAK_BISA_HAPUS_DIRI: "Akun yang sedang dipakai tidak bisa dihapus.",
     CABUT_ADMIN_DULU: "Akun admin tidak bisa dihapus. Cabut status adminnya dulu.",
     PUNYA_PEMBAYARAN: "Ada catatan pembayaran terkait, jadi tidak bisa dihapus.",
+    JUDUL_WAJIB: "Judul paket minimal 3 huruf.",
+    SOAL_TIDAK_LENGKAP: "Soal belum lengkap: isi kategori, teks soal, minimal 2 opsi, dan kunci atau bobot.",
     DIPAKAI_PRODUK: "Paket ini termasuk isi produk berbayar, jadi tidak bisa dihapus. Sembunyikan saja paketnya.",
     ALASAN_WAJIB: "Alasan wajib diisi.",
     HARGA_TIDAK_VALID: "Harga normal tidak valid.",

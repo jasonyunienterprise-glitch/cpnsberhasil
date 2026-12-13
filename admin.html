@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="config.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -22,7 +22,8 @@
   <div id="noAdmin" class="alert alert-bad hidden">Akun ini bukan admin.</div>
   <div id="panel" class="admin-layout hidden">
     <div class="tabs" id="tabs">
-      <button data-tab="tTo" class="on">Paket Try Out</button>
+      <button data-tab="tRingkas" class="on">Ringkasan</button>
+      <button data-tab="tTo">Paket Try Out</button>
       <button data-tab="tSoal">Soal</button>
       <button data-tab="tLaporan">Laporan soal <span class="badge b-warn hidden" id="lpBadge"></span></button>
       <button data-tab="tMateri">Materi</button>
@@ -36,8 +37,29 @@
     </div>
     <div>
 
+    <!-- ============ RINGKASAN ============ -->
+    <section id="tRingkas">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+          <h2 style="margin:0">Ringkasan hari ini</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="rkSegarkan">Muat ulang</button>
+        </div>
+        <p class="small muted" style="margin:6px 0 14px" id="rkWaktu"></p>
+        <div class="rk-grid" id="rkAngka"><div class="loading">Memuat…</div></div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 4px">Perlu perhatian</h2>
+        <p class="small muted" style="margin:0 0 12px">Paket yang tampil ke peserta dan masih ada kekurangan. Paket yang disembunyikan tidak diperiksa.</p>
+        <div id="rkMasalah"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 12px">Paket yang tampil ke peserta</h2>
+        <div id="rkPaket" class="tbl-wrap"></div>
+      </div>
+    </section>
+
     <!-- ============ PAKET TRYOUT ============ -->
-    <section id="tTo">
+    <section id="tTo" class="hidden">
       <div class="card">
         <h2 id="toFormJudul">Buat paket Try Out</h2>
         <form id="fTo">
@@ -117,7 +139,7 @@
         <div class="row" style="margin-bottom:10px">
           <button class="btn btn-ghost btn-sm" id="btnTemplate">Template SKD</button>
           <button class="btn btn-ghost btn-sm" id="btnTemplateSkb">Template SKB Hukum</button>
-          <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file (Excel / CSV)<input type="file" id="fileCsv" accept=".xlsx,.csv,.tsv,.txt" class="hidden"></label>
+          <label class="btn btn-ghost btn-sm" style="margin:0">Pilih file (Excel .xlsx/.xls / CSV)<input type="file" id="fileCsv" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden"></label>
         </div>
         <textarea id="soalTeks" aria-label="Data soal" placeholder="Tempel data soal dari Google Sheets di sini…"></textarea>
         <div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="btnCek">Periksa</button><button class="btn btn-primary" id="btnImport" disabled>Import soal</button></div>
@@ -127,9 +149,10 @@
         <div class="ds-atas">
           <h2 style="margin:0">Daftar soal</h2>
           <div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
+          <button class="btn btn-primary btn-sm" id="btnTambahSoal" disabled>+ Tambah soal</button>
           <button class="btn btn-ghost btn-sm btn-hapus" id="btnKosongkan" disabled>Hapus semua soal</button></div>
         </div>
-        <p class="small muted">Urutan asli seperti saat import, tidak diacak. Untuk memperbaiki satu soal, tekan <b>Koreksi</b> pada soalnya: versi lama tersimpan di riwayat dan jawaban peserta tetap terhubung. Import ulang hanya bisa sebelum ada peserta.</p>
+        <p class="small muted">Urutan asli seperti saat import, tidak diacak. Untuk memperbaiki satu soal, tekan <b>Koreksi</b> pada soalnya: versi lama tersimpan di riwayat dan jawaban peserta tetap terhubung. Untuk menambah satu soal tanpa import ulang, tekan <b>+ Tambah soal</b>. Import ulang dan tambah soal hanya bisa sebelum ada peserta.</p>
         <div class="ds-saring">
           <select id="dsFilter" aria-label="Saring soal">
             <option value="">Semua soal</option>
@@ -415,6 +438,31 @@
   </form>
 </div>
 
+<div class="modal-bg hidden" id="modalTambah" role="dialog" aria-modal="true" aria-labelledby="tsJudul">
+  <form class="modal modal-koreksi" id="fTambah" novalidate>
+    <h2 id="tsJudul" style="margin:0 0 4px;font-size:20px">Tambah soal</h2>
+    <p class="small muted" id="tsInfo" style="margin:0 0 12px"></p>
+    <div class="grid grid-2" style="gap:10px">
+      <div><label for="tsKat">Kategori *</label><input id="tsKat" list="tsKatDaftar" autocomplete="off" placeholder="mis. TWK, TIU, TKP, Hukum Pidana"><datalist id="tsKatDaftar"></datalist></div>
+      <div><label for="tsTopik">Topik</label><input id="tsTopik" list="tsTopikDaftar" autocomplete="off" placeholder="Opsional"><datalist id="tsTopikDaftar"></datalist></div>
+    </div>
+    <label for="tsSoal">Teks soal *</label><textarea id="tsSoal" rows="4" style="font-family:var(--font);font-size:15px"></textarea>
+    <label for="tsMode">Jenis penilaian</label>
+    <select id="tsMode" style="width:auto;max-width:100%"><option value="kunci">Satu jawaban benar</option><option value="bobot">Berbobot 1–5 (TKP / Manajerial)</option></select>
+    <div class="kr-opsi" id="tsOpsi"></div>
+    <p class="small muted hidden" id="tsBobotInfo" style="margin:4px 0 0">Kotak kecil di kanan: bobot 1–5 tiap pilihan.</p>
+    <div id="tsKunciBaris"><label for="tsKunci">Kunci jawaban *</label><select id="tsKunci" style="width:auto"></select></div>
+    <label for="tsPemb">Pembahasan</label><textarea id="tsPemb" rows="3" style="font-family:var(--font);font-size:15px"></textarea>
+    <div class="grid grid-2" style="gap:10px">
+      <div><label for="tsGambar">Gambar (nama file atau link)</label><input id="tsGambar" placeholder="Opsional"></div>
+      <div><label for="tsNomor">Sisipkan sebagai nomor</label><input id="tsNomor" type="number" min="1" inputmode="numeric"><p class="small muted" style="margin:4px 0 0" id="tsNomorInfo"></p></div>
+    </div>
+    <details class="kr-pv" id="tsPvBox"><summary>Pratinjau tampilan peserta</summary><div id="tsPratinjau" aria-live="polite"></div></details>
+    <div id="tsPesan" aria-live="polite"></div>
+    <div class="row modal-aksi"><button type="button" class="btn btn-ghost" id="tsBatal">Batal</button><button type="submit" class="btn btn-primary" id="tsSimpan">Tambah soal</button></div>
+  </form>
+</div>
+
 <div class="modal-bg hidden" id="modalKej" role="dialog" aria-modal="true" aria-labelledby="kejJudul">
   <div class="modal">
     <h2 id="kejJudul">Riwayat pindah tab</h2>
@@ -449,8 +497,9 @@
   });
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    ["tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    ["tRingkas", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ({ tRingkas: muatRingkas, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -565,9 +614,10 @@
       <td class="small">${t.pakai_jadwal === false ? "Tanpa jadwal" : App.fmtTgl(t.mulai) + "<br>s.d. " + App.fmtTgl(t.selesai)}<br>Ranking: ${t.mode_ranking === "langsung" ? "langsung" : t.mode_ranking === "tanggal" ? (t.pengumuman ? App.fmtTgl(t.pengumuman) : "belum diatur") : "setelah ditutup"}</td>
       <td>${t.mode_akses === "berbayar" ? '<span class="badge b-info">Berbayar</span>' : t.mode_akses === "voucher" ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
       <td class="num">${jumlahSoal[t.id] != null ? jumlahSoal[t.id] : "…"}</td>
-      <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button><button class="btn btn-ghost btn-sm btn-hapus" data-hapus-to="${t.id}">Hapus</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket di kategori ini.</div>';
+      <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${t.id}">Ubah</button><button class="btn btn-ghost btn-sm" data-salin="${t.id}" title="Gandakan paket beserta soalnya">Salin</button><button class="btn btn-ghost btn-sm btn-hapus" data-hapus-to="${t.id}">Hapus</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="loading">Belum ada paket di kategori ini.</div>';
     $("toList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => isiFormTo(tryouts.find((t) => t.id === b.dataset.edit))));
     $("toList").querySelectorAll("[data-hapus-to]").forEach((b) => (b.onclick = () => hapusPaket(b.dataset.hapusTo)));
+    $("toList").querySelectorAll("[data-salin]").forEach((b) => (b.onclick = () => salinPaket(b.dataset.salin)));
   }
   async function muatTo() {
     const { data, error } = await sb.from("tryouts").select("*").order("created_at", { ascending: false });
@@ -659,6 +709,20 @@
     App.toast("Paket tersimpan"); isiFormTo(null); muatTo();
   };
 
+  // salin paket: gandakan pengaturan + seluruh soal; salinan disembunyikan dulu
+  async function salinPaket(id) {
+    const t = tryouts.find((x) => x.id === id); if (!t) return;
+    const judul = prompt(`Salin paket "${t.judul}" beserta ${jumlahSoal[id] != null ? jumlahSoal[id] + " " : ""}soalnya.\n\nVoucher, peserta, dan hasil tidak ikut tersalin. Salinan disembunyikan dulu dari peserta.\n\nJudul paket baru:`, t.judul + " (salinan)");
+    if (judul == null) return;
+    if (judul.trim().length < 3) return App.toast("Judul paket baru minimal 3 huruf");
+    try {
+      const baru = await App.rpc("admin_salin_paket", { p_tryout: id, p_judul: judul.trim() });
+      App.toast("Paket disalin. Periksa jadwal & akses, lalu ubah \"Tampilkan ke peserta?\" menjadi Ya.", 7000);
+      stTo.arsip = true; await muatTo();
+      const b = tryouts.find((x) => x.id === baru); if (b) isiFormTo(b);
+    } catch (e) { App.toast(pesanHapus(e), 7000); }
+  }
+
   // hapus paket: tampilkan dulu apa saja yang ikut terhapus; ditolak server bila sudah dikerjakan/dibeli
   async function hapusPaket(id) {
     let v;
@@ -679,18 +743,68 @@
     } catch (e) { App.toast(pesanHapus(e), 8000); }
   }
 
+  // ================= RINGKASAN =================
+  const keTab = (tab) => $("tabs").querySelector(`[data-tab="${tab}"]`).click();
+  function bukaSoalPaket(id) { keTab("tSoal"); const p = pemilih.find((x) => x.sel.id === "soalTo"); if (p) p.pilih(id, true); }
+  function bukaUbahPaket(id) { keTab("tTo"); const t = tryouts.find((x) => x.id === id); if (t) isiFormTo(t); }
+  async function muatRingkas() {
+    $("rkWaktu").textContent = "Data per " + App.fmtTgl(new Date().toISOString());
+    let r;
+    try { r = await App.rpc("admin_ringkasan", {}); if (!r || !Array.isArray(r.paket)) throw new Error("Ringkasan belum tersedia."); }
+    catch (e) {
+      const m = pesanHapus(e);
+      $("rkAngka").innerHTML = `<div class="alert alert-warn" style="grid-column:1/-1">${esc(m)}</div>`; $("rkMasalah").innerHTML = ""; $("rkPaket").innerHTML = ""; return;
+    }
+    const kotak = (n, label, ket, aksi, perlu) => `<${aksi ? `button type="button" data-ke="${aksi}"` : "div"} class="rk-kotak${perlu && n ? " rk-aksi" : ""}"><b>${n}</b><span>${label}</span>${ket ? `<small>${ket}</small>` : ""}</${aksi ? "button" : "div"}>`;
+    $("rkAngka").innerHTML = [
+      kotak(r.daftar_hari_ini, "Pendaftar baru hari ini", `${r.daftar_7_hari} dalam 7 hari · ${r.pengguna} total`, "tUser"),
+      kotak(r.sesi_berjalan, "Sedang mengerjakan", "waktu ujian masih berjalan", "tPeserta"),
+      kotak(r.selesai_hari_ini, "Try Out selesai hari ini", "", "tPeserta"),
+      kotak(r.laporan_baru, "Laporan soal baru", r.laporan_baru ? "menunggu ditinjau" : "tidak ada", "tLaporan", true),
+      ...(r.bayar_ditinjau ? [kotak(r.bayar_ditinjau, "Pembayaran perlu ditinjau", "", "", true)] : []),
+    ].join("");
+    $("rkAngka").querySelectorAll("[data-ke]").forEach((b) => (b.onclick = () => keTab(b.dataset.ke)));
+    const kini = Date.now(), masalah = [];
+    r.paket.forEach((p) => {
+      const nama = `[${namaKat(p)}] ${p.judul}`, tambah = (tingkat, teks, aksi) => masalah.push({ p, nama, tingkat, teks, aksi });
+      if (!p.soal) tambah(2, "Belum ada soal, padahal sudah tampil ke peserta", "soal");
+      if (p.tanpa_kunci) tambah(2, `${p.tanpa_kunci} soal tanpa kunci jawaban`, "soal");
+      if (p.program === "SKD" && p.tipe === "FULL" && p.soal && p.soal !== 110) tambah(1, `${p.soal} soal, standar SKD 110 soal`, "soal");
+      if (p.tipe === "MINI" && p.soal && (p.soal < 20 || p.soal > 30)) tambah(1, `${p.soal} soal, Mini TO disarankan 20–30 soal`, "soal");
+      if (p.soal && p.tanpa_pembahasan) tambah(1, `${p.tanpa_pembahasan} soal belum ada pembahasan`, "soal");
+      if (p.pakai_jadwal && p.selesai && new Date(p.selesai).getTime() < kini) tambah(1, "Jadwal sudah ditutup " + App.fmtTgl(p.selesai) + ", paket masih tampil", "ubah");
+      if (p.laporan_baru) tambah(1, `${p.laporan_baru} laporan soal baru`, "laporan");
+    });
+    masalah.sort((a, b) => b.tingkat - a.tingkat);
+    $("rkMasalah").innerHTML = masalah.length ? `<ul class="rk-list">${masalah.map((m, i) => `<li class="${m.tingkat > 1 ? "rk-berat" : ""}">
+        <span class="rk-ikon" aria-hidden="true">${m.tingkat > 1 ? "!" : "i"}</span>
+        <span class="rk-isi"><b>${esc(m.nama)}</b><span>${esc(m.teks)}</span></span>
+        <button type="button" class="btn btn-ghost btn-sm" data-rk="${i}">${m.aksi === "ubah" ? "Ubah paket" : m.aksi === "laporan" ? "Lihat laporan" : "Buka soal"}</button></li>`).join("")}</ul>`
+      : '<div class="alert alert-info">Semua paket yang tampil ke peserta sudah punya soal, kunci, dan pembahasan.</div>';
+    $("rkMasalah").querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => {
+      const m = masalah[+b.dataset.rk]; m.aksi === "ubah" ? bukaUbahPaket(m.p.id) : m.aksi === "laporan" ? keTab("tLaporan") : bukaSoalPaket(m.p.id);
+    }));
+    $("rkPaket").innerHTML = r.paket.length ? `<table class="rk-tbl"><thead><tr><th>Paket</th><th class="num">Soal</th><th class="num">Selesai</th><th class="num">Berjalan</th><th></th></tr></thead><tbody>${r.paket.map((p) => `<tr>
+        <td><b>${esc(p.judul)}</b><br><span class="small muted">${esc(namaKat(p))} · ${p.mode_akses === "berbayar" ? "Berbayar" : p.mode_akses === "voucher" ? "Voucher" : "Gratis"} · ${p.pakai_jadwal ? "s.d. " + App.fmtTgl(p.selesai) : "Tanpa jadwal"}</span></td>
+        <td class="num">${p.soal}</td><td class="num">${p.selesai_dikerjakan}</td><td class="num">${p.berjalan}</td>
+        <td><button type="button" class="btn btn-ghost btn-sm" data-rk-soal="${p.id}">Soal</button></td></tr>`).join("")}</tbody></table>`
+      : '<p class="small muted">Belum ada paket yang tampil ke peserta.</p>';
+    $("rkPaket").querySelectorAll("[data-rk-soal]").forEach((b) => (b.onclick = () => bukaSoalPaket(b.dataset.rkSoal)));
+  }
+  $("rkSegarkan").onclick = muatRingkas;
+
   // ================= SOAL =================
   let daftarSoal = [], riwayatSoal = {};
   async function infoSoal() {
     const id = $("soalTo").value; if (!id) return;
     aturPratinjau();
-    $("dsList").innerHTML = '<div class="loading">Memuat…</div>'; $("dsRingkas").textContent = ""; $("btnUnduhSoal").disabled = true;
+    $("dsList").innerHTML = '<div class="loading">Memuat…</div>'; $("dsRingkas").textContent = ""; $("btnUnduhSoal").disabled = true; $("btnTambahSoal").disabled = true;
     const { data, error } = await sb.from("questions").select("id,nomor,subtes,topik,soal,gambar,opsi,kunci,bobot,pembahasan,versi").eq("tryout_id", id).order("nomor");
     if (error) { $("dsList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
     if (id !== $("soalTo").value) return;
     const { data: rw } = await sb.from("soal_riwayat").select("nomor,versi,kolom,sebelum,sesudah,pengaruh_skor,alasan,oleh_email,waktu").eq("tryout_id", id).order("waktu", { ascending: false });
     riwayatSoal = {}; (rw || []).forEach((r) => (riwayatSoal[r.nomor] = riwayatSoal[r.nomor] || []).push(r));
-    daftarSoal = data; tampilDaftar(); $("periksaHasil").innerHTML = "";
+    daftarSoal = data; tampilDaftar(); $("periksaHasil").innerHTML = ""; $("btnTambahSoal").disabled = false;
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
@@ -805,8 +919,9 @@
     const h = e.target.closest("[data-hapus-soal]"); if (h) hapusSoal(daftarSoal.find((q) => q.id === h.dataset.hapusSoal));
   });
   // hapus soal: ditolak server bila paket sudah dikerjakan peserta (sama seperti import)
-  const pesanHapus = (e) => (/admin_(hapus_soal|kosongkan_paket|hapus_pengguna|hapus_paket)|schema cache|does not exist/i.test((e && e.message) || "")
-    ? (/hapus_paket/.test(e.message) ? "Fitur hapus paket butuh pembaruan database. Jalankan file migrations/v3_16_hapus_paket.sql di Supabase (SQL Editor), lalu muat ulang halaman."
+  const PESAN_V317 = "Fitur ini butuh pembaruan database. Jalankan file migrations/v3_17_admin_mudah.sql di Supabase (SQL Editor), lalu muat ulang halaman.";
+  const pesanHapus = (e) => (/admin_(hapus_soal|kosongkan_paket|hapus_pengguna|hapus_paket|salin_paket|tambah_soal|ringkasan)|schema cache|does not exist/i.test((e && e.message) || "")
+    ? (/salin_paket|tambah_soal|ringkasan/.test(e.message) ? PESAN_V317 : /hapus_paket/.test(e.message) ? "Fitur hapus paket butuh pembaruan database. Jalankan file migrations/v3_16_hapus_paket.sql di Supabase (SQL Editor), lalu muat ulang halaman."
       : "Fitur hapus butuh pembaruan database. Jalankan file migrations/v3_15_hapus_soal_pengguna.sql di Supabase (SQL Editor), lalu muat ulang halaman.")
     : App.pesanError(e));
   async function hapusSoal(q) {
@@ -901,6 +1016,73 @@
       if (!$("tLaporan").classList.contains("hidden")) muatLaporan();
     } catch (err) { pesan(esc(App.pesanError(err))); }
     finally { $("krSimpan").disabled = false; }
+  };
+
+  // ---------- Tambah satu soal (tanpa import ulang) ----------
+  function isiOpsiTambah() {
+    const bobot = $("tsMode").value === "bobot", lama = {};
+    HURUF_OPSI.forEach((k) => { const o = $("tsO" + k), b = $("tsB" + k); if (o) lama[k] = [o.value, b ? b.value : ""]; });
+    $("tsOpsi").innerHTML = HURUF_OPSI.map((k) => `<div class="kr-baris"><label for="tsO${k}">${k}</label><input id="tsO${k}" value="${esc((lama[k] || [""])[0])}" placeholder="${k === "A" || k === "B" ? "Wajib" : "Opsional"}">${bobot ? `<input id="tsB${k}" class="kr-bobot" inputmode="numeric" maxlength="1" value="${esc((lama[k] || ["", ""])[1])}" aria-label="Bobot ${k}">` : ""}</div>`).join("");
+    $("tsBobotInfo").classList.toggle("hidden", !bobot); $("tsKunciBaris").classList.toggle("hidden", bobot);
+    const kunci = $("tsKunci").value; $("tsKunci").innerHTML = HURUF_OPSI.map((k) => `<option${k === kunci ? " selected" : ""}>${k}</option>`).join("");
+  }
+  function pratinjauTambah() {
+    const huruf = HURUF_OPSI.filter((k) => $("tsO" + k) && $("tsO" + k).value.trim());
+    $("tsPratinjau").innerHTML = `<div class="kr-pv-soal">${App.mt(App.teksSoal($("tsSoal").value))}</div>`
+      + `<div class="kr-pv-opsi">${huruf.map((k) => `<div class="kr-pv-o"><b>${k}</b><span>${App.mt($("tsO" + k).value)}</span></div>`).join("")}</div>`
+      + ($("tsPemb").value.trim() ? `<div class="pemb"><b>Pembahasan</b>\n${App.mt($("tsPemb").value)}</div>` : "");
+  }
+  const tutupTambah = () => $("modalTambah").classList.add("hidden");
+  $("btnTambahSoal").onclick = () => {
+    const id = $("soalTo").value, t = tryouts.find((x) => x.id === id); if (!t) return App.toast("Pilih paket dulu");
+    const n = daftarSoal.length, terakhir = daftarSoal[n - 1];
+    const kat = [...new Set(daftarSoal.map((q) => q.subtes))], top = [...new Set(daftarSoal.map((q) => q.topik).filter(Boolean))];
+    if (!kat.length) (t.program === "SKB" ? ["Hukum Pidana", "Hukum Perdata", "Manajerial"] : ["TWK", "TIU", "TKP"]).forEach((k) => kat.push(k));
+    $("tsKatDaftar").innerHTML = kat.map((k) => `<option value="${esc(k)}">`).join("");
+    $("tsTopikDaftar").innerHTML = top.map((k) => `<option value="${esc(k)}">`).join("");
+    $("tsInfo").textContent = `[${namaKat(t)}] ${t.judul} · sekarang ${n} soal`;
+    ["tsSoal", "tsPemb", "tsGambar", "tsTopik"].forEach((k) => ($(k).value = ""));
+    HURUF_OPSI.forEach((k) => { if ($("tsO" + k)) $("tsO" + k).value = ""; if ($("tsB" + k)) $("tsB" + k).value = ""; });
+    $("tsKat").value = terakhir ? terakhir.subtes : ""; $("tsMode").value = terakhir && terakhir.bobot ? "bobot" : "kunci";
+    $("tsNomor").value = n + 1; $("tsNomor").max = n + 1;
+    $("tsNomorInfo").textContent = n ? `${n + 1} = di akhir. Nomor lebih kecil: soal sesudahnya mundur satu nomor.` : "Soal pertama paket ini.";
+    $("tsPesan").innerHTML = ""; isiOpsiTambah(); pratinjauTambah();
+    $("modalTambah").classList.remove("hidden"); $("tsKat").focus();
+  };
+  $("tsMode").onchange = isiOpsiTambah;
+  $("tsKat").addEventListener("change", () => { if (/^tkp$|manajerial|sosio/i.test($("tsKat").value.trim()) && $("tsMode").value !== "bobot") { $("tsMode").value = "bobot"; isiOpsiTambah(); } });
+  $("fTambah").addEventListener("input", () => { $("tsPesan").innerHTML = ""; pratinjauTambah(); });
+  $("tsBatal").onclick = tutupTambah;
+  $("modalTambah").addEventListener("keydown", (e) => { if (e.key === "Escape") tutupTambah(); });
+  $("fTambah").onsubmit = async (e) => {
+    e.preventDefault();
+    const pesan = (t, el) => { $("tsPesan").innerHTML = `<div class="alert alert-bad">${t}</div>`; if (el) el.focus(); };
+    const id = $("soalTo").value, bobot = $("tsMode").value === "bobot";
+    const opsi = {}; HURUF_OPSI.forEach((k) => { const v = $("tsO" + k).value.trim(); if (v) opsi[k] = v; });
+    const huruf = Object.keys(opsi);
+    if (!$("tsKat").value.trim()) return pesan("Isi kategori soal.", $("tsKat"));
+    if (!$("tsSoal").value.trim()) return pesan("Isi teks soal.", $("tsSoal"));
+    if (!opsi.A || !opsi.B) return pesan("Isi minimal pilihan A dan B.", $("tsOA"));
+    if (huruf.join("") !== HURUF_OPSI.slice(0, huruf.length).join("")) return pesan("Pilihan harus berurutan tanpa celah (mis. A, B, C — jangan A, B, D).");
+    const soal = { subtes: $("tsKat").value.trim(), topik: $("tsTopik").value.trim(), soal: $("tsSoal").value.trim(), opsi,
+      pembahasan: $("tsPemb").value.trim(), gambar: $("tsGambar").value.trim() };
+    if (bobot) {
+      const b = {}; for (const k of huruf) { const v = +$("tsB" + k).value; if (!(v >= 1 && v <= 5)) return pesan(`Isi bobot 1–5 untuk pilihan ${k}.`, $("tsB" + k)); b[k] = v; }
+      soal.bobot = b;
+    } else {
+      if (!opsi[$("tsKunci").value]) return pesan(`Kunci ${$("tsKunci").value} belum ada isinya. Pilih kunci dari pilihan yang terisi.`, $("tsKunci"));
+      soal.kunci = $("tsKunci").value;
+    }
+    const salah = [soal.soal, soal.pembahasan, ...Object.values(opsi)].flatMap(App.cekRumus);
+    if (salah.length) return pesan(`${salah.length} rumus belum benar: ${salah.map((x) => `<code>${esc(x.raw)}</code>`).join(", ")}`);
+    const nomor = Math.max(1, Math.min(+$("tsNomor").value || daftarSoal.length + 1, daftarSoal.length + 1));
+    $("tsSimpan").disabled = true;
+    try {
+      const no = await App.rpc("admin_tambah_soal", { p_tryout: id, p_soal: soal, p_nomor: nomor });
+      tutupTambah(); App.toast(`Soal ditambahkan sebagai no. ${no}`);
+      jumlahSoal[id] = (jumlahSoal[id] || 0) + 1; infoSoal(); hitungSoal();
+    } catch (err) { pesan(esc(pesanHapus(err))); }
+    finally { $("tsSimpan").disabled = false; }
   };
 
   // ---------- Dampak koreksi ke skor (hanya membaca) ----------
@@ -1020,9 +1202,10 @@
       ...HURUF_OPSI.map((k) => (q.opsi && q.opsi[k]) || ""), kunciTeks(q), q.pembahasan || "", q.gambar || ""])], "Soal");
   };
 
-  // ---------- Baca file Excel (.xlsx) langsung, tanpa pustaka tambahan ----------
-  async function bacaXlsx(file) {
-    const b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer);
+  // ---------- Baca file Excel (.xlsx dan .xls lama) langsung, tanpa pustaka tambahan ----------
+  // Hasil: daftar sheet [{ nama, rows }] sesuai urutan di workbook.
+  async function bacaXlsx(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
     let eocd = -1;
     for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw new Error("File Excel tidak terbaca. Simpan ulang sebagai .xlsx atau CSV UTF-8.");
@@ -1040,19 +1223,22 @@
       isi[nama] = dek.decode(data);
     }
     const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
-    // sheet pertama sesuai urutan di workbook
-    let lembar = Object.keys(isi).filter((k) => /worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+    // urutan & nama sheet sesuai workbook; cadangan: urut nomor file sheet
+    let lembar = Object.keys(isi).filter((k) => /worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/))).map((k, i) => ({ k, nama: "Sheet " + (i + 1) }));
     try {
       const wb = xml(isi["xl/workbook.xml"]), rel = xml(isi["xl/_rels/workbook.xml.rels"]);
-      const rid = wb.getElementsByTagName("sheet")[0].getAttribute("r:id");
-      const target = [...rel.getElementsByTagName("Relationship")].find((r) => r.getAttribute("Id") === rid).getAttribute("Target");
-      const k = "xl/" + target.replace(/^\/?xl\//, "").replace(/^\//, ""); if (isi[k]) lembar = k;
+      const urut = [...wb.getElementsByTagName("sheet")].map((sh) => {
+        const rid = sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+        const target = [...rel.getElementsByTagName("Relationship")].find((r) => r.getAttribute("Id") === rid).getAttribute("Target");
+        return { k: "xl/" + target.replace(/^\/?xl\//, "").replace(/^\//, ""), nama: sh.getAttribute("name") };
+      }).filter((x) => isi[x.k]);
+      if (urut.length) lembar = urut;
     } catch (_) {}
-    if (!lembar) throw new Error("Sheet soal tidak ditemukan di file Excel.");
+    if (!lembar.length) throw new Error("Sheet soal tidak ditemukan di file Excel.");
     const ss = isi["xl/sharedStrings.xml"] ? [...xml(isi["xl/sharedStrings.xml"]).getElementsByTagName("si")]
-      .map((si) => [...si.getElementsByTagName("t")].map((t) => t.textContent).join("")) : [];
+      .map((si) => [...si.getElementsByTagName("t")].filter((t) => !t.closest("rPh")).map((t) => t.textContent).join("")) : [];
     const kol = (ref) => { let n = 0; for (const ch of ref.replace(/\d+$/, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
-    return [...xml(isi[lembar]).getElementsByTagName("row")].map((r) => {
+    return lembar.map(({ k, nama }) => ({ nama, rows: [...xml(isi[k]).getElementsByTagName("row")].map((r) => {
       const baris = [];
       [...r.getElementsByTagName("c")].forEach((c, i) => {
         const tipe = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
@@ -1062,13 +1248,123 @@
         baris[c.getAttribute("r") ? kol(c.getAttribute("r")) : i] = nilai;
       });
       return Array.from(baris, (x) => x || "");
+    }) }));
+  }
+
+  // File .xls lama (Excel 97-2003): wadah OLE2 berisi aliran "Workbook" (BIFF8).
+  function bacaOle(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = (o) => dv.getUint16(o, true), u32 = (o) => dv.getUint32(o, true);
+    const ssz = 1 << u16(30), mssz = 1 << u16(32), potong = u32(56), sek = (s) => 512 + s * ssz;
+    const difat = [];
+    for (let i = 0; i < 109; i++) difat.push(u32(76 + i * 4));
+    for (let s = u32(68), n = u32(72); n > 0 && s < 0xfffffffa; n--) {
+      for (let i = 0; i < ssz / 4 - 1; i++) difat.push(u32(sek(s) + i * 4));
+      s = u32(sek(s) + ssz - 4);
+    }
+    const fat = [];
+    difat.filter((s) => s < 0xfffffffa).slice(0, u32(44)).forEach((s) => { for (let i = 0; i < ssz / 4; i++) fat.push(u32(sek(s) + i * 4)); });
+    const rantai = (s, tabel, maks) => { const r = []; while (s < 0xfffffffa && r.length < maks) { r.push(s); s = tabel[s]; } return r; };
+    const baca = (s) => { const r = rantai(s, fat, fat.length), o = new Uint8Array(r.length * ssz); r.forEach((x, i) => o.set(b.subarray(sek(x), sek(x) + ssz), i * ssz)); return o; };
+    const dir = baca(u32(48)), dd = new DataView(dir.buffer), entri = [];
+    for (let o = 0; o + 128 <= dir.length; o += 128) {
+      const ln = dd.getUint16(o + 64, true);
+      entri.push({ nama: new TextDecoder("utf-16le").decode(dir.subarray(o, o + Math.max(0, ln - 2))), tipe: dir[o + 66], mulai: dd.getUint32(o + 116, true), uk: dd.getUint32(o + 120, true) });
+    }
+    if (entri.some((e) => /^(EncryptedPackage|EncryptionInfo)$/.test(e.nama)))
+      throw new Error("File Excel ini dikunci (bersandi atau berlabel sensitivitas), jadi tidak bisa dibaca. Buka di Excel, hapus sandi/labelnya, atau simpan sebagai CSV UTF-8.");
+    const wb = entri.find((e) => e.tipe === 2 && /^(Workbook|Book)$/i.test(e.nama));
+    if (!wb) throw new Error("File .xls tidak berisi data Excel yang terbaca. Simpan ulang sebagai .xlsx.");
+    let data;
+    if (wb.uk < potong) {
+      const akar = baca(entri[0].mulai), mfat = [], mf = baca(u32(60)), mdv = new DataView(mf.buffer);
+      for (let i = 0; i < Math.min(u32(64) * ssz, mf.length) / 4; i++) mfat.push(mdv.getUint32(i * 4, true));
+      const r = rantai(wb.mulai, mfat, mfat.length); data = new Uint8Array(r.length * mssz);
+      r.forEach((x, i) => data.set(akar.subarray(x * mssz, x * mssz + mssz), i * mssz));
+    } else data = baca(wb.mulai);
+    return bacaBiff(data.subarray(0, wb.uk));
+  }
+  function bacaBiff(d) {
+    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength), u16 = (o) => dv.getUint16(o, true), u32 = (o) => dv.getUint32(o, true);
+    const latin = new TextDecoder("windows-1252"), utf16 = new TextDecoder("utf-16le");
+    // pembaca teks yang bisa menyeberang ke rekaman CONTINUE (tiap potongan diawali bendera 1 byte)
+    const pembaca = (seg) => {
+      let si = 0, o = seg[0][0];
+      const sisa = () => seg[si][1] - o, lanjut = () => { si++; o = seg[si][0]; };
+      const byte = () => { if (sisa() <= 0) lanjut(); return d[o++]; };
+      const w = () => { if (sisa() < 2) lanjut(); const v = u16(o); o += 2; return v; };
+      const dw = () => { if (sisa() < 4) lanjut(); const v = u32(o); o += 4; return v; };
+      const lewati = (n) => { while (n > 0) { if (sisa() <= 0) lanjut(); const k = Math.min(n, sisa()); o += k; n -= k; } };
+      const teks = (cch, bendera) => {
+        let hasil = "", lebar = bendera & 1 ? 2 : 1;
+        while (cch > 0) {
+          if (sisa() <= 0) { lanjut(); lebar = d[o++] & 1 ? 2 : 1; }
+          const n = Math.min(cch, Math.floor(sisa() / lebar));
+          hasil += (lebar === 2 ? utf16 : latin).decode(d.subarray(o, o + n * lebar)); o += n * lebar; cch -= n;
+        }
+        return hasil;
+      };
+      const xlStr = (cch) => { const f = byte(); const run = f & 8 ? w() : 0, ext = f & 4 ? dw() : 0; const t = teks(cch, f); lewati(run * 4 + ext); return t; };
+      return { byte, w, dw, teks, xlStr };
+    };
+    const rekaman = []; for (let o = 0; o + 4 <= d.length;) { const t = u16(o), n = u16(o + 2); rekaman.push({ t, o: o + 4, n }); o += 4 + n; }
+    if (rekaman.some((r) => r.t === 0x2f)) throw new Error("File Excel ini dikunci dengan sandi, jadi tidak bisa dibaca. Hapus sandinya di Excel lalu simpan ulang.");
+    const sheet = [], sst = [];
+    rekaman.forEach((r, i) => {
+      if (r.t === 0x85 && d[r.o + 5] === 0) { const cch = d[r.o + 6], f = d[r.o + 7]; sheet.push({ pos: u32(r.o), nama: f & 1 ? utf16.decode(d.subarray(r.o + 8, r.o + 8 + cch * 2)) : latin.decode(d.subarray(r.o + 8, r.o + 8 + cch)) }); }
+      if (r.t === 0xfc) {
+        const seg = [[r.o + 8, r.o + r.n]]; for (let j = i + 1; rekaman[j] && rekaman[j].t === 0x3c; j++) seg.push([rekaman[j].o, rekaman[j].o + rekaman[j].n]);
+        const rd = pembaca(seg), unik = u32(r.o + 4);
+        for (let k = 0; k < unik; k++) sst.push(rd.xlStr(rd.w()));
+      }
     });
+    const rk = (v) => { let x; if (v & 2) x = v >> 2; else { const t = new DataView(new ArrayBuffer(8)); t.setUint32(0, v & 0xfffffffc); x = t.getFloat64(0); } return v & 1 ? x / 100 : x; };
+    const angka = (x) => String(Math.round(x * 1e10) / 1e10);
+    return sheet.map(({ pos, nama }) => {
+      const rows = [], set = (r, c, v) => { (rows[r] = rows[r] || [])[c] = v; };
+      let mulai = rekaman.findIndex((x) => x.o - 4 === pos); if (mulai < 0) return { nama, rows: [] };
+      let rumusStr = null;
+      for (let i = mulai + 1; i < rekaman.length && rekaman[i].t !== 0x0a; i++) {
+        const { t, o, n } = rekaman[i];
+        if (t === 0xfd) set(u16(o), u16(o + 2), sst[u32(o + 6)] || "");
+        else if (t === 0x203) set(u16(o), u16(o + 2), angka(dv.getFloat64(o + 6, true)));
+        else if (t === 0x27e) set(u16(o), u16(o + 2), angka(rk(u32(o + 6))));
+        else if (t === 0xbd) { const r = u16(o), c0 = u16(o + 2); for (let k = 0; k < (n - 6) / 6; k++) set(r, c0 + k, angka(rk(u32(o + 4 + k * 6 + 2)))); }
+        else if (t === 0x204) { const rd = pembaca([[o + 6, o + n]]); set(u16(o), u16(o + 2), rd.teks(rd.w(), rd.byte())); }
+        else if (t === 0x06) {
+          if (u16(o + 12) === 0xffff) { if (d[o + 6] === 0) rumusStr = [u16(o), u16(o + 2)]; else if (d[o + 6] === 1) set(u16(o), u16(o + 2), d[o + 8] ? "TRUE" : "FALSE"); }
+          else set(u16(o), u16(o + 2), angka(dv.getFloat64(o + 6, true)));
+        } else if (t === 0x207 && rumusStr) {
+          const seg = [[o, o + n]]; for (let j = i + 1; rekaman[j] && rekaman[j].t === 0x3c; j++) seg.push([rekaman[j].o, rekaman[j].o + rekaman[j].n]);
+          const rd = pembaca(seg); set(rumusStr[0], rumusStr[1], rd.teks(rd.w(), rd.byte())); rumusStr = null;
+        }
+      }
+      return { nama, rows: Array.from(rows, (r) => Array.from(r || [], (x) => x || "")) };
+    });
+  }
+  // baris judul soal: memuat kolom kategori/subtes dan soal
+  const indeksJudul = (rows) => rows.slice(0, 15).findIndex((r) => r.some((x) => /^(subtes|kategori)$/i.test((x || "").trim())) && r.some((x) => /^(soal|pertanyaan)$/i.test((x || "").trim())));
+  // pilih sheet pertama yang berisi baris judul soal; baris di atas judul dibuang
+  async function bacaBerkas(f) {
+    const b = new Uint8Array(await f.arrayBuffer());
+    const zip = b[0] === 0x50 && b[1] === 0x4b, ole = b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0;
+    if (!zip && !ole) {
+      if (/\.xlsx?$/i.test(f.name) && b.length && /^\s*</.test(new TextDecoder().decode(b.subarray(0, 64))))
+        throw new Error("File ini sebenarnya halaman web/XML yang diberi nama .xls. Buka di Excel lalu Save As → Excel Workbook (.xlsx).");
+      return { teks: await bacaTeks(f) };
+    }
+    let lembar;
+    try { lembar = zip ? await bacaXlsx(b) : bacaOle(b); }
+    catch (er) { if (/dikunci|tidak berisi|tidak terbaca|tidak ditemukan/.test(er.message)) throw er; throw new Error("File Excel tidak terbaca (" + er.message + "). Simpan ulang sebagai .xlsx atau CSV UTF-8."); }
+    const pilih = lembar.find((l) => indeksJudul(l.rows) >= 0) || lembar.find((l) => l.rows.some((r) => r.some((x) => x))) || lembar[0];
+    if (!pilih) throw new Error("Sheet soal tidak ditemukan di file Excel.");
+    const j = indeksJudul(pilih.rows);
+    return { teks: keTsv(j > 0 ? pilih.rows.slice(j) : pilih.rows), sheet: pilih.nama, dariSheet: lembar.length > 1, jenis: zip ? "xlsx" : "xls" };
   }
   const keTsv = (rows) => rows.map((r) => r.map((c) => (/[\t\n"]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join("\t")).join("\n");
 
   function parseTabel(teks) {
     teks = teks.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
-    const baris1 = teks.split("\n")[0];
+    const awal = teks.split("\n").slice(0, 15), baris1 = awal.find((l) => l.includes("\t")) || awal.find((l) => l.trim()) || "";
     const d = baris1.includes("\t") ? "\t" : (baris1.split(";").length > baris1.split(",").length ? ";" : ",");
     const rows = []; let row = [], cell = "", q = false;
     for (let i = 0; i < teks.length; i++) {
@@ -1095,6 +1391,7 @@
     // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
     // Tanpa baris judul: urutan lama kategori|soal|A|B|C|D|E|kunci|pembahasan|gambar.
     let peta = [0, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];   // kategori, topik, soal, A..E, kunci, pembahasan, gambar
+    const iJudul = indeksJudul(rows); if (iJudul > 0) rows.splice(0, iJudul);   // abaikan baris judul dokumen di atas tabel
     if (rows.length && rows[0].some((x) => /^(subtes|kategori)$/i.test((x || "").trim()))) {
       const judul = rows.shift().map((x) => (x || "").trim().toLowerCase().replace(/[\s_-]+/g, ""));
       const cari = (...nama) => judul.findIndex((j) => nama.includes(j));
@@ -1208,15 +1505,19 @@
   }
   $("fileCsv").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; e.target.value = "";
-    try { $("soalTeks").value = /\.xlsx$/i.test(f.name) ? keTsv(await bacaXlsx(f)) : await bacaTeks(f); }
-    catch (er) { return App.toast(er.message || "File tidak terbaca", 7000); }
+    let r;
+    try { r = await bacaBerkas(f); $("soalTeks").value = r.teks; }
+    catch (er) { return App.toast(er.message || "File tidak terbaca", 8000); }
+    if (r.dariSheet) App.toast(`Membaca sheet "${r.sheet}"`, 4000);
     periksa();
   };
   $("btnImport").onclick = async () => {
     const id = $("soalTo").value;
     if (!id || !siapImport) return;
     const t = tryouts.find((x) => x.id === id), lama = daftarSoal.length;
-    if (!confirm(`Paket: [${namaKat(t)}] ${t.judul}\nSoal sekarang: ${lama} soal.\n\nGanti ${lama ? "semua " + lama + " soal lama" : "isi paket"} dengan ${siapImport.length} soal baru ini?`)) return;
+    const rinci = (l) => { const o = {}; l.forEach((q) => (o[q.subtes] = (o[q.subtes] || 0) + 1)); return App.urutSubtes(Object.keys(o)).map((k) => `${k} ${o[k]}`).join(", ") || "-"; };
+    const baru = siapImport.length, turun = lama && baru < lama ? `\n\n⚠ Jumlah soal BERKURANG ${lama - baru} soal. Pastikan file yang dipilih sudah benar.` : "";
+    if (!confirm(`Paket: [${namaKat(t)}] ${t.judul}\n\nSoal sekarang: ${lama} soal (${rinci(daftarSoal)})\nSoal baru      : ${baru} soal (${rinci(siapImport)})${turun}\n\n${lama ? "Semua " + lama + " soal lama akan DIGANTI. Lanjutkan?" : "Import soal ke paket ini?"}`)) return;
     $("btnImport").disabled = true;
     try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); jumlahSoal[id] = n; infoSoal(); hitungSoal(); }
     catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; }
@@ -2027,7 +2328,9 @@
           <span class="small muted">Terakhir diubah ${tglA(h.diubah_at)}</span></div>
       </form>`;
     }).join("");
-    $("hList").querySelectorAll(".fHarga").forEach((f) => {
+    $("hList").querySelectorAll(".fHarga").forEach((f, i) => {
+      // hubungkan label ke kolomnya (pembaca layar & ketuk label di HP)
+      f.querySelectorAll("label:not(.check)").forEach((l) => { const c = l.nextElementSibling; if (c && c.name && !c.id) { c.id = `h${i}-${c.name}`; l.htmlFor = c.id; } });
       const kirim = async (hentikan) => {
         const v = (n) => f.elements[n].value.trim();
         const dasar = +v("dasar"), promo = hentikan || v("promo") === "" ? null : +v("promo");
@@ -2274,7 +2577,7 @@
     ...fuSaring().map((p) => [p.nama, p.email, p.no_wa, normWa(p.no_wa), p.provinsi, p.instansi, p.created_at, p.jumlah_to, p.to_total, FU_STATUS[p.fu_status][0], p.fu_jumlah, p.fu_terakhir, p.fu_template, p.fu_catatan])]);
 
   // ================= AUDIT =================
-  const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
+  const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
     beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
     hapus_paket: "Hapus paket", hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
@@ -2284,13 +2587,14 @@
       const d = a.data || {};
       const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
         : a.aksi === "ubah_harga" ? `${esc(d.nama || "")}: ${rpA(d.sebelum && (d.sebelum.promo ?? d.sebelum.dasar))} → ${rpA(d.sesudah && (d.sesudah.promo ?? d.sesudah.dasar))}${d.sesudah && d.sesudah.promo != null ? " (promo, normal " + rpA(d.sesudah.dasar) + ")" : ""}`
-        : a.aksi === "import_soal" || a.aksi === "kosongkan_paket" ? `${d.jumlah} soal` : a.aksi === "hapus_paket" ? `${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "hapus_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · sisa ${d.sisa} soal` : a.aksi === "hapus_pengguna" ? `${esc(d.nama || "")} · ${esc(d.email || "")} · ${d.tryout_selesai} TO selesai` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
+        : a.aksi === "import_soal" || a.aksi === "kosongkan_paket" ? `${d.jumlah} soal` : a.aksi === "hapus_paket" ? `${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "salin_paket" ? `${esc(d.judul_asal || "")} → ${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "tambah_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · jadi ${d.jumlah} soal` : a.aksi === "hapus_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · sisa ${d.sisa} soal` : a.aksi === "hapus_pengguna" ? `${esc(d.nama || "")} · ${esc(d.email || "")} · ${d.tryout_selesai} TO selesai` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
         : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="loading">Belum ada catatan.</div>';
   }
 
   await muatTo();
+  muatRingkas();
 })();
 </script>
 </body>

@@ -55,3 +55,6 @@ $P -d uji_cpns -f 16_uji_v3_15.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_16_hapus_paket.sql
 $P -d uji_cpns -f ../v3_16_hapus_paket.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 17_uji_v3_16.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_17_admin_mudah.sql
+$P -d uji_cpns -f ../v3_17_admin_mudah.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 18_uji_v3_17.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
