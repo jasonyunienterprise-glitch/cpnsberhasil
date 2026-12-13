@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=43"></script>
-<script src="app.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="app.js?v=44"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -54,7 +54,7 @@
           <label>Instruksi (tampil sebelum peserta mulai)</label><textarea id="toInstruksi" style="min-height:80px;font-family:inherit;font-size:14px" placeholder="Opsional"></textarea>
           <div class="grid grid-3">
             <div><label>Akses</label><select id="toAkses"><option value="voucher">Wajib kode voucher</option><option value="gratis">Gratis terbuka (semua yang login)</option><option value="berbayar">Berbayar (lewat pembelian)</option></select></div>
-            <div><label>Jadwal</label><select id="toJadwal"><option value="true">Pakai jadwal buka–tutup</option><option value="false">Tanpa jadwal (kapan saja)</option></select></div>
+            <div><label>Jadwal</label><select id="toJadwal"><option value="false">Tanpa jadwal (kapan saja)</option><option value="true">Pakai jadwal buka–tutup</option></select></div>
             <div><label>Ranking dibuka</label><select id="toModeRank"><option value="setelah_tutup">Setelah TO ditutup</option><option value="langsung">Langsung setelah selesai</option><option value="tanggal">Pada tanggal tertentu</option></select></div>
           </div>
           <div class="grid grid-3">
@@ -584,14 +584,14 @@
     tampilToList();
     hitungSoal();
   }
-  function isiFormTo(t) {
+  function isiFormTo(t, gulir = true) {
     $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket Try Out";
     $("toId").value = t ? t.id : "";
     $("toProgram").value = t ? (t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) : "SKD";
     $("toTipe").value = t ? (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) : "FULL";
-    $("toAkses").value = t ? (t.mode_akses || (t.perlu_voucher ? "voucher" : "gratis")) : "voucher";
-    $("toJadwal").value = t ? String(t.pakai_jadwal !== false) : "true";
-    $("toModeRank").value = t ? (t.mode_ranking || "tanggal") : "setelah_tutup";
+    $("toAkses").value = t ? (t.mode_akses || (t.perlu_voucher ? "voucher" : "gratis")) : "berbayar";
+    $("toJadwal").value = t ? String(t.pakai_jadwal !== false) : "false";
+    $("toModeRank").value = t ? (t.mode_ranking || "tanggal") : "langsung";
     $("toJudul").value = t ? t.judul : "";
     $("toDesk").value = (t && t.deskripsi) || "";
     $("toInstruksi").value = (t && t.instruksi) || "";
@@ -607,8 +607,9 @@
     $("toAcakSoal").checked = !!(t && t.acak_soal);
     $("toAcakOpsi").checked = !!(t && t.acak_opsi);
     $("toPemb").value = t ? t.pembahasan : "langsung";
+    if (!t) isiDefault();
     aturFormTo();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (gulir) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function aturFormTo() {
     const jadwal = $("toJadwal").value === "true", akses = $("toAkses").value;
@@ -621,15 +622,18 @@
     if ($("toModeRank").value === "setelah_tutup" && !jadwal) $("toInfoAkses").textContent += (info ? " " : "") + "Ranking “setelah ditutup” butuh jadwal; tanpa jadwal ranking tidak akan terbuka.", $("toInfoAkses").classList.remove("hidden");
   }
   ["toJadwal", "toAkses", "toModeRank"].forEach((id) => ($(id).onchange = aturFormTo));
-  const isiDefault = () => {
+  // bawaan paket baru: SKD 100 menit, SKB 90 menit, nilai benar 5; passing grade hanya untuk Try Out SKD
+  function isiDefault() {
     if ($("toId").value) return;
-    const skd = $("toProgram").value === "SKD" && $("toTipe").value === "FULL";
-    $("toPg").value = skd ? "TWK=65, TIU=80, TKP=166" : "";
-    $("toDurasi").value = $("toTipe").value === "MINI" ? 15 : skd ? 100 : 90;
+    const skd = $("toProgram").value === "SKD", full = $("toTipe").value === "FULL";
+    $("toPg").value = skd && full ? "TWK=65, TIU=80, TKP=166" : "";
+    $("toDurasi").value = skd ? 100 : 90;
+    $("toBenar").value = 5; $("toSalah").value = 0;
     if ($("toTipe").value === "MINI" && $("toAkses").value === "voucher") { $("toAkses").value = "gratis"; aturFormTo(); }
-  };
+  }
   $("toProgram").onchange = isiDefault; $("toTipe").onchange = isiDefault;
   $("toReset").onclick = () => isiFormTo(null);
+  isiFormTo(null, false);
   $("fTo").onsubmit = async (e) => {
     e.preventDefault();
     const pg = teksKePg($("toPg").value);
