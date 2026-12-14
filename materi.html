@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -131,6 +131,20 @@
     </section>`;
   }
 
+  // ---------------- Live Activity: materi yang sedang dibuka (judul & halaman saja) ----------------
+  let liveId = null, liveHal = null, liveMati = false, liveJeda = null;
+  function liveKirim() {
+    if (!liveId || liveMati || document.hidden) return;
+    App.rpc("live_jejak", { p_jenis: "materi", p_ref: liveId, p_bagian: liveHal })
+      .catch((e) => { if (/PGRST202|could not find the function/i.test(((e && e.message) || "") + " " + ((e && e.code) || ""))) liveMati = true; });
+  }
+  function liveMulai(id) {
+    liveId = id; liveKirim();
+    setInterval(liveKirim, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) liveKirim(); });
+  }
+  function liveBagian(b) { liveHal = b; clearTimeout(liveJeda); liveJeda = setTimeout(liveKirim, 3000); }
+
   // ---------------- isi satu materi ----------------
   async function tampilkan(id) {
     let m;
@@ -141,6 +155,7 @@
       return;
     }
     document.title = m.judul + " — Materi " + PG.nama;
+    liveMulai(m.id);
     const kat = kategori.find((c) => c.id === m.category_id);
     const urut = kat ? kat.materi.filter((x) => kat.terbuka || x.gratis) : [];
     const i = urut.findIndex((x) => x.id === m.id), sebelum = urut[i - 1], sesudah = urut[i + 1];
@@ -260,7 +275,7 @@
     halaman.forEach((h) => { ukur(h); io.observe(h.el); });
     // nomor halaman yang sedang dibaca
     const info = $("pdfHal");
-    const ioHal = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) info.textContent = "Halaman " + e.target.dataset.n + " dari " + doc.numPages; }), { rootMargin: "-45% 0px -45% 0px" });
+    const ioHal = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { info.textContent = "Halaman " + e.target.dataset.n + " dari " + doc.numPages; liveBagian("Hal. " + e.target.dataset.n + "/" + doc.numPages); } }), { rootMargin: "-45% 0px -45% 0px" });
     halaman.forEach((h) => ioHal.observe(h.el));
     info.textContent = "Halaman 1 dari " + doc.numPages;
     // perbesar / perkecil

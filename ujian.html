@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -323,13 +323,14 @@
     const atas = $("qcard").getBoundingClientRect().top + window.scrollY - $("examTop").offsetHeight - 12;
     window.scrollTo({ top: Math.max(0, atas) });
     if (fokus) $("qNo").focus({ preventScroll: true });
+    liveTandai(true);
   }
 
   function pilih(k) {
     const q = soal[cur];
     if (jawaban[q.id] === k) { delete jawaban[q.id]; pending[q.id] = null; }   // klik lagi = batal
     else { jawaban[q.id] = k; pending[q.id] = k; }
-    render(); jadwalSimpan();
+    render(); jadwalSimpan(); liveTandai(false);
   }
   $("cbRagu").onchange = () => {
     const q = soal[cur];
@@ -459,7 +460,7 @@
     return kirimJalan;
   }
   $("btnCoba").onclick = () => { clearTimeout(timerSimpan); kirim(); };
-  window.addEventListener("online", () => { if (menungguWaktuHabis) selesai(true); else kirim(); });
+  window.addEventListener("online", () => { if (menungguWaktuHabis) selesai(true); else kirim(); liveKirim(); liveLaporUlang(); });
   window.addEventListener("beforeunload", (e) => {
     if (!PRATINJAU && !berakhir && (adaPending() || dalamKirim)) { e.preventDefault(); e.returnValue = ""; }
   });
@@ -545,7 +546,8 @@
       try {
         await selesaikanServer(ubah, kr);
         pending = {}; raguDirty = false;
-        try { localStorage.removeItem(LS); localStorage.removeItem(LS + "_cur"); } catch (_) {}
+        try { localStorage.removeItem(LS); localStorage.removeItem(LS + "_cur"); localStorage.removeItem(LIVE_LS); } catch (_) {}
+        liveMati = true;
         statusKirim("proses", "Terkirim. Membuka hasil…");
         location.replace("hasil.html?a=" + attemptId);
         return;
@@ -556,6 +558,7 @@
     }
     // gagal: jangan anggap selesai. Jawaban tetap di perangkat ini.
     mengirim = false;
+    liveLaporGagal();
     const sisa = batas - (Date.now() + offset);
     if (sisa > 20000 && !otomatis) {
       berakhir = false;                       // ujian berlanjut; simpan otomatis jalan lagi
@@ -595,6 +598,49 @@
   }
   $("tabOk").onclick = () => $("modalTab").classList.add("hidden");
   infoTab();
+
+  // ---------- Live Activity: sinyal koneksi ke server ----------
+  // Hanya: sesi ini masih tersambung, nomor soal yang dibuka, dan ada/tidaknya aktivitas.
+  // Tidak merekam layar, clipboard, ketikan, atau isi jawaban.
+  var LIVE_LS = "cpns_live_gagal", liveMati = !!PRATINJAU || !attemptId, liveAktif = true, liveJalan = false,
+      liveJeda = 30000, liveTimer = null, liveSegera = null;
+  function liveBelumAda(e) { return /PGRST202|could not find the function/i.test(((e && e.message) || "") + " " + ((e && e.code) || "")); }
+  function liveJadwal(ms) { clearTimeout(liveTimer); if (!liveMati) liveTimer = setTimeout(liveKirim, ms); }
+  function liveKirim() {
+    if (liveMati) return;
+    if (liveJalan) return liveJadwal(liveJeda);
+    liveJalan = true;
+    const aktif = liveAktif; liveAktif = false;
+    App.rpc("live_sinyal", { p_attempt: attemptId, p_nomor: cur + 1, p_aktif: aktif })
+      .then((r) => {
+        if (r && r.dicatat === false) liveMati = true;            // sesi sudah selesai / waktu habis menurut server
+        if (r && r.interval > 0) liveJeda = r.interval * 1000;
+      })
+      .catch((e) => { if (liveBelumAda(e)) liveMati = true; else if (aktif) liveAktif = true; })
+      .finally(() => { liveJalan = false; liveJadwal(liveJeda); });
+  }
+  function liveTandai(pindahSoal) {
+    liveAktif = true;
+    if (pindahSoal && !liveMati) { clearTimeout(liveSegera); liveSegera = setTimeout(liveKirim, 2000); }
+  }
+  function liveLaporUlang() {
+    let id = null; try { id = localStorage.getItem(LIVE_LS); } catch (_) {}
+    if (!id || id !== attemptId) return;
+    App.rpc("live_lapor_submit_gagal", { p_attempt: attemptId })
+      .then(() => { try { localStorage.removeItem(LIVE_LS); } catch (_) {} })
+      .catch((e) => { if (liveBelumAda(e) || App.kodeError(e) === "TIDAK_DITEMUKAN") try { localStorage.removeItem(LIVE_LS); } catch (_) {} });
+  }
+  function liveLaporGagal() {
+    if (PRATINJAU || !attemptId) return;
+    try { localStorage.setItem(LIVE_LS, attemptId); } catch (_) {}
+    liveLaporUlang();
+  }
+  if (!liveMati) {
+    let gulir = null;
+    window.addEventListener("scroll", () => { if (!gulir) gulir = setTimeout(() => { gulir = null; liveAktif = true; }, 1000); }, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) liveKirim(); });
+    liveKirim(); liveLaporUlang();
+  }
 
   buildNav(); render();
   if (PRATINJAU) statusSimpan("ok", "Mode pratinjau");

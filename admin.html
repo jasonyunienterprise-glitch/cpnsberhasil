@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -23,6 +23,7 @@
   <div id="panel" class="admin-layout hidden">
     <div class="tabs" id="tabs">
       <button data-tab="tRingkas" class="on">Ringkasan</button>
+      <button data-tab="tLive">Live Activity <span class="badge b-bad hidden" id="lvBadge"></span></button>
       <button data-tab="tTo">Paket Try Out</button>
       <button data-tab="tSoal">Soal</button>
       <button data-tab="tLaporan">Laporan soal <span class="badge b-warn hidden" id="lpBadge"></span></button>
@@ -55,6 +56,48 @@
       <div class="card">
         <h2 style="margin:0 0 12px">Paket yang tampil ke peserta</h2>
         <div id="rkPaket" class="tbl-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ============ LIVE ACTIVITY ============ -->
+    <section id="tLive" class="hidden">
+      <div class="card">
+        <div class="lv-kepala">
+          <div>
+            <h2 style="margin:0">Live Activity</h2>
+            <p class="small muted" style="margin:4px 0 0">Aktivitas peserta di dalam website saja. Tidak ada rekaman layar, clipboard, atau ketikan.</p>
+          </div>
+          <div class="lv-segar">
+            <span class="small" id="lvWaktu" role="status" aria-live="polite"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="lvSegarkan">Muat ulang</button>
+          </div>
+        </div>
+        <div class="lv-ring" id="lvRing" role="group" aria-label="Saring berdasarkan ringkasan"></div>
+      </div>
+      <div class="card" id="lvAntreKartu">
+        <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px">
+          <h2 style="margin:0">Perlu perhatian</h2>
+          <span class="small muted">Notifikasi WhatsApp belum diaktifkan. Peringatan hanya tampil di sini.</span>
+        </div>
+        <div id="lvAntre" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="lv-filter">
+          <label class="lv-f-cari"><span class="sr-only">Cari nama atau email</span><input type="search" id="lvCari" placeholder="Cari nama atau email" autocomplete="off"></label>
+          <label><span class="sr-only">Aktivitas</span><select id="lvAkt">
+            <option value="">Semua aktivitas sekarang</option><option value="ujian">Sedang ujian</option><option value="materi">Buka materi</option>
+            <option value="pembahasan">Buka pembahasan</option><option value="perhatian">Perlu perhatian</option><option value="selesai">Selesai (7 hari terakhir)</option></select></label>
+          <label><span class="sr-only">Program</span><select id="lvProg"><option value="">SKD & SKB</option><option value="SKD">SKD</option><option value="SKB">SKB</option></select></label>
+          <label><span class="sr-only">Jenis paket</span><select id="lvTipe"><option value="">Try Out & Mini TO</option><option value="FULL">Try Out</option><option value="MINI">Mini TO</option></select></label>
+          <label><span class="sr-only">Paket</span><select id="lvPaket"><option value="">Semua paket</option></select></label>
+          <label><span class="sr-only">Kondisi</span><select id="lvKond"><option value="">Semua kondisi</option><option value="jalan">Berjalan</option><option value="tunda">Koneksi belum terkonfirmasi</option>
+            <option value="pulih">Koneksi pulih</option><option value="gagal">Submit perlu diperiksa</option><option value="berakhir">Waktu habis, belum terkirim</option><option value="belum_sinyal">Menunggu sinyal</option></select></label>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="lvReset">Hapus filter</button>
+        </div>
+        <p class="small muted" style="margin:10px 0" id="lvInfo"></p>
+        <div id="lvList"></div>
+        <nav class="lv-hal hidden" id="lvHal" aria-label="Halaman daftar"></nav>
+        <p class="small muted" style="margin:12px 0 0">Materi dan pembahasan menunjukkan <b>aktivitas terakhir yang teramati</b> (10 menit terakhir), bukan bukti peserta sedang membaca. Data disimpan 30 hari.</p>
       </div>
     </section>
 
@@ -409,6 +452,13 @@
   </div>
 </div></main>
 
+<div id="lvModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="lvmJudul">
+  <div class="modal lv-modal">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:nowrap"><h2 id="lvmJudul" style="margin:0">Detail sesi</h2><button type="button" class="btn btn-ghost btn-sm" id="lvmTutup">Tutup</button></div>
+    <div id="lvmIsi" style="margin-top:12px"></div>
+  </div>
+</div>
+
 <div id="fuModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="fuModalJudul">
   <div class="modal" style="max-width:600px;max-height:85vh;overflow:auto">
     <div class="row" style="justify-content:space-between"><h2 id="fuModalJudul" style="margin:0">Riwayat</h2><button class="btn btn-ghost btn-sm" id="fuModalTutup">Tutup</button></div>
@@ -498,8 +548,9 @@
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    ["tRingkas", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
-    ({ tRingkas: muatRingkas, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    if (b.dataset.tab !== "tLive") lvBerhenti();
+    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -792,6 +843,251 @@
     $("rkPaket").querySelectorAll("[data-rk-soal]").forEach((b) => (b.onclick = () => bukaSoalPaket(b.dataset.rkSoal)));
   }
   $("rkSegarkan").onclick = muatRingkas;
+
+  // ================= LIVE ACTIVITY =================
+  // Data dari admin_live (v3_18). Diperbarui tiap 15 detik selama tab terbuka; filter, halaman, posisi gulir & detail tetap.
+  const PESAN_V318 = "Live Activity butuh pembaruan database. Jalankan file migrations/v3_18_live_activity.sql di Supabase (SQL Editor), lalu muat ulang halaman.";
+  const lvPesan = (e) => /admin_live|live_|schema cache|does not exist|PGRST202/i.test(((e && e.message) || "") + " " + ((e && e.code) || "")) ? PESAN_V318 : App.pesanError(e);
+  const LV_KOND = {
+    jalan: ["Berjalan", "jalan"], belum_sinyal: ["Menunggu sinyal", "selesai"], tunda: ["Koneksi belum terkonfirmasi", "tunda"],
+    pulih: ["Koneksi pulih", "pulih"], gagal: ["Submit perlu diperiksa", "gagal"], berakhir: ["Waktu habis, belum terkirim", "tunda"],
+    selesai: ["Selesai", "selesai"], teramati: ["Terakhir teramati", "selesai"], diarsipkan: ["Direset admin", "selesai"],
+  };
+  const LV_KET = {
+    belum_sinyal: "Perangkat peserta belum mengirim sinyal sejak fitur ini aktif (mis. halaman belum dimuat ulang).",
+    tunda: "Server belum menerima sinyal dari perangkat peserta. Bisa karena internet, HP terkunci, atau tab ditutup.",
+    berakhir: "Waktu habis tetapi jawaban belum terkirim. Server menilai otomatis bila peserta membuka lagi.",
+    gagal: "Perangkat peserta melaporkan pengiriman jawaban gagal setelah beberapa kali mencoba.",
+  };
+  const lvPill = (k) => { const [l, c] = LV_KOND[k] || [k, "selesai"]; return `<span class="lv-pill lv-${c}"><span class="lv-titik" aria-hidden="true"></span>${esc(l)}</span>`; };
+  const WIB = { timeZone: "Asia/Jakarta" };
+  const lvJam = (d) => !d ? "-" : new Date(d).toLocaleTimeString("id-ID", { ...WIB, hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(/\./g, ":") + " WIB";
+  const lvTgl = (d) => !d ? "-" : new Date(d).toLocaleString("id-ID", { ...WIB, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(/\./g, ":") + " WIB";
+  let lvOffset = 0;   // selisih jam server - jam perangkat admin
+  const lvKini = () => Date.now() + lvOffset;
+  function lvLalu(d) {
+    if (!d) return "belum ada";
+    const s = Math.max(0, Math.round((lvKini() - new Date(d).getTime()) / 1000));
+    return s < 60 ? s + " dtk lalu" : s < 3600 ? Math.floor(s / 60) + " mnt lalu" : Math.floor(s / 3600) + " jam lalu";
+  }
+  function lvSisa(batas) {
+    const s = Math.max(0, Math.round((new Date(batas).getTime() - lvKini()) / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), d = s % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(d).padStart(2, "0");
+  }
+  const lvNamaPaket = (b) => b.judul ? `${esc(b.judul)}${b.program ? ` <span class="small muted">${esc(b.program)} · ${b.tipe === "MINI" ? "Mini TO" : "Try Out"}</span>` : ""}` : '<span class="muted">-</span>';
+  const lvSt = { cari: "", aktivitas: "", program: "", tipe: "", tryout: "", kondisi: "", halaman: 1 };
+  let lvData = null, lvTimer = null, lvDetik = null, lvMemuat = false, lvTerakhir = null, lvDetailId = null, lvGagal = false, lvKetik = null;
+
+  function lvBerhenti() { clearInterval(lvTimer); clearInterval(lvDetik); lvTimer = lvDetik = null; }
+  function lvMulai() {
+    lvBerhenti(); lvMuat(true);
+    lvTimer = setInterval(() => { if (!document.hidden) lvMuat(false); }, 15000);
+    lvDetik = setInterval(lvDetak, 1000);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && lvTimer) lvMuat(false); });
+
+  function lvDetak() {   // hitung mundur & "x dtk lalu" di antara dua pembaruan, plus tanda data basi
+    document.querySelectorAll("#tLive [data-sisa]").forEach((el) => (el.textContent = lvSisa(el.dataset.sisa)));
+    document.querySelectorAll("#tLive [data-lalu], #lvModal [data-lalu]").forEach((el) => (el.textContent = lvLalu(el.dataset.lalu)));
+    if (lvTerakhir) {
+      const basi = Date.now() - lvTerakhir > 45000;
+      $("lvWaktu").innerHTML = (lvGagal ? '<span class="lv-basi">Gagal memperbarui. </span>' : basi ? '<span class="lv-basi">Data mungkin tidak terkini. </span>' : "")
+        + "Data terakhir diperbarui " + lvJam(lvTerakhir - 0 + lvOffset);
+    }
+  }
+
+  async function lvCekBadge() {   // jumlah peringatan untuk tombol tab, tanpa membuka tab
+    try { const r = await App.rpc("admin_live", { p_filter: { per_halaman: 5 } }); lvBadge(r); } catch (_) {}
+  }
+  function lvBadge(r) {
+    const n = (r && r.ringkasan && r.ringkasan.perhatian) || 0;
+    $("lvBadge").textContent = n; $("lvBadge").classList.toggle("hidden", !n);
+    $("lvBadge").setAttribute("aria-label", n + " perlu perhatian");
+  }
+
+  async function lvMuat(awal) {
+    if (lvMemuat) return; lvMemuat = true;
+    if (awal && !lvData) { $("lvList").innerHTML = '<div class="loading">Memuat aktivitas peserta…</div>'; $("lvRing").innerHTML = ""; $("lvAntre").innerHTML = ""; }
+    const f = {}; Object.entries(lvSt).forEach(([k, v]) => { if (v !== "" && v != null) f[k] = v; }); f.per_halaman = 20;
+    try {
+      const r = await App.rpc("admin_live", { p_filter: f });
+      if (!r || !Array.isArray(r.baris)) throw new Error("Live Activity belum tersedia.");
+      lvOffset = new Date(r.server_now).getTime() - Date.now(); lvTerakhir = Date.now(); lvGagal = false;
+      lvData = r; lvGambar(); lvBadge(r);
+      if (lvDetailId) lvDetail(lvDetailId, !$("lvModal").classList.contains("hidden"));
+    } catch (e) {
+      lvGagal = true;
+      if (!lvData) {
+        $("lvList").innerHTML = `<div class="alert alert-warn">${esc(lvPesan(e))}</div>`;
+        $("lvRing").innerHTML = ""; $("lvAntre").innerHTML = ""; $("lvInfo").textContent = "";
+        $("lvWaktu").textContent = "";
+      } else App.toast("Live Activity gagal diperbarui: " + lvPesan(e));
+    } finally { lvMemuat = false; lvDetak(); }
+  }
+
+  function lvGambar() {
+    const r = lvData, g = r.ringkasan;
+    const kotak = (akt, n, label, ket, perlu) => `<button type="button" class="rk-kotak lv-kotak${perlu && n ? " rk-aksi" : ""}" data-akt="${akt}" aria-pressed="${lvSt.aktivitas === akt}"><b>${n}</b><span>${label}</span><small>${ket}</small></button>`;
+    $("lvRing").innerHTML = kotak("ujian", g.ujian, "Sedang ujian", "waktu ujian masih berjalan")
+      + kotak("materi", g.materi, "Buka materi", "teramati " + r.atur.aktif_menit + " menit terakhir")
+      + kotak("pembahasan", g.pembahasan, "Buka pembahasan", "teramati " + r.atur.aktif_menit + " menit terakhir")
+      + kotak("perhatian", g.perhatian, "Perlu perhatian", g.perhatian ? "belum ditangani" : "tidak ada", true);
+    $("lvRing").querySelectorAll("[data-akt]").forEach((b) => (b.onclick = () => {
+      lvSt.aktivitas = lvSt.aktivitas === b.dataset.akt ? "" : b.dataset.akt; lvSt.halaman = 1; $("lvAkt").value = lvSt.aktivitas; lvMuat(false);
+    }));
+
+    // antrean peringatan
+    const w = r.peringatan || [];
+    $("lvAntreKartu").classList.toggle("lv-ada", w.length > 0);
+    $("lvAntre").innerHTML = w.length ? `<ul class="rk-list lv-antre">${w.map((p) => {
+      const sub = p.jenis === "submit";
+      const judul = sub ? "Submit perlu diperiksa" : p.selesai_at ? "Koneksi sempat terputus" : "Koneksi belum terkonfirmasi";
+      const ket = sub ? `Pengiriman jawaban gagal di perangkat peserta. Jawaban tersimpan ${p.terisi}/${p.jumlah_soal}.`
+        : p.selesai_at ? `Sesi sudah berakhir. Periksa apakah jawaban peserta terkirim.`
+        : `Tanpa sinyal sejak ${lvJam(p.sinyal_at)} (<span data-lalu="${p.sinyal_at}">${lvLalu(p.sinyal_at)}</span>). Tersimpan ${p.terisi}/${p.jumlah_soal}.`;
+      return `<li class="${sub || p.mendesak_at ? "rk-berat" : ""}">
+        <span class="rk-ikon" aria-hidden="true">${sub || p.mendesak_at ? "!" : "i"}</span>
+        <span class="rk-isi"><b>${esc(p.nama || p.email || "-")} <span class="small muted">${esc(p.judul || "")}</span></b>
+          <span><b class="lv-jdl-${sub ? "gagal" : "tunda"}">${judul}${p.mendesak_at && !sub ? " · mendesak" : ""}</b>. ${ket}${p.selesai_at ? "" : ` Sisa waktu <span data-sisa="${new Date(lvKini() + p.sisa_kini * 1000).toISOString()}">${lvSisa(new Date(lvKini() + p.sisa_kini * 1000))}</span>.`}
+          Dicatat ${lvJam(p.dibuat)}.</span></span>
+        <span class="lv-aksi"><button type="button" class="btn btn-ghost btn-sm" data-lv-detail="${p.attempt_id}">Detail</button>
+          <button type="button" class="btn btn-primary btn-sm" data-lv-tangani="${p.id}">Tandai sudah ditangani</button></span></li>`;
+    }).join("")}</ul>` : '<p class="small muted" style="margin:0">Tidak ada sesi yang perlu perhatian.</p>';
+
+    // pilihan paket (dipertahankan)
+    const sel = $("lvPaket"), nilai = lvSt.tryout;
+    sel.innerHTML = '<option value="">Semua paket</option>' + (r.paket || []).map((p) => `<option value="${p.id}">${esc(p.judul)} (${esc(p.program)} ${p.tipe === "MINI" ? "Mini" : "TO"})</option>`).join("");
+    sel.value = nilai;
+
+    // daftar
+    const filterAktif = Object.entries(lvSt).some(([k, v]) => k !== "halaman" && v);
+    $("lvReset").classList.toggle("hidden", !filterAktif);
+    const awal = (r.halaman - 1) * r.per_halaman;
+    $("lvInfo").textContent = r.total ? `Menampilkan ${awal + 1}–${awal + r.baris.length} dari ${r.total}` : "";
+    if (!r.baris.length) {
+      $("lvList").innerHTML = `<div class="lv-kosong"><b>${filterAktif ? "Tidak ada yang cocok dengan filter ini." : "Belum ada aktivitas peserta saat ini."}</b>
+        <span class="small muted">${filterAktif ? "Ubah atau hapus filter untuk melihat aktivitas lain." : "Peserta yang mulai ujian, membuka materi, atau membuka pembahasan akan muncul di sini otomatis."}</span></div>`;
+    } else {
+      $("lvList").innerHTML = `<table class="lv-tbl"><thead><tr><th>Peserta</th><th>Aktivitas</th><th>Kondisi</th><th>Progres</th><th>Waktu</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody>${r.baris.map(lvBaris).join("")}</tbody></table>`;
+    }
+    const hal = Math.ceil(r.total / r.per_halaman);
+    $("lvHal").classList.toggle("hidden", hal <= 1);
+    $("lvHal").innerHTML = hal > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-hal="${r.halaman - 1}" ${r.halaman <= 1 ? "disabled" : ""}>‹ Sebelumnya</button>
+      <span class="small">Halaman ${r.halaman} dari ${hal}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-hal="${r.halaman + 1}" ${r.halaman >= hal ? "disabled" : ""}>Berikutnya ›</button>` : "";
+  }
+
+  function lvBaris(b) {
+    const peserta = `<b>${esc(b.nama || "-")}</b><span class="small muted lv-email">${esc(b.email || "")}</span>`;
+    let akt, prog, waktu;
+    if (b.aktivitas === "ujian" || b.aktivitas === "selesai") {
+      akt = `<span class="lv-jenis">${b.aktivitas === "ujian" ? "Ujian" : "Selesai"}</span>${lvNamaPaket(b)}`;
+      prog = b.aktivitas === "selesai" ? `Skor <b>${b.total ?? "-"}</b><span class="small muted">${b.terisi}/${b.jumlah_soal} dijawab</span>`
+        : `<b>${b.terisi}/${b.jumlah_soal}</b> tersimpan${b.nomor ? `<span class="small muted">membuka no. ${b.nomor}</span>` : ""}`;
+      waktu = b.aktivitas === "selesai" ? `Dikirim ${lvTgl(b.selesai)}`
+        : `Sisa <b data-sisa="${b.batas}">${lvSisa(b.batas)}</b><span class="small muted">sinyal <span data-lalu="${b.sinyal_at || ""}">${lvLalu(b.sinyal_at)}</span></span>`;
+    } else {
+      akt = `<span class="lv-jenis">${b.aktivitas === "materi" ? "Materi" : "Pembahasan"}</span><b>${esc(b.konten || "-")}</b>`;
+      prog = b.aktivitas === "materi" ? (b.bagian ? esc(b.bagian) : '<span class="muted">-</span>')
+        : b.nomor ? `No. ${b.nomor}${b.topik ? `<span class="small muted">${esc(b.topik)}</span>` : ""}` : '<span class="muted">-</span>';
+      waktu = `Teramati <span data-lalu="${b.waktu}">${lvLalu(b.waktu)}</span><span class="small muted">sejak ${lvJam(b.mulai)}</span>`;
+    }
+    const peringatan = b.terbuka ? ` <span class="badge b-bad">${b.terbuka} perlu perhatian</span>` : "";
+    const aksi = b.attempt_id ? `<button type="button" class="btn btn-ghost btn-sm" data-lv-detail="${b.attempt_id}">Detail</button>` : "";
+    return `<tr class="lvr-${b.kondisi}"><td data-l="Peserta"><span class="lv-sel">${peserta}</span></td><td data-l="Aktivitas"><span class="lv-sel">${akt}</span></td>
+      <td data-l="Kondisi"><span class="lv-sel lv-kond">${lvPill(b.kondisi)}${peringatan}</span></td><td data-l="Progres"><span class="lv-sel">${prog}</span></td>
+      <td data-l="Waktu"><span class="lv-sel">${waktu}</span></td><td class="lv-td-aksi">${aksi}</td></tr>`;
+  }
+
+  // ----- detail sesi -----
+  const LV_RIWAYAT = {
+    mulai: () => "Mulai ujian", tunda: () => "Koneksi belum terkonfirmasi (server tidak menerima sinyal)",
+    pulih: (d) => `Koneksi pulih${d && d.tanpa_sinyal_detik ? ` setelah ${d.tanpa_sinyal_detik < 60 ? d.tanpa_sinyal_detik + " dtk" : Math.round(d.tanpa_sinyal_detik / 60) + " mnt"} tanpa sinyal` : ""}`,
+    submit: (d) => d && d.waktu_habis ? `Dikirim otomatis saat waktu habis (skor ${d.total ?? "-"})` : `Jawaban dikirim (skor ${d && d.total != null ? d.total : "-"})`,
+    submit_gagal: () => "Perangkat melaporkan pengiriman jawaban gagal", ditangani: (d) => `Ditandai sudah ditangani${d && d.oleh ? " oleh " + d.oleh : ""}`,
+    pembahasan: () => "Membuka pembahasan", materi: (d) => "Membuka materi " + ((d && d.judul) || ""),
+  };
+  async function lvDetail(id, diam) {
+    lvDetailId = id;
+    const terbukaSblm = !$("lvModal").classList.contains("hidden");
+    if (!diam) {
+      $("lvmIsi").innerHTML = '<div class="loading">Memuat detail sesi…</div>'; $("lvModal").classList.remove("hidden"); $("lvmTutup").focus();
+      try { history.replaceState(null, "", "?live=" + encodeURIComponent(id)); } catch (_) {}
+    }
+    let d;
+    try { d = await App.rpc("admin_live_detail", { p_attempt: id }); }
+    catch (e) { if (!diam) $("lvmIsi").innerHTML = `<div class="alert alert-warn">${esc(lvPesan(e))}</div>`; return; }
+    if (lvDetailId !== id || (diam && !terbukaSblm) || $("lvModal").classList.contains("hidden")) return;
+    const gulir = $("lvModal").querySelector(".lv-modal").scrollTop;
+    const p = d.peserta || {}, t = d.paket || {}, s = d.skor;
+    $("lvmJudul").textContent = p.nama || p.email || "Detail sesi";
+    const wa = (p.no_wa || "").replace(/\D/g, "").replace(/^0/, "62");
+    const isian = (l, v) => `<div><dt>${l}</dt><dd>${v}</dd></div>`;
+    const rinci = s && s.rinci ? App.urutSubtes(Object.keys(s.rinci)).map((k) => `<span><b>${esc(k)}</b> ${s.rinci[k]}${t.pg_rinci && t.pg_rinci[k] != null ? `<small>/ min ${t.pg_rinci[k]}</small>` : ""}</span>`).join("") : "";
+    const skor = !s ? "" : `<section class="lv-blok"><h3>${s.jenis === "final" ? "Skor final" : "Skor sementara"}</h3>
+      <p class="small muted" style="margin:0 0 8px">${s.jenis === "final" ? "Hasil resmi setelah jawaban dikirim, " + lvTgl(s.waktu) + "."
+        : "Dihitung dari jawaban yang sudah tersimpan di server" + (s.waktu ? " (terakhir " + lvJam(s.waktu) + ")" : "") + ", dengan aturan yang sama seperti skor final. Bukan hasil akhir."}</p>
+      <div class="lv-skor"><span class="lv-total"><b>${s.total ?? "-"}</b><small>total</small></span>${rinci}</div>
+      <p class="small muted" style="margin:8px 0 0">${s.benar ?? 0} benar · ${s.salah ?? 0} salah · ${s.kosong ?? 0} kosong${s.jenis === "final" && s.lulus != null ? ` · <b>${s.lulus ? "Memenuhi" : "Belum memenuhi"} nilai minimal</b>` : ""}</p></section>`;
+    const pr = (d.peringatan || []).map((w) => `<li><div><b>${w.jenis === "submit" ? "Submit perlu diperiksa" : "Koneksi belum terkonfirmasi"}</b>
+        <span class="small muted"> · ${lvTgl(w.dibuat)}${w.mendesak_at ? " · mendesak " + lvJam(w.mendesak_at) : ""}</span></div>
+        <dl class="lv-3">
+          ${isian("Kondisi", w.selesai_at ? ({ pulih: "Pulih", submit_berhasil: "Submit berhasil", sesi_berakhir: "Sesi berakhir" }[w.selesai_alasan] || "Berakhir") + " " + lvJam(w.selesai_at) : "Masih berlangsung")}
+          ${isian("Penanganan", w.ditangani_at ? `Ditangani ${esc(w.ditangani_email || "")} ${lvJam(w.ditangani_at)}` : `Belum ditangani <button type="button" class="btn btn-primary btn-sm" data-lv-tangani="${w.id}">Tandai sudah ditangani</button>`)}
+          ${isian("Status kirim", { tidak_aktif: "WhatsApp belum diaktifkan", menunggu: "Menunggu dikirim", terkirim: "Terkirim", gagal: "Gagal dikirim", dibatalkan: "Dibatalkan" }[w.status_kirim] || esc(w.status_kirim))}
+        </dl></li>`).join("");
+    const rw = (d.riwayat || []).map((x) => `<li><time>${lvTgl(x.waktu)}</time><span>${esc((LV_RIWAYAT[x.jenis] || (() => x.jenis))(x.data))}</span></li>`).join("");
+    $("lvmIsi").innerHTML = `<p class="small muted" style="margin:0 0 10px">${esc(p.email || "")}${p.provinsi ? " · " + esc(p.provinsi) : ""}${wa ? ` · <a href="https://wa.me/${wa}" target="_blank" rel="noopener">Chat WhatsApp</a>` : ""}</p>
+      <div class="lv-status">${lvPill(d.kondisi)}<span>${lvNamaPaket(t)}</span></div>
+      ${LV_KET[d.kondisi] ? `<p class="small" style="margin:8px 0 0">${esc(LV_KET[d.kondisi])}</p>` : ""}
+      <dl class="lv-dl">
+        ${isian("Mulai", lvTgl(d.mulai))}${isian("Batas waktu", lvTgl(d.batas))}
+        ${d.status === "berjalan" ? isian("Sisa waktu", `<b data-sisa="${d.batas}">${lvSisa(d.batas)}</b>`) : isian("Dikirim", lvTgl(d.selesai))}
+        ${isian("Sinyal terakhir", d.sinyal_at ? `${lvJam(d.sinyal_at)} <small data-lalu="${d.sinyal_at}">${lvLalu(d.sinyal_at)}</small>` : "belum ada")}
+        ${isian("Aktivitas terakhir", d.aktif_at ? lvJam(d.aktif_at) : "-")}
+        ${isian("Soal dibuka", d.nomor ? "No. " + d.nomor : "-")}
+        ${isian("Jawaban tersimpan", `${d.terisi}/${d.jumlah_soal}`)}${isian("Simpan terakhir", lvJam(d.disimpan_at))}
+        ${isian("Pindah tab", (d.pindah_tab || 0) + "×")}
+      </dl>
+      ${skor}
+      ${pr ? `<section class="lv-blok"><h3>Peringatan</h3><ul class="lv-pr">${pr}</ul></section>` : ""}
+      <section class="lv-blok"><h3>Riwayat</h3>${rw ? `<ol class="lv-rw">${rw}</ol>` : '<p class="small muted">Belum ada riwayat.</p>'}</section>
+      <p class="small muted" style="margin:12px 0 0">Semua waktu dalam WIB. Sinyal hanya menunjukkan koneksi perangkat ke server, bukan isi layar.</p>`;
+    $("lvModal").querySelector(".lv-modal").scrollTop = gulir;
+  }
+  function lvTutupDetail() {
+    $("lvModal").classList.add("hidden"); lvDetailId = null;
+    try { history.replaceState(null, "", location.pathname); } catch (_) {}
+  }
+  $("lvmTutup").onclick = lvTutupDetail;
+  $("lvModal").addEventListener("click", (e) => { if (e.target === $("lvModal")) lvTutupDetail(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("lvModal").classList.contains("hidden")) lvTutupDetail(); });
+
+  async function lvTangani(id, btn) {
+    btn.disabled = true; btn.textContent = "Menyimpan…";
+    try {
+      const r = await App.rpc("admin_live_tangani", { p_peringatan: id });
+      App.toast(r && r.baru === false ? `Sudah ditangani ${r.ditangani_email || "admin lain"} pukul ${lvJam(r.ditangani_at)}` : "Ditandai sudah ditangani");
+      await lvMuat(false);
+      if (lvDetailId) lvDetail(lvDetailId, true);
+    } catch (e) { App.toast(lvPesan(e)); btn.disabled = false; btn.textContent = "Tandai sudah ditangani"; }
+  }
+  [$("tLive"), $("lvModal")].forEach((el) => el.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-lv-detail]"); if (d) return lvDetail(d.dataset.lvDetail, false);
+    const t = e.target.closest("[data-lv-tangani]"); if (t) return lvTangani(t.dataset.lvTangani, t);
+    const h = e.target.closest("[data-hal]"); if (h && !h.disabled) { lvSt.halaman = +h.dataset.hal; lvMuat(false); $("lvInfo").scrollIntoView({ block: "nearest" }); }
+  }));
+  const lvUbah = (k, v) => { lvSt[k] = v; lvSt.halaman = 1; lvMuat(false); };
+  $("lvCari").oninput = () => { clearTimeout(lvKetik); lvKetik = setTimeout(() => lvUbah("cari", $("lvCari").value.trim()), 350); };
+  [["lvAkt", "aktivitas"], ["lvProg", "program"], ["lvTipe", "tipe"], ["lvPaket", "tryout"], ["lvKond", "kondisi"]].forEach(([id, k]) => ($(id).onchange = () => lvUbah(k, $(id).value)));
+  $("lvReset").onclick = () => {
+    Object.assign(lvSt, { cari: "", aktivitas: "", program: "", tipe: "", tryout: "", kondisi: "", halaman: 1 });
+    ["lvCari", "lvAkt", "lvProg", "lvTipe", "lvPaket", "lvKond"].forEach((id) => ($(id).value = ""));
+    lvMuat(false);
+  };
+  $("lvSegarkan").onclick = () => lvMuat(false);
+  { const lv0 = App.param("live"); if (lv0) setTimeout(() => lvDetail(lv0, false), 0); }
 
   // ================= SOAL =================
   let daftarSoal = [], riwayatSoal = {};
@@ -2577,7 +2873,7 @@
     ...fuSaring().map((p) => [p.nama, p.email, p.no_wa, normWa(p.no_wa), p.provinsi, p.instansi, p.created_at, p.jumlah_to, p.to_total, FU_STATUS[p.fu_status][0], p.fu_jumlah, p.fu_terakhir, p.fu_template, p.fu_catatan])]);
 
   // ================= AUDIT =================
-  const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
+  const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", tangani_peringatan: "Tangani peringatan Live", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
     beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
     hapus_paket: "Hapus paket", hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
@@ -2587,14 +2883,15 @@
       const d = a.data || {};
       const rinci = a.aksi === "hapus_hasil" || a.aksi === "reset_attempt" ? `${esc(d.nama || d.email || "")} · ${esc(d.judul || "")} · skor ${d.total ?? "-"}${d.jumlah_pindah_tab ? " · pindah tab " + d.jumlah_pindah_tab + "×" : ""}`
         : a.aksi === "ubah_harga" ? `${esc(d.nama || "")}: ${rpA(d.sebelum && (d.sebelum.promo ?? d.sebelum.dasar))} → ${rpA(d.sesudah && (d.sesudah.promo ?? d.sesudah.dasar))}${d.sesudah && d.sesudah.promo != null ? " (promo, normal " + rpA(d.sesudah.dasar) + ")" : ""}`
-        : a.aksi === "import_soal" || a.aksi === "kosongkan_paket" ? `${d.jumlah} soal` : a.aksi === "hapus_paket" ? `${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "salin_paket" ? `${esc(d.judul_asal || "")} → ${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "tambah_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · jadi ${d.jumlah} soal` : a.aksi === "hapus_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · sisa ${d.sisa} soal` : a.aksi === "hapus_pengguna" ? `${esc(d.nama || "")} · ${esc(d.email || "")} · ${d.tryout_selesai} TO selesai` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
+        : a.aksi === "import_soal" || a.aksi === "kosongkan_paket" ? `${d.jumlah} soal` : a.aksi === "hapus_paket" ? `${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "salin_paket" ? `${esc(d.judul_asal || "")} → ${esc(d.judul || "")} · ${d.soal} soal` : a.aksi === "tangani_peringatan" ? (d.jenis === "submit" ? "Submit perlu diperiksa" : "Koneksi belum terkonfirmasi") + " · " + esc(a.entitas || "") : a.aksi === "tambah_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · jadi ${d.jumlah} soal` : a.aksi === "hapus_soal" ? `No. ${d.nomor} (${esc(d.subtes || "")}) · sisa ${d.sisa} soal` : a.aksi === "hapus_pengguna" ? `${esc(d.nama || "")} · ${esc(d.email || "")} · ${d.tryout_selesai} TO selesai` : a.aksi === "koreksi_soal" ? `No. ${d.nomor} → versi ${d.versi}${d.pengaruh_skor ? " (kunci)" : ""}` : a.aksi === "ubah_laporan" ? `${d.jumlah} laporan → ${esc(d.status)}` : a.aksi === "nilai_ulang" ? `${d.berubah} dari ${d.diperiksa} skor berubah` : a.aksi === "batal_nilai_ulang" ? `${d.dikembalikan} skor dikembalikan` : a.aksi === "perpanjang_waktu" ? `+${d.menit} menit` : a.aksi === "beri_akses" ? `${esc(d.email || "")}${d.hari ? " · " + d.hari + " hari" : ""}`
         : a.aksi === "order_lunas" || a.aksi === "refund" ? esc(a.entitas || "") : esc(d.email || "");
       return `<tr><td class="small">${App.fmtTgl(a.waktu)}</td><td class="small">${esc(a.pelaku_email || "")}</td><td>${esc(AKSI[a.aksi] || a.aksi)}</td><td class="small">${rinci}</td><td class="small">${esc(a.alasan || "")}</td></tr>`;
     }).join("")}</tbody></table>` : '<div class="loading">Belum ada catatan.</div>';
   }
 
   await muatTo();
-  muatRingkas();
+  if (App.param("live")) keTab("tLive"); else muatRingkas();
+  lvCekBadge();
 })();
 </script>
 </body>
