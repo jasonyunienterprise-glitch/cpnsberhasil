@@ -13,6 +13,8 @@
   --bg:#F5F7FB; --card:#FFFFFF; --ink:#0E1A33; --muted:#55627A; --line:#DCE3EF; --line-2:#C5D0E2;
   /* status */
   --ok:#0D7A4A; --ok-bg:#E4F5EC; --warn:#865600; --warn-bg:#FFF4D6; --bad:#B3261E; --bad-bg:#FDECEA;
+  /* kondisi sesi Live Activity (selalu bersama label teks) */
+  --sesi-jalan:var(--blue); --sesi-tunda:var(--warn); --sesi-pulih:var(--ok); --sesi-gagal:var(--bad); --sesi-selesai:var(--muted);
   /* alias untuk kode lama */
   --navy-2:var(--blue); --amber:var(--yellow); --amber-2:var(--yellow-300);
   /* bentuk: kecil untuk kontrol, sedang untuk kartu, besar hanya untuk panel utama */
