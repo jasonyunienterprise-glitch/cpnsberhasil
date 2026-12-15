@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="config.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -168,8 +168,10 @@
     tryoutPv = t.data;
     const minN = {};
     q.data.forEach((r) => (minN[r.subtes] = Math.min(minN[r.subtes] ?? 1e9, r.nomor)));
-    const rows = q.data.slice().sort((a, b) => minN[a.subtes] - minN[b.subtes] || a.nomor - b.nomor);
-    data = { judul: t.data.judul, jenis: t.data.jenis, program: t.data.program, server_now: new Date().toISOString(),
+    // Try Out SKB Hukum: urutan nomor (= baris Excel) apa adanya; paket lain dikelompokkan per kategori
+    const rows = t.data.program === "SKB" && t.data.tipe === "FULL" ? q.data.slice()
+      : q.data.slice().sort((a, b) => minN[a.subtes] - minN[b.subtes] || a.nomor - b.nomor);
+    data = { judul: t.data.judul, jenis: t.data.jenis, program: t.data.program, tipe: t.data.tipe, server_now: new Date().toISOString(),
              attempt: { batas: new Date(Date.now() + (t.data.durasi_menit || 100) * 60000).toISOString(), jawaban: {}, ragu: [], jumlah_pindah_tab: 0 },
              soal: rows };
   } else {
@@ -180,6 +182,8 @@
   App.pasangTema(App.programDariKode(data.program || (data.jenis === "SKB" ? "SKB" : "SKD")));
 
   const soal = data.soal, N = soal.length;
+  // Try Out SKB Hukum meniru ujian SKB: satu panel nomor tanpa pemisah kategori, topik baru tampil di pembahasan
+  const URUT_DATAR = data.program === "SKB" && data.tipe === "FULL";
   App.pramuatGambar(soal.map((q) => q.gambar)); // gambar sudah di cache sebelum soalnya dibuka
   // muat KaTeX lebih dulu bila ada rumus, agar soal pertama tidak berkedip dari teks mentah ke rumus
   await App.siapMath(soal.flatMap((q) => [q.soal, q.pembahasan, ...Object.values(q.opsi || {})]));
@@ -231,7 +235,8 @@
   function buildNav() {
     let html = "", last = "";
     soal.forEach((q, i) => {
-      if (q.subtes !== last) { if (last) html += "</div>"; html += `<div class="subhead">${esc(q.subtes)}</div><div class="qnav">`; last = q.subtes; }
+      if (URUT_DATAR) { if (!i) html += '<div class="qnav">'; }
+      else if (q.subtes !== last) { if (last) html += "</div>"; html += `<div class="subhead">${esc(q.subtes)}</div><div class="qnav">`; last = q.subtes; }
       html += `<button type="button" data-i="${i}">${i + 1}</button>`;
     });
     $("nav").innerHTML = html + "</div>";
@@ -294,7 +299,7 @@
     const q = soal[cur], no = cur + 1;
     $("qNo").innerHTML = `Soal ${no}<span class="sr-only"> dari ${N}</span>`;
     $("qSub").textContent = q.subtes;
-    $("qTopik").textContent = q.topik || "";
+    $("qTopik").textContent = URUT_DATAR ? "" : q.topik || "";
     $("navHpLbl").textContent = `Soal ${no}/${N}`;
     hitungDijawab();
     tampilGambar(q, no);

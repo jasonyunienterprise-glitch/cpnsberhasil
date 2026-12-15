@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="config.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -192,6 +192,7 @@
         <div class="ds-atas">
           <h2 style="margin:0">Daftar soal</h2>
           <div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
+          <button class="btn btn-ghost btn-sm hidden" id="btnPulihkan">Pulihkan urutan dari Excel</button>
           <button class="btn btn-primary btn-sm" id="btnTambahSoal" disabled>+ Tambah soal</button>
           <button class="btn btn-ghost btn-sm btn-hapus" id="btnKosongkan" disabled>Hapus semua soal</button></div>
         </div>
@@ -466,6 +467,15 @@
   </div>
 </div>
 
+<div class="modal-bg hidden" id="modalPulihkan" role="dialog" aria-modal="true" aria-labelledby="puJudul">
+  <div class="modal modal-ganda">
+    <h2 id="puJudul" style="margin:0 0 4px;font-size:20px">Pulihkan urutan dari Excel</h2>
+    <p class="small muted" id="puInfo" style="margin:0 0 14px"></p>
+    <div class="row" style="gap:10px;margin-bottom:14px;align-items:center"><label class="btn btn-ghost btn-sm" style="margin:0">Pilih file Excel<input type="file" id="puFile" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden"></label><span class="small" id="puNama"></span></div>
+    <div id="puHasil" aria-live="polite"></div>
+    <div class="row modal-aksi"><button type="button" class="btn btn-ghost" id="puBatal">Batal</button><button type="button" class="btn btn-primary" id="puTerapkan" disabled>Terapkan urutan</button></div>
+  </div>
+</div>
 <div class="modal-bg hidden" id="modalGanda" role="dialog" aria-modal="true" aria-labelledby="gdJudul">
   <div class="modal modal-ganda">
     <h2 id="gdJudul" style="margin:0 0 4px;font-size:20px">Tinjau soal yang sama</h2>
@@ -1123,7 +1133,7 @@
   let daftarSoal = [], riwayatSoal = {};
   async function infoSoal() {
     const id = $("soalTo").value; if (!id) return;
-    aturPratinjau();
+    aturPratinjau(); $("btnPulihkan").classList.toggle("hidden", !urutExcel(id));
     $("dsList").innerHTML = '<div class="loading">Memuat…</div>'; $("dsRingkas").textContent = ""; $("btnUnduhSoal").disabled = true; $("btnTambahSoal").disabled = true;
     const { data, error } = await sb.from("questions").select("id,nomor,subtes,topik,soal,gambar,opsi,kunci,bobot,pembahasan,versi").eq("tryout_id", id).order("nomor");
     if (error) { $("dsList").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(error))}</div>`; return; }
@@ -1134,9 +1144,68 @@
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
+      (urutExcel(id) ? " Urutan soal = urutan yang dikerjakan peserta (sesuai baris Excel)." : "") +
       (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 20–30 soal." : "");
   }
   $("soalTo").onchange = infoSoal;
+
+  // ---------- Pulihkan urutan dari Excel (Try Out SKB Hukum yang dulu diimport dikelompokkan per kategori) ----------
+  // Isi file dicocokkan dengan soal yang sudah tersimpan; hanya nomor (urutan) yang diubah, soal & jawaban tidak.
+  let tutupPulihkan = null, puSoal = null;
+  const PESAN_PU = { BUKAN_TO_SKB: "Fitur ini hanya untuk paket Try Out SKB Hukum (tipe lengkap).", FILE_KOSONG: "File tidak berisi soal.",
+    TERLALU_BANYAK: "File berisi lebih dari 300 baris.", URUTAN_TIDAK_COCOK: "Urutan tidak diterapkan: isi file tidak cocok satu-satu dengan soal di paket." };
+  const pesanPu = (e) => { const m = ((e && e.message) || "") + " " + ((e && e.code) || "");
+    if (/admin_pulihkan_urutan|schema cache|PGRST202/i.test(m)) return "Fitur ini aktif setelah migrasi v3.22 dijalankan di Supabase.";
+    const k = Object.keys(PESAN_PU).find((x) => m.includes(x)); return k ? PESAN_PU[k] : App.pesanError(e); };
+  $("btnPulihkan").onclick = () => {
+    const id = $("soalTo").value, t = tryouts.find((x) => x.id === id); if (!t) return;
+    puSoal = null; $("puFile").value = ""; $("puNama").textContent = ""; $("puHasil").innerHTML = ""; $("puTerapkan").disabled = true;
+    $("puInfo").innerHTML = `Paket: <b>[${esc(namaKat(t))}] ${esc(t.judul)}</b> · ${daftarSoal.length} soal. Pilih file Excel yang dulu diimport ke paket ini. Isi soal tidak diganti: hanya urutannya yang disesuaikan dengan urutan baris di file.`;
+    tutupPulihkan = App.bukaDialog($("modalPulihkan"));
+  };
+  $("puBatal").onclick = () => tutupPulihkan && tutupPulihkan();
+  $("puFile").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const id = $("soalTo").value; puSoal = null; $("puTerapkan").disabled = true; $("puNama").textContent = f.name;
+    const tulis = (h) => ($("puHasil").innerHTML = h);
+    let teks; try { teks = (await bacaBerkas(f)).teks; } catch (er) { return tulis(`<div class="alert alert-bad">${esc(er.message || "File tidak terbaca")}</div>`); }
+    const { rows, peta, hilang } = bacaKolom(teks);
+    if (hilang) return tulis(`<div class="alert alert-bad">Judul kolom <b>${hilang.join(", ")}</b> tidak ditemukan di baris pertama.</div>`);
+    const soal = rows.map((r, i) => { const c = peta.map((k) => (k < 0 ? "" : (r[k] || "").trim()));
+      const opsi = {}; ["A", "B", "C", "D", "E"].forEach((k, j) => { if (c[3 + j]) opsi[k] = c[3 + j]; });
+      return { baris: i + 1, soal: c[2], opsi, gambar: c[10] || "" }; }).filter((q) => q.soal);
+    if (!soal.length) return tulis('<div class="alert alert-bad">File tidak berisi soal.</div>');
+    tulis('<p class="small muted">Mencocokkan isi file dengan soal di paket…</p>');
+    let r; try { r = await App.rpc("admin_pulihkan_urutan", { p_tryout: id, p_soal: soal, p_terapkan: false }); }
+    catch (er) { return tulis(`<div class="alert alert-bad">${esc(pesanPu(er))}</div>`); }
+    if (id !== $("soalTo").value) return;
+    if (!r.ok) {
+      const m = r.masalah.map((x) => x.jenis === "tidak_ditemukan" ? `Baris ${x.baris}: soal tidak ditemukan di paket ini.`
+        : x.jenis === "ragu" ? `Baris ${x.baris}: mirip dengan dua soal (no. ${x.nomor} dan no. ${x.nomor2}), tidak bisa dipastikan.`
+        : `Soal no. ${x.nomor} di paket tidak ada di file.`);
+      if (r.jumlah_file !== r.jumlah_soal) m.unshift(`File berisi ${r.jumlah_file} baris soal, paket berisi ${r.jumlah_soal} soal.`);
+      return tulis(`<div class="alert alert-bad"><b>Urutan tidak diterapkan.</b> ${r.persis + r.mirip} dari ${r.jumlah_file} baris cocok.<div style="margin-top:6px">${m.slice(0, 30).map(esc).join("<br>")}${m.length > 30 ? "<br>…" : ""}</div>
+        <div style="margin-top:6px">Periksa file-nya, atau biarkan paket ini memakai urutan lama.</div></div>`);
+    }
+    const tampil = r.peta.slice(0, 10);
+    tulis(`<div class="alert alert-info"><b>${r.jumlah_file} dari ${r.jumlah_soal} baris cocok dengan soal di paket ini.</b> ${r.persis} persis sama${r.mirip ? `, ${r.mirip} mirip (≥ 90%)` : ""}. Tidak ada soal yang cocok ke dua baris.
+        ${r.berubah ? `<b>${r.berubah} soal</b> akan pindah posisi.` : "Urutan paket ini sudah sama dengan file, tidak ada yang perlu diubah."}</div>
+      <div class="tbl-wrap" style="margin-top:10px"><table class="pu-tbl"><thead><tr><th>Urutan baru</th><th>Nomor sekarang</th><th>Kategori</th><th>Soal</th><th>Kecocokan</th></tr></thead><tbody>
+      ${tampil.map((x) => `<tr><td><b>${x.urut}</b></td><td class="muted">${x.nomor}</td><td>${esc(x.subtes)}</td><td class="small">${App.mt(App.potongMath(x.soal, 80))}</td>
+        <td><span class="badge ${x.mirip >= 1 ? "b-ok" : "b-warn"}">${x.mirip >= 1 ? "Persis sama" : "Mirip " + Math.round(x.mirip * 100) + "%"}</span></td></tr>`).join("")}
+      ${r.peta.length > 10 ? `<tr><td colspan="5" class="small muted">… ${r.peta.length - 10} baris lainnya</td></tr>` : ""}</tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">Sesi yang sudah dimulai dan hasil yang sudah ada tetap memakai urutan lamanya. Soal, kunci, jawaban, skor, dan ranking tidak berubah.</p>`);
+    if (r.berubah) { puSoal = soal; $("puTerapkan").disabled = false; }
+  };
+  $("puTerapkan").onclick = async () => {
+    const id = $("soalTo").value; if (!puSoal) return;
+    if (!confirm("Terapkan urutan dari file ini? Hanya nomor (urutan) soal yang berubah. Peserta yang mulai setelah ini mengerjakan dengan urutan baru.")) return;
+    $("puTerapkan").disabled = true;
+    try {
+      const r = await App.rpc("admin_pulihkan_urutan", { p_tryout: id, p_soal: puSoal, p_terapkan: true });
+      tutupPulihkan && tutupPulihkan(); App.toast(`Urutan soal dipulihkan: ${r.berubah} soal pindah posisi.`, 6000); infoSoal();
+    } catch (er) { $("puHasil").insertAdjacentHTML("afterbegin", `<div class="alert alert-bad">${esc(pesanPu(er))}</div>`); $("puTerapkan").disabled = false; }
+  };
   function aturPratinjau() { $("btnPratinjau").href = "ujian.html?pratinjau=" + encodeURIComponent($("soalTo").value || ""); }
 
   // ---------- Periksa paket: masalah per nomor (gambar, opsi/kunci, bobot, pembahasan) + konfigurasi skor ----------
@@ -1758,12 +1827,10 @@
     if ((!c || c.masalah === "link_luar") && !(await muatGambarUji(nilai))) return { galat: "Gambar: link tidak bisa dibuka (" + MASALAH_GBR.tidak_termuat + "). Periksa linknya, atau upload gambar ke Supabase Storage." };
     return { url: nilai };
   }
-  async function periksa() {
-    const giliran = ++nPeriksa;
-    siapImport = null; ganda = null; $("btnImport").disabled = true;
-    const rows = parseTabel($("soalTeks").value);
-    // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
-    // Tanpa baris judul: urutan lama kategori|soal|A|B|C|D|E|kunci|pembahasan|gambar.
+  // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
+  // Tanpa baris judul: urutan lama kategori|soal|A|B|C|D|E|kunci|pembahasan|gambar.
+  function bacaKolom(teks) {
+    const rows = parseTabel(teks);
     let peta = [0, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];   // kategori, topik, soal, A..E, kunci, pembahasan, gambar
     const iJudul = indeksJudul(rows); if (iJudul > 0) rows.splice(0, iJudul);   // abaikan baris judul dokumen di atas tabel
     if (rows.length && rows[0].some((x) => /^(subtes|kategori)$/i.test((x || "").trim()))) {
@@ -1773,10 +1840,19 @@
         cari("a"), cari("b"), cari("c"), cari("d"), cari("e"), cari("kunci", "jawaban"), cari("pembahasan"), cari("gambar")];
       const wajib = { kategori: peta[0], soal: peta[2], A: peta[3], B: peta[4], kunci: peta[8] };
       const hilang = Object.keys(wajib).filter((k) => wajib[k] < 0);
-      if (hilang.length) {
-        $("cekHasil").innerHTML = `<div class="alert alert-bad">Judul kolom <b>${hilang.join(", ")}</b> tidak ditemukan di baris pertama. Unduh template untuk melihat contoh.</div>`;
-        return;
-      }
+      if (hilang.length) return { rows, peta, hilang };
+    }
+    return { rows, peta, hilang: null };
+  }
+  // Try Out SKB Hukum: soal disimpan sesuai urutan baris Excel (peserta mengerjakan dengan urutan yang sama)
+  function urutExcel(id) { const t = tryouts.find((x) => x.id === id); return !!t && t.program === "SKB" && (t.tipe || "FULL") === "FULL"; }
+  async function periksa() {
+    const giliran = ++nPeriksa;
+    siapImport = null; ganda = null; $("btnImport").disabled = true;
+    const { rows, peta, hilang } = bacaKolom($("soalTeks").value);
+    if (hilang) {
+      $("cekHasil").innerHTML = `<div class="alert alert-bad">Judul kolom <b>${hilang.join(", ")}</b> tidak ditemukan di baris pertama. Unduh template untuk melihat contoh.</div>`;
+      return;
     }
     const err = [], warn = [], hasil = []; let catatanGbr = 0;
     rows.forEach((r, i) => {
@@ -1856,7 +1932,8 @@
     }
     hasil.forEach((q) => delete q._gbrAsli);
     const urut = App.urutSubtes([...new Set(hasil.map((q) => q.subtes))]);
-    hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
+    const ikutExcel = urutExcel($("soalTo").value);
+    if (!ikutExcel) hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
     const n = {}; hasil.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     // Soal ganda: isi soal (bukan nama file) dibandingkan dengan paket lain di server (v3.21).
     let htmlGanda = "";
@@ -1877,7 +1954,7 @@
         warn.push(`Soal ganda belum bisa dicek (${App.pesanError(e)}). Jalankan migrasi v3.21 agar soal yang sudah diupload di paket lain terdeteksi.`);
       }
     }
-    let html = htmlGanda + `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: ${urut.map((k) => esc(k) + " " + n[k]).join(" · ") || "-"}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
+    let html = htmlGanda + (ikutExcel && hasil.length ? `<p class="small muted" style="margin:0 0 8px">Try Out SKB Hukum: soal disimpan <b>sesuai urutan baris di file</b> (tidak dikelompokkan per kategori). Peserta mengerjakan dengan urutan yang sama.</p>` : "") + `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: ${urut.map((k) => esc(k) + " " + n[k]).join(" · ") || "-"}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
     const berTopik = hasil.filter((q) => q.topik);
     if (hasil.length) {
       const per = {}; berTopik.forEach((q) => { const k = q.subtes + " – " + q.topik; per[k] = (per[k] || 0) + 1; });

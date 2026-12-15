@@ -70,3 +70,6 @@ $P -d uji_cpns -f 21_uji_v3_20.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_21_cek_duplikat.sql
 $P -d uji_cpns -f ../v3_21_cek_duplikat.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 22_uji_v3_21.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_22_urutan_excel_skb.sql
+$P -d uji_cpns -f ../v3_22_urutan_excel_skb.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 23_uji_v3_22.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
