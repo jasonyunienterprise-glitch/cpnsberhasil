@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="config.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -466,6 +466,15 @@
   </div>
 </div>
 
+<div class="modal-bg hidden" id="modalGanda" role="dialog" aria-modal="true" aria-labelledby="gdJudul">
+  <div class="modal modal-ganda">
+    <h2 id="gdJudul" style="margin:0 0 4px;font-size:20px">Tinjau soal yang sama</h2>
+    <p class="small muted" id="gdInfo" style="margin:0 0 12px"></p>
+    <label for="gdPaket" class="hidden" id="gdPaketLbl">Bandingkan dengan paket</label><select id="gdPaket" class="hidden" style="margin-bottom:12px"></select>
+    <div id="gdIsi"></div>
+    <div class="row modal-aksi"><button type="button" class="btn btn-primary" id="gdTutup">Tutup</button></div>
+  </div>
+</div>
 <div class="modal-bg hidden" id="modalKoreksi" role="dialog" aria-modal="true" aria-labelledby="krJudul">
   <form class="modal modal-koreksi" id="fKoreksi" novalidate>
     <h2 id="krJudul" style="margin:0 0 4px;font-size:20px">Koreksi soal</h2>
@@ -1713,7 +1722,7 @@
     return rows.map(urai).filter((r) => r.some((c) => c.trim() !== ""));
   }
 
-  let siapImport = null, nPeriksa = 0;
+  let siapImport = null, nPeriksa = 0, ganda = null;
   const URL_GAMBAR = window.KONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "") + "/storage/v1/object/public/";
   // ---------- Pemeriksaan link gambar soal (v3.20) ----------
   // Link https dicek ke Storage di server: file dihapus/diganti nama, beda huruf besar-kecil, bucket privat,
@@ -1751,7 +1760,7 @@
   }
   async function periksa() {
     const giliran = ++nPeriksa;
-    siapImport = null; $("btnImport").disabled = true;
+    siapImport = null; ganda = null; $("btnImport").disabled = true;
     const rows = parseTabel($("soalTeks").value);
     // Baris judul: kolom dibaca berdasarkan judulnya (urutan bebas, kolom topik opsional).
     // Tanpa baris judul: urutan lama kategori|soal|A|B|C|D|E|kunci|pembahasan|gambar.
@@ -1849,7 +1858,26 @@
     const urut = App.urutSubtes([...new Set(hasil.map((q) => q.subtes))]);
     hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
     const n = {}; hasil.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
-    let html = `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: ${urut.map((k) => esc(k) + " " + n[k]).join(" · ") || "-"}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
+    // Soal ganda: isi soal (bukan nama file) dibandingkan dengan paket lain di server (v3.21).
+    let htmlGanda = "";
+    if (hasil.length) {
+      $("cekHasil").innerHTML = '<p class="small muted">Membandingkan isi soal dengan paket lain…</p>';
+      try {
+        const r = await App.rpc("admin_cek_duplikat", { p_tryout: $("soalTo").value || null, p_soal: hasil.map((q) => ({ soal: q.soal, opsi: q.opsi, gambar: q.gambar || "" })) });
+        if (giliran !== nPeriksa) return;
+        if (r && r.paket && r.paket.length) {
+          ganda = { paket: r.paket, baris: hasil.map((q) => q._baris), baru: hasil.map((q) => ({ soal: q.soal, opsi: q.opsi, gambar: q.gambar })) };
+          htmlGanda = `<div class="alert alert-warn gd-peringatan" role="alert"><b>⚠️ Soal sudah diupload, pada paket ${r.paket.map((p) => `"${esc(p.judul)}"`).join(", ")}.</b>
+            <ul class="gd-daftar">${r.paket.map((p, i) => `<li><span><b>${esc(p.judul)}</b> · ${p.sama} dari ${r.jumlah} soal sama (${p.persen}%) · ${p.aktif ? "tampil ke peserta" : "disembunyikan"}</span>
+              <button type="button" class="btn btn-ghost btn-sm" data-gd="${i}">Tinjau soal yang sama</button></li>`).join("")}</ul>
+            <label class="gd-setuju"><input type="checkbox" id="gdSetuju"> Saya sudah meninjau dan tetap ingin import soal ini</label></div>`;
+        }
+      } catch (e) {
+        if (giliran !== nPeriksa) return;
+        warn.push(`Soal ganda belum bisa dicek (${App.pesanError(e)}). Jalankan migrasi v3.21 agar soal yang sudah diupload di paket lain terdeteksi.`);
+      }
+    }
+    let html = htmlGanda + `<div class="alert ${err.length ? "alert-bad" : "alert-info"}">Terbaca <b>${hasil.length}</b> soal valid: ${urut.map((k) => esc(k) + " " + n[k]).join(" · ") || "-"}${err.length ? ` · <b>${err.length} baris bermasalah</b> (perbaiki dulu)` : ""}</div>`;
     const berTopik = hasil.filter((q) => q.topik);
     if (hasil.length) {
       const per = {}; berTopik.forEach((q) => { const k = q.subtes + " – " + q.topik; per[k] = (per[k] || 0) + 1; });
@@ -1874,8 +1902,38 @@
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
     if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${App.mt(App.potongMath(q.soal, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
     $("cekHasil").innerHTML = html;
-    if (!err.length && hasil.length) { siapImport = hasil.map(({ _baris, ...q }) => q); $("btnImport").disabled = false; }
+    if (!err.length && hasil.length) { siapImport = hasil.map(({ _baris, ...q }) => q); $("btnImport").disabled = !!ganda; }
+    if (ganda) {
+      $("gdSetuju").onchange = (e) => { $("btnImport").disabled = !(siapImport && e.target.checked); };
+      $("cekHasil").querySelectorAll("[data-gd]").forEach((b) => (b.onclick = () => bukaGanda(+b.dataset.gd)));
+    }
   }
+  // Menu tinjauan: soal dari file berdampingan dengan soal yang sama di paket lain.
+  function kartuSoalGanda(q, label) {
+    const opsi = Object.keys(q.opsi || {}).filter((k) => String(q.opsi[k] ?? "").trim());
+    const gbr = q.gambar ? decodeURIComponent(String(q.gambar).split(/[?#]/)[0].split("/").pop() || "") : "";
+    return `<div class="gd-kol"><div class="gd-lbl">${label}</div><div class="gd-soal">${App.mt(App.teksSoal(q.soal || ""))}</div>
+      <ol class="gd-opsi">${opsi.map((k) => `<li><b>${k}</b> ${App.mt(String(q.opsi[k]))}</li>`).join("")}</ol>${gbr ? `<div class="small muted">Gambar: ${esc(gbr)}</div>` : ""}</div>`;
+  }
+  let tutupGanda = null;
+  function isiGanda(i) {
+    const p = ganda.paket[i];
+    $("gdInfo").textContent = `${p.sama} dari ${ganda.baru.length} soal di file sama dengan paket "${p.judul}" (${p.jumlah_soal} soal, ${p.aktif ? "tampil ke peserta" : "disembunyikan"}). Mirip berarti teksnya hampir sama (≥ 90%) dengan angka dan gambar yang sama.`;
+    $("gdIsi").innerHTML = p.cocok.map((c) => `<article class="gd-pasang"><div class="gd-kepala"><span class="badge ${c.mirip >= 1 ? "b-bad" : "b-warn"}">${c.mirip >= 1 ? "Persis sama" : "Mirip " + Math.round(c.mirip * 100) + "%"}</span></div>
+      <div class="gd-dua">${kartuSoalGanda(ganda.baru[c.baris], `File · baris ${ganda.baris[c.baris]}`)}${kartuSoalGanda(c, `${esc(p.judul)} · no. ${c.nomor}`)}</div></article>`).join("");
+    $("gdIsi").scrollTop = 0;
+  }
+  function bukaGanda(i) {
+    const banyak = ganda.paket.length > 1;
+    $("gdPaket").classList.toggle("hidden", !banyak); $("gdPaketLbl").classList.toggle("hidden", !banyak);
+    $("gdPaket").innerHTML = ganda.paket.map((p, j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(p.judul)} (${p.sama} soal sama)</option>`).join("");
+    $("gdPaket").onchange = () => isiGanda(+$("gdPaket").value);
+    isiGanda(i);
+    tutupGanda = App.bukaDialog($("modalGanda"));
+  }
+  $("gdTutup").onclick = () => tutupGanda && tutupGanda();
+  // paket tujuan ikut menentukan hasil cek soal ganda (paket tujuan tidak dibandingkan)
+  $("soalTo").addEventListener("change", () => { if ($("soalTeks").value.trim()) periksa(); });
   $("btnCek").onclick = periksa;
   $("soalTeks").oninput = () => { siapImport = null; $("btnImport").disabled = true; };
   // File CSV dari Excel ("CSV (Comma delimited)") tersimpan dalam Windows-1252, bukan UTF-8.
