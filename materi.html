@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="config.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -51,6 +51,9 @@
 
   // SKB Hukum: topik banyak, jadi pakai satu tombol "Semua topik" yang membuka pemilih (cari + daftar, jumlah materi per topik)
   const PILIH = prog === "skb";
+  // status Live Activity dibuat sebelum tampilkan() dipanggil: dulu dideklarasikan di bawah,
+  // sehingga membuka satu materi (?m=) error "Cannot access 'liveId' before initialization" dan macet di "Memuat materi"
+  let liveId = null, liveHal = null, liveMati = false, liveJeda = null;
   const mid = App.param("m");
   if (mid) return tampilkan(mid);
 
@@ -132,7 +135,6 @@
   }
 
   // ---------------- Live Activity: materi yang sedang dibuka (judul & halaman saja) ----------------
-  let liveId = null, liveHal = null, liveMati = false, liveJeda = null;
   function liveKirim() {
     if (!liveId || liveMati || document.hidden) return;
     App.rpc("live_jejak", { p_jenis: "materi", p_ref: liveId, p_bagian: liveHal })
@@ -293,7 +295,15 @@
     let jeda;
     window.addEventListener("resize", () => { clearTimeout(jeda); jeda = setTimeout(() => { halaman.forEach(ukur); terlihat.forEach(gambar); }, 200); });
   }
-})();
+})().catch((e) => {
+  // jangan biarkan halaman tertahan di "Memuat materi…" bila ada error tak terduga
+  if (e && e.message === "redirect") return;
+  const box = document.getElementById("isi");
+  if (box && box.querySelector(".loading")) box.innerHTML = `<div class="card" style="text-align:center;margin-top:20px"><h2>Materi belum bisa ditampilkan</h2>
+    <p class="muted" style="margin:0 auto 16px">Terjadi kendala saat memuat halaman. Muat ulang halaman, atau hubungi admin bila tetap terjadi.</p>
+    <button type="button" class="btn btn-primary" onclick="location.reload()">Muat ulang</button></div>`;
+  console.error(e);
+});
 </script>
 </body>
 </html>
