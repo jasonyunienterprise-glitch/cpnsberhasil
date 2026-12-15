@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=50"></script>
-<script src="app.js?v=50"></script>
+<script src="config.js?v=51"></script>
+<script src="app.js?v=51"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -57,6 +57,7 @@
       <div id="qImg"></div>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts" role="group" aria-label="Pilihan jawaban"></div>
+      <p class="q-simpan" id="qSimpan"></p>
       <div id="pvInfo"></div>
       <div class="qfoot">
         <button type="button" class="btn btn-ghost" id="btnPrev">‹ Sebelumnya</button>
@@ -69,7 +70,9 @@
         <div><h3 id="npJudul">Nomor soal</h3><span class="small muted" id="npCount"></span></div>
         <button type="button" class="btn btn-ghost btn-sm nav-tutup" id="btnNavTutup">Tutup</button>
       </div>
+      <div class="np-saring" id="npSaring" role="group" aria-label="Tampilkan nomor soal"></div>
       <div id="nav"></div>
+      <p class="small muted np-kosong hidden" id="npKosong"></p>
       <div class="legend" aria-hidden="true">
         <span><b class="lg-k ans">1</b>Terjawab</span><span><b class="lg-k ragu">2</b>Ragu-ragu</span>
         <span><b class="lg-k ans ragu">3</b>Terjawab, ragu</span><span><b class="lg-k">4</b>Kosong</span><span><b class="lg-k cur">5</b>Sedang dibuka</span>
@@ -242,13 +245,35 @@
     $("nav").innerHTML = html + "</div>";
     $("nav").querySelectorAll("button").forEach((b) => (b.onclick = () => { tutupSheet(false); go(+b.dataset.i); }));
   }
+  // pintasan panel nomor: Semua soal / Kosong / Ragu-ragu (soal terjawab + ragu tetap terhitung ragu-ragu)
+  let saring = "";
+  const SARING = [["", "Semua soal"], ["kosong", "Kosong"], ["ragu", "Ragu-ragu"]];
+  const cocokSaring = (q, f) => !f || (f === "kosong" ? !jawaban[q.id] : ragu.has(q.id));
   function paintNav() {
     $("nav").querySelectorAll("button").forEach((b) => {
       const i = +b.dataset.i, q = soal[i], j = !!jawaban[q.id], r = ragu.has(q.id);
       b.className = (j ? "ans" : "") + (r ? " ragu" : "") + (i === cur ? " cur" : "");
-      b.setAttribute("aria-label", `Soal ${i + 1}, ${j ? "terjawab" : "kosong"}${r ? ", ditandai ragu-ragu" : ""}`);
+      b.setAttribute("aria-label", `Soal ${i + 1}, ${j ? "terjawab" : "kosong"}${r ? ", ditandai ragu-ragu" : ""}${i === cur ? ", sedang dibuka" : ""}`);
       if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      b.hidden = !cocokSaring(q, saring);
     });
+    // judul kategori ikut disembunyikan bila semua nomornya tersaring
+    $("nav").querySelectorAll(".qnav").forEach((g) => {
+      const ada = [...g.children].some((b) => !b.hidden); g.hidden = !ada;
+      const h = g.previousElementSibling; if (h && h.classList.contains("subhead")) h.hidden = !ada;
+    });
+    const n = { "": N, kosong: soal.filter((q) => !jawaban[q.id]).length, ragu: soal.filter((q) => ragu.has(q.id)).length };
+    const box = $("npSaring");
+    if (!box.children.length) {
+      box.innerHTML = SARING.map(([k, l]) => `<button type="button" class="np-chip" data-saring="${k}" aria-pressed="false"><span class="l">${l}</span><b class="n"></b></button>`).join("");
+      box.querySelectorAll("[data-saring]").forEach((x) => (x.onclick = () => { saring = x.dataset.saring; paintNav(); }));
+    }
+    box.querySelectorAll("[data-saring]").forEach((x) => {
+      const k = x.dataset.saring; x.setAttribute("aria-pressed", String(k === saring)); x.querySelector(".n").textContent = n[k]; x.setAttribute("aria-label", `${SARING.find((y) => y[0] === k)[1]}, ${n[k]} soal`);
+    });
+    const kosongTampil = saring && !n[saring];
+    $("npKosong").classList.toggle("hidden", !kosongTampil);
+    $("npKosong").textContent = !kosongTampil ? "" : saring === "kosong" ? "Semua soal sudah dijawab." : "Tidak ada soal yang ditandai ragu-ragu.";
   }
   // ukuran huruf soal: 5 tingkat, bawaan tingkat 3 (tengah); diingat di perangkat ini
   const FS = [[15, 14.5], [16.5, 15.5], [18, 17], [20.5, 19], [23, 21.5]];
@@ -297,7 +322,7 @@
   }
   function render() {
     const q = soal[cur], no = cur + 1;
-    $("qNo").innerHTML = `Soal ${no}<span class="sr-only"> dari ${N}</span>`;
+    $("qNo").innerHTML = `Soal ${no} <span class="q-dari">dari ${N}</span>`;
     $("qSub").textContent = q.subtes;
     $("qTopik").textContent = URUT_DATAR ? "" : q.topik || "";
     $("navHpLbl").textContent = `Soal ${no}/${N}`;
@@ -315,7 +340,8 @@
       }
       return `<button type="button" class="opt${sel ? " sel" : ""}${kls}" data-k="${k}" aria-pressed="${sel}"><span class="l">${HURUF[i]}</span><span class="t">${App.mt(q.opsi[k])}</span>${tag}</button>`;
     }).join("");
-    $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = () => pilih(b.dataset.k)));
+    $("qOpts").querySelectorAll(".opt").forEach((b) => (b.onclick = (e) => pilih(b.dataset.k, e)));
+    tandaSimpanSoal();
     $("btnLapor").classList.toggle("hidden", !!PRATINJAU || !q.id);
     $("btnLapor").setAttribute("aria-label", "Laporkan soal nomor " + no);
     $("btnLapor").onclick = () => App.laporSoal(q.id, "nomor " + no);
@@ -342,9 +368,16 @@
     liveTandai(true);
   }
 
-  function pilih(k) {
+  // Klik ganda / ketuk dua kali pada opsi yang sama dulu membatalkan pilihan (klik kedua dianggap "batal"),
+  // sehingga jawaban tercatat kosong. Klik kedua dari klik ganda dan klik ulang < 0,7 detik kini diabaikan;
+  // membatalkan tetap bisa dengan mengklik opsi yang sama sekali lagi setelah jeda.
+  let terakhirPilih = { id: null, k: null, t: 0 };
+  function pilih(k, e) {
     const q = soal[cur];
-    if (jawaban[q.id] === k) { delete jawaban[q.id]; pending[q.id] = null; }   // klik lagi = batal
+    const ulang = terakhirPilih.id === q.id && terakhirPilih.k === k && Date.now() - terakhirPilih.t < 700;
+    if (jawaban[q.id] === k && ((e && e.detail > 1) || ulang)) return;
+    if (jawaban[q.id] !== k) terakhirPilih = { id: q.id, k, t: Date.now() };
+    if (jawaban[q.id] === k) { delete jawaban[q.id]; pending[q.id] = null; }   // klik lagi (setelah jeda) = batal
     else { jawaban[q.id] = k; pending[q.id] = k; }
     render(); jadwalSimpan(); liveTandai(false);
   }
@@ -411,6 +444,16 @@
       if (terbuka("modal") && !mengirim) return tutupModal();
       if ($("navpanel").classList.contains("buka")) return tutupSheet(true);
     }
+    // panel nomor di HP: Tab berputar di dalam panel selama panel terbuka
+    if (e.key === "Tab" && $("navpanel").classList.contains("buka")) {
+      const f = [...$("navpanel").querySelectorAll("button:not([hidden]):not([disabled])")].filter((x) => x.offsetParent);
+      if (f.length) {
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { e.preventDefault(); f[0].focus(); }
+      }
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.matches("input:not([type=checkbox]),textarea,select") || terbuka("modal") || terbuka("modalTab") || terbuka("lb")) return;
     const k = e.key.toUpperCase();
@@ -427,6 +470,21 @@
   function statusSimpan(jenis, teks) {   // jenis: proses | ok | gagal
     $("saveStat").dataset.s = jenis; $("saveStat").textContent = teks;
     $("btnCoba").classList.toggle("hidden", jenis !== "gagal" || berakhir);
+    tandaSimpanSoal();
+  }
+  // Baris kecil di bawah opsi: membedakan pilihan yang baru dibuat dari jawaban yang sudah tersimpan di server
+  function tandaSimpanSoal() {
+    const el = $("qSimpan"); if (!el) return;
+    const q = soal[cur], k = q && jawaban[q.id];
+    if (PRATINJAU || !q) { el.textContent = ""; return; }
+    const huruf = k ? HURUF[opsiUrut(q).indexOf(k)] || k : "";
+    const belum = q.id in pending || (dalamKirim && q.id in dalamKirim);
+    const s = $("saveStat").dataset.s;
+    if (!k && !belum) { el.textContent = ""; el.dataset.s = ""; return; }
+    if (!k) { el.dataset.s = s === "gagal" ? "gagal" : "proses"; el.textContent = s === "gagal" ? "Pembatalan jawaban belum tersimpan." : "Membatalkan jawaban…"; return; }
+    if (!belum) { el.dataset.s = "ok"; el.textContent = `Jawaban ${huruf} tersimpan.`; return; }
+    el.dataset.s = s === "gagal" ? "gagal" : "proses";
+    el.textContent = s === "gagal" ? `Pilihan ${huruf} dicatat di perangkat ini, belum tersimpan ke server. Dicoba lagi otomatis.` : `Pilihan ${huruf} dicatat, sedang disimpan…`;
   }
   const tersimpan = () => statusSimpan("ok", terakhirTersimpan ? "✓ Tersimpan " + jam(terakhirTersimpan) : "✓ Tersimpan");
   function simpanLokal() {

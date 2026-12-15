@@ -1994,3 +1994,28 @@ html.gelap #lvAntreKartu.lv-ada{border-color:#4A3A12}
 @media (max-width:640px){.gd-dua{grid-template-columns:minmax(0,1fr)}.modal-ganda{padding:20px}}
 /* Pulihkan urutan dari Excel (admin) */
 .pu-tbl td,.pu-tbl th{vertical-align:top}
+/* Ruang ujian: posisi soal, pintasan Kosong / Ragu-ragu, tanda simpan per soal */
+.q-dari{font-weight:600;color:var(--muted);font-size:.82em}
+.np-saring{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:12px 0 4px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.np-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:5px 4px;border:0;border-left:1.5px solid var(--line);background:var(--card);font:600 12.5px/1.2 var(--font);color:var(--muted);cursor:pointer}
+.np-chip:first-child{border-left:0}
+.np-chip .n{font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.np-chip:hover{background:var(--sky)}
+.np-chip[aria-pressed=true]{background:var(--navy);color:#fff}
+.np-chip[aria-pressed=true] .n{color:#fff}
+.np-chip:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:10px}
+html.gelap .np-chip[aria-pressed=true]{background:var(--sky-2);color:var(--ink)}
+html.gelap .np-chip[aria-pressed=true] .n{color:var(--ink)}
+.np-kosong{margin:12px 0 0}
+.qnav[hidden],.subhead[hidden],.qnav button[hidden]{display:none}
+.q-simpan{min-height:20px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.q-simpan[data-s=ok]{color:var(--ok)}
+.q-simpan[data-s=gagal]{color:var(--bad);font-weight:600}
+/* Katalog Try Out: akses yang sudah terbuka untuk peserta */
+.ds-aktif{background:var(--ok);color:#fff}
+html.gelap .ds-aktif{color:#0B2418}
+.ds-to .ds-tag{row-gap:8px}
+.to-grup + .to-grup{margin-top:28px}
+.ds-st{display:flex;margin-top:-4px}
+.ds-aktif svg{fill:none;stroke:currentColor;stroke-width:3}
+html.gelap .lg-k.ragu:not(.ans){background:var(--yellow-50);border-color:var(--yellow-700);color:var(--ink)}
