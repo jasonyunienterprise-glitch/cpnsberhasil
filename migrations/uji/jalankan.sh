@@ -64,3 +64,6 @@ $P -d uji_cpns -f 19_uji_v3_18.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_19_telegram.sql
 $P -d uji_cpns -f ../v3_19_telegram.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 20_uji_v3_19.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_20_cek_gambar.sql
+$P -d uji_cpns -f ../v3_20_cek_gambar.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 21_uji_v3_20.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

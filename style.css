@@ -1974,3 +1974,6 @@ html.gelap #lvAntreKartu.lv-ada{border-color:#4A3A12}
   .lv-pill{white-space:normal}
   .lv-filter .lv-f-cari{flex-basis:100%}
 }
+/* Gambar soal yang belum dapat dimuat (ujian, hasil, latihan) */
+.gbr-tak-muat{margin:10px 0}
+.gbr-aksi{gap:8px;margin-top:10px;flex-wrap:wrap}

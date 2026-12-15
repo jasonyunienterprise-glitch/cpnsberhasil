@@ -10,10 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -801,6 +801,8 @@
   async function muatRingkas() {
     $("rkWaktu").textContent = "Data per " + App.fmtTgl(new Date().toISOString());
     let r;
+    // gambar rusak di paket yang tampil ke peserta (v3.20); gagal dicek tidak menghalangi ringkasan
+    const cekGbr = App.rpc("admin_cek_gambar", {}).then((x) => (x && x.soal) || [], () => null);
     try { r = await App.rpc("admin_ringkasan", {}); if (!r || !Array.isArray(r.paket)) throw new Error("Ringkasan belum tersedia."); }
     catch (e) {
       const m = pesanHapus(e);
@@ -826,12 +828,23 @@
       if (p.pakai_jadwal && p.selesai && new Date(p.selesai).getTime() < kini) tambah(1, "Jadwal sudah ditutup " + App.fmtTgl(p.selesai) + ", paket masih tampil", "ubah");
       if (p.laporan_baru) tambah(1, `${p.laporan_baru} laporan soal baru`, "laporan");
     });
+    const gbr = await cekGbr;
+    if (gbr) {
+      const per = {}; gbr.forEach((g) => (per[g.tryout_id] = per[g.tryout_id] || []).push(g));
+      Object.values(per).forEach((l) => {
+        const p = r.paket.find((x) => x.id === l[0].tryout_id) || { id: l[0].tryout_id, judul: l[0].judul, program: l[0].program, tipe: l[0].tipe };
+        const no = l.map((g) => g.nomor).sort((a, b) => a - b);
+        masalah.push({ p, nama: `[${namaKat(p)}] ${p.judul}`, tingkat: 2, aksi: "soal",
+          teks: `${l.length} gambar soal tidak bisa tampil ke peserta (no. ${no.slice(0, 12).join(", ")}${no.length > 12 ? ", …" : ""}). Buka soal lalu Koreksi kolom gambarnya` });
+      });
+    }
     masalah.sort((a, b) => b.tingkat - a.tingkat);
     $("rkMasalah").innerHTML = masalah.length ? `<ul class="rk-list">${masalah.map((m, i) => `<li class="${m.tingkat > 1 ? "rk-berat" : ""}">
         <span class="rk-ikon" aria-hidden="true">${m.tingkat > 1 ? "!" : "i"}</span>
         <span class="rk-isi"><b>${esc(m.nama)}</b><span>${esc(m.teks)}</span></span>
         <button type="button" class="btn btn-ghost btn-sm" data-rk="${i}">${m.aksi === "ubah" ? "Ubah paket" : m.aksi === "laporan" ? "Lihat laporan" : "Buka soal"}</button></li>`).join("")}</ul>`
-      : '<div class="alert alert-info">Semua paket yang tampil ke peserta sudah punya soal, kunci, dan pembahasan.</div>';
+      : `<div class="alert alert-info">Semua paket yang tampil ke peserta sudah punya soal, kunci, dan pembahasan${gbr ? ", dan semua gambarnya bisa dimuat" : ""}.</div>`;
+    if (!gbr) $("rkMasalah").insertAdjacentHTML("beforeend", '<p class="small muted" style="margin:8px 0 0">Gambar soal belum diperiksa otomatis. Jalankan migrasi v3.20 agar gambar yang hilang di Storage langsung muncul di sini.</p>');
     $("rkMasalah").querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => {
       const m = masalah[+b.dataset.rk]; m.aksi === "ubah" ? bukaUbahPaket(m.p.id) : m.aksi === "laporan" ? keTab("tLaporan") : bukaSoalPaket(m.p.id);
     }));
@@ -1311,6 +1324,14 @@
     if (!Object.keys(ubah).length) return pesan("Belum ada yang diubah.");
     if ($("krAlasan").value.trim().length < 5) { $("krAlasan").focus(); return pesan("Tulis alasan koreksi (minimal 5 huruf)."); }
     $("krSimpan").disabled = true;
+    if (ubah.gambar) {
+      $("krPesan").innerHTML = '<p class="small muted">Memeriksa gambar…</p>';
+      const g = await cekSatuGambar(ubah.gambar);
+      if (g.galat) { $("krSimpan").disabled = false; $("krGambar").focus(); return pesan(esc(g.galat)); }
+      ubah.gambar = g.url; $("krPesan").innerHTML = "";
+      if (ubah.gambar === (q.gambar ?? null)) delete ubah.gambar;
+      if (!Object.keys(ubah).length) { $("krSimpan").disabled = false; return pesan("Belum ada yang diubah."); }
+    }
     try {
       const r = await App.rpc("admin_koreksi_soal", { p_question: q.id, p_ubah: ubah, p_alasan: $("krAlasan").value.trim(),
         p_laporan: krLaporan.length && $("krTutup").checked ? krLaporan : null });
@@ -1381,6 +1402,12 @@
     if (salah.length) return pesan(`${salah.length} rumus belum benar: ${salah.map((x) => `<code>${esc(x.raw)}</code>`).join(", ")}`);
     const nomor = Math.max(1, Math.min(+$("tsNomor").value || daftarSoal.length + 1, daftarSoal.length + 1));
     $("tsSimpan").disabled = true;
+    if (soal.gambar) {
+      $("tsPesan").innerHTML = '<p class="small muted">Memeriksa gambar…</p>';
+      const g = await cekSatuGambar(soal.gambar);
+      if (g.galat) { $("tsSimpan").disabled = false; return pesan(esc(g.galat), $("tsGambar")); }
+      soal.gambar = g.url; $("tsPesan").innerHTML = "";
+    }
     try {
       const no = await App.rpc("admin_tambah_soal", { p_tryout: id, p_soal: soal, p_nomor: nomor });
       tutupTambah(); App.toast(`Soal ditambahkan sebagai no. ${no}`);
@@ -1688,6 +1715,40 @@
 
   let siapImport = null, nPeriksa = 0;
   const URL_GAMBAR = window.KONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "") + "/storage/v1/object/public/";
+  // ---------- Pemeriksaan link gambar soal (v3.20) ----------
+  // Link https dicek ke Storage di server: file dihapus/diganti nama, beda huruf besar-kecil, bucket privat,
+  // atau link halaman berbagi (Google Drive dsb.) ditolak sebelum sampai ke peserta.
+  const MASALAH_GBR = {
+    bukan_link: "bukan link gambar (tulis nama file atau link https lengkap)",
+    bukan_link_gambar: "ini link halaman berbagi (Google Drive, Dropbox, dll.), bukan file gambar. Upload gambarnya ke Supabase Storage",
+    bucket_tidak_ada: "bucket Storage pada link tidak ada",
+    bucket_privat: "bucket Storage masih privat. Ubah jadi Public di Supabase → Storage",
+    beda_huruf: "huruf besar/kecil nama file tidak sama dengan file di Storage",
+    file_hilang: "file tidak ada di Storage (mungkin sudah dihapus atau diganti nama)",
+    tidak_termuat: "gambar tidak bisa dibuka dari browser ini",
+  };
+  const teksMasalahGbr = (c) => (MASALAH_GBR[c.masalah] || c.masalah) + (c.saran ? `. Link yang benar: ${c.saran}` : "");
+  const muatGambarUji = (u) => new Promise((ok) => {
+    const im = new Image(), t = setTimeout(() => ok(false), 10000);
+    im.onload = () => { clearTimeout(t); ok(im.naturalWidth > 0); }; im.onerror = () => { clearTimeout(t); ok(false); }; im.src = u;
+  });
+  // Hasil: { url: link yang disimpan } atau { galat: kalimat untuk admin }.
+  async function cekSatuGambar(nilai) {
+    if (!nilai) return { url: nilai };
+    if (!/^https?:\/\//i.test(nilai)) {
+      let ada; try { ada = (await App.rpc("admin_cari_gambar", { p_nama: [nilai] })) || {}; }
+      catch (e) { return { galat: `Gambar "${nilai}" belum bisa dicari di Storage: ${App.pesanError(e)}. Tulis link gambar lengkap (https://…).` }; }
+      const f = ada[nilai];
+      if (!f) return { galat: `File gambar "${nilai}" tidak ditemukan di Storage. Periksa ejaan nama file (termasuk .png/.jpg) atau upload dulu filenya.` };
+      if (!f.publik) return { galat: `Bucket "${f.bucket}" belum publik, jadi gambar tidak tampil ke peserta. Ubah jadi Public di Supabase → Storage.` };
+      return { url: URL_GAMBAR + encodeURIComponent(f.bucket) + "/" + f.path.split("/").map(encodeURIComponent).join("/") };
+    }
+    let c = null;
+    try { c = ((await App.rpc("admin_cek_gambar", { p_tryout: null, p_url: [nilai] })) || {}).url?.[nilai] || null; } catch (e) { c = null; }
+    if (c && c.masalah && c.masalah !== "link_luar") return { galat: "Gambar: " + teksMasalahGbr(c) + "." };
+    if ((!c || c.masalah === "link_luar") && !(await muatGambarUji(nilai))) return { galat: "Gambar: link tidak bisa dibuka (" + MASALAH_GBR.tidak_termuat + "). Periksa linknya, atau upload gambar ke Supabase Storage." };
+    return { url: nilai };
+  }
   async function periksa() {
     const giliran = ++nPeriksa;
     siapImport = null; $("btnImport").disabled = true;
@@ -1721,7 +1782,7 @@
       if (Object.keys(opsi).length < 2) return err.push(`Baris ${no}: opsi jawaban kurang`);
       if (Object.keys(opsi).length < 5) warn.push(`Baris ${no}: hanya ${Object.keys(opsi).length} opsi`);
       if (topik.length > 60) return err.push(`Baris ${no}: topik terlalu panjang (maks. 60 huruf)`);
-      const item = { subtes: sub, topik: topik.replace(/\s+/g, " "), soal, opsi, pembahasan: pemb || "", gambar: gbr || "", _baris: no };
+      const item = { subtes: sub, topik: topik.replace(/\s+/g, " "), soal, opsi, pembahasan: pemb || "", gambar: gbr || "", _gbrAsli: gbr || "", _baris: no };
       const kunci = (kunci0 || "").toUpperCase().replace(/\s/g, "");
       const berbobot = /[A-E][:=]?-?\d/.test(kunci);
       if (berbobot) {
@@ -1768,6 +1829,23 @@
         infoGambar = `${namaFile.length - Object.keys(hilang).length} dari ${namaFile.length} file gambar ditemukan di Storage.`;
       }
     }
+    // Link https lengkap dari Excel juga dicek ke Storage (dulu lolos tanpa dicek).
+    const linkPenuh = [...new Set(hasil.map((q) => q._gbrAsli).filter((g) => g && /^https?:\/\//i.test(g)))];
+    if (linkPenuh.length) {
+      $("cekHasil").innerHTML = `<p class="small muted">Memeriksa ${linkPenuh.length} link gambar…</p>`;
+      let cek = null;
+      try { cek = ((await App.rpc("admin_cek_gambar", { p_tryout: null, p_url: linkPenuh })) || {}).url || {}; }
+      catch (e) { warn.push(`Link gambar belum bisa dicek otomatis (${App.pesanError(e)}). Jalankan migrasi v3.20, lalu periksa lagi.`); }
+      if (giliran !== nPeriksa) return;
+      if (cek) {
+        const per = {};
+        hasil.forEach((q) => { const c = cek[q._gbrAsli]; if (c && c.masalah) (per[q._gbrAsli] = per[q._gbrAsli] || { c, b: [] }).b.push(q._baris); });
+        Object.entries(per).forEach(([u, { c, b }]) => (c.masalah === "link_luar"
+          ? warn.push(`Baris ${b.join(", ")}: gambar memakai link di luar Supabase Storage (${u}). Pastikan link itu file gambar yang bisa dibuka siapa saja.`)
+          : err.push(`Baris ${b.join(", ")}: gambar ${u} — ${teksMasalahGbr(c)}.`)));
+      }
+    }
+    hasil.forEach((q) => delete q._gbrAsli);
     const urut = App.urutSubtes([...new Set(hasil.map((q) => q.subtes))]);
     hasil.sort((a, b) => urut.indexOf(a.subtes) - urut.indexOf(b.subtes));
     const n = {}; hasil.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));

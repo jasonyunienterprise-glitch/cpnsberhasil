@@ -838,7 +838,7 @@ try {
   // ---------- Laporkan soal (dipakai di ujian, hasil, latihan) ----------
   const JENIS_LAPORAN = [["kunci", "Kunci jawaban keliru"], ["soal", "Teks soal atau pilihan keliru"],
     ["gambar", "Gambar tidak muncul atau tidak jelas"], ["pembahasan", "Pembahasan kurang jelas"], ["lain", "Lainnya"]];
-  function laporSoal(idSoal, label) {
+  function laporSoal(idSoal, label, jenisAwal) {
     return new Promise((selesai) => {
       const asal = document.activeElement, bg = document.createElement("div");
       bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "lpJudul");
@@ -846,7 +846,7 @@ try {
         <h2 id="lpJudul" style="margin:0 0 4px;font-size:20px">Laporkan soal${label ? " " + esc(label) : ""}</h2>
         <p class="small muted" style="margin:0 0 14px">Admin memeriksa setiap laporan. Statusnya tampil di halaman hasil.</p>
         <fieldset class="lp-jenis"><legend class="small" style="font-weight:700;margin-bottom:6px">Apa yang keliru?</legend>
-          ${JENIS_LAPORAN.map(([v, t], i) => `<label class="lp-opsi"><input type="radio" name="lpJenis" value="${v}"${i ? "" : " checked"}> ${t}</label>`).join("")}</fieldset>
+          ${JENIS_LAPORAN.map(([v, t], i) => `<label class="lp-opsi"><input type="radio" name="lpJenis" value="${v}"${v === (jenisAwal || "kunci") ? " checked" : ""}> ${t}</label>`).join("")}</fieldset>
         <label for="lpCatatan" style="margin-top:12px">Catatan <span class="muted small" id="lpWajib">(opsional)</span></label>
         <textarea id="lpCatatan" maxlength="500" rows="3" style="min-height:84px;font-family:var(--font);font-size:15px" placeholder="Contoh: menurut Pasal 5 ayat 2 jawabannya C"></textarea>
         <div class="small muted" style="text-align:right"><span id="lpHitung">0</span>/500</div>
@@ -870,7 +870,44 @@ try {
         try { await rpc("lapor_soal", { p_question: idSoal, p_jenis: jenis, p_catatan: cat.value.trim() || null }); toast("Laporan terkirim. Terima kasih."); tutup(true); }
         catch (err) { bg.querySelector("#lpPesan").innerHTML = `<div class="alert alert-bad">${esc(pesanError(err))}</div>`; btn.disabled = false; }
       };
-      bg.querySelector("[name=lpJenis]").focus();
+      bg.querySelector("[name=lpJenis]:checked").focus();
+    });
+  }
+
+  // ---------- Gambar soal (ujian, hasil, latihan) ----------
+  // Sinyal lemah sering membuat satu gambar gagal sesaat. Sebelum menyerah, gambar dicoba lagi 2×
+  // (jeda 1,5 dan 4 detik) dengan penanda baru agar browser tidak memakai kegagalan yang tersimpan.
+  const urlUlang = (u, n) => (n ? u + (u.includes("?") ? "&" : "?") + "ulang=" + n + "-" + Date.now() : u);
+  function tahanGambar(img, url, gagal) {
+    let n = 0;
+    img.onerror = () => {
+      if (!img.isConnected) return;
+      if (n >= 2) { img.onerror = null; gagal(); return; }
+      n++; setTimeout(() => { if (img.isConnected) img.src = urlUlang(url, n); }, n === 1 ? 1500 : 4000);
+    };
+  }
+  // Unduh gambar lebih awal (maks. 3 sekaligus) supaya saat soalnya dibuka gambar sudah ada di cache.
+  const _pramuat = [];
+  function pramuatGambar(urls) {
+    const antre = [...new Set(urls.filter(Boolean))];
+    const jalan = () => { const u = antre.shift(); if (!u) return; const im = new Image(); _pramuat.push(im); im.onload = im.onerror = jalan; im.src = u; };
+    for (let i = 0; i < 3; i++) jalan();
+  }
+  // Untuk daftar pembahasan: setiap img.rev-img yang tetap gagal diganti pesan + tombol muat ulang & lapor.
+  function rapikanGambar(root, lapor) {
+    root.querySelectorAll("img.rev-img:not([data-tahan])").forEach((img) => {
+      img.dataset.tahan = "1";
+      const url = img.getAttribute("src"), alt = img.alt;
+      const pasang = (el) => tahanGambar(el, url, () => {
+        const d = document.createElement("div");
+        d.className = "alert alert-warn gbr-tak-muat"; d.setAttribute("role", "status");
+        d.innerHTML = `${esc(alt || "Gambar soal")} belum dapat dimuat.<div class="row gbr-aksi"><button type="button" class="btn btn-ghost btn-sm" data-gbr-ulang>Muat ulang gambar</button>${lapor ? `<button type="button" class="btn btn-ghost btn-sm" data-gbr-lapor>Laporkan gambar</button>` : ""}</div>`;
+        el.replaceWith(d);
+        d.querySelector("[data-gbr-ulang]").onclick = () => { const baru = img.cloneNode(); baru.onerror = null; d.replaceWith(baru); pasang(baru); baru.src = urlUlang(url, 9); };
+        if (lapor) d.querySelector("[data-gbr-lapor]").onclick = () => lapor(d);
+      });
+      pasang(img);
+      if (img.complete && img.naturalWidth === 0 && url) img.src = urlUlang(url, 9); // sudah gagal sebelum dipasang
     });
   }
 
@@ -993,6 +1030,6 @@ try {
   window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
     const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
 
-  window.App = { mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

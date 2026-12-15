@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -116,6 +116,7 @@
     if ($("btnLanjut")) { $("btnLanjut").onclick = lanjut; $("btnLanjut").focus(); }
     if ($("fPaket")) $("fPaket").onchange = (e) => mulai(e.target.value ? semua.filter((q) => q.judul === e.target.value) : semua);
     if ($("btnLapor")) $("btnLapor").onclick = () => App.laporSoal(q.id, "nomor " + q.no);
+    App.rapikanGambar(box, diperiksa ? () => App.laporSoal(q.id, "nomor " + q.no, "gambar") : null);
     if ($("btnSimpan")) $("btnSimpan").onclick = async () => {
       const b = $("btnSimpan"), mau = !q.tersimpan; b.disabled = true;
       try { await App.rpc("simpan_soal", { p_attempt: q.attempt_id, p_question: q.id, p_simpan: mau }); q.tersimpan = mau;

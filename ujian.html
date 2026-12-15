@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </head>
 <body>
 <header class="exam-top" id="examTop">
@@ -180,6 +180,7 @@
   App.pasangTema(App.programDariKode(data.program || (data.jenis === "SKB" ? "SKB" : "SKD")));
 
   const soal = data.soal, N = soal.length;
+  App.pramuatGambar(soal.map((q) => q.gambar)); // gambar sudah di cache sebelum soalnya dibuka
   // muat KaTeX lebih dulu bila ada rumus, agar soal pertama tidak berkedip dari teks mentah ke rumus
   await App.siapMath(soal.flatMap((q) => [q.soal, q.pembahasan, ...Object.values(q.opsi || {})]));
   const offset = new Date(data.server_now).getTime() - Date.now();
@@ -273,6 +274,22 @@
     $("qCount").textContent = dj + "/" + N + " dijawab";
     $("npCount").textContent = dj + " dari " + N + " terjawab";
   }
+  // Gambar soal: dicoba ulang otomatis; bila tetap gagal, peserta bisa memuat ulang atau melapor tanpa keluar dari ujian.
+  function tampilGambar(q, no, ulang) {
+    const box = $("qImg"); delete box.dataset.gagal;
+    if (!q.gambar) { box.innerHTML = ""; return; }
+    const src = ulang ? App.urlUlang(q.gambar, 9) : q.gambar;
+    box.innerHTML = `<button type="button" class="q-img" id="btnImg" aria-label="Perbesar gambar soal nomor ${no}"><img src="${esc(src)}" alt="Gambar soal nomor ${no}"><span class="q-img-tip" aria-hidden="true">Ketuk untuk memperbesar</span></button>`;
+    App.tahanGambar(box.querySelector("img"), q.gambar, () => {
+      if (soal[cur] !== q) return;
+      box.dataset.gagal = "1";
+      box.innerHTML = `<div class="alert alert-warn gbr-tak-muat" role="status">Gambar soal nomor ${no} belum dapat dimuat. ${navigator.onLine ? "Coba muat ulang, atau laporkan bila tetap kosong." : "Perangkat sedang offline; gambar dimuat lagi otomatis saat koneksi kembali."} Waktu tetap berjalan, jadi kamu bisa lanjut ke soal lain dulu.
+        <div class="row gbr-aksi"><button type="button" class="btn btn-ghost btn-sm" id="btnGbrUlang">Muat ulang gambar</button>${PRATINJAU ? "" : `<button type="button" class="btn btn-ghost btn-sm" id="btnGbrLapor">Laporkan gambar</button>`}</div></div>`;
+      $("btnGbrUlang").onclick = () => tampilGambar(q, no, true);
+      if ($("btnGbrLapor")) $("btnGbrLapor").onclick = () => App.laporSoal(q.id, "nomor " + no, "gambar");
+    });
+    $("btnImg").onclick = () => bukaGambar(q.gambar, no);
+  }
   function render() {
     const q = soal[cur], no = cur + 1;
     $("qNo").innerHTML = `Soal ${no}<span class="sr-only"> dari ${N}</span>`;
@@ -280,13 +297,7 @@
     $("qTopik").textContent = q.topik || "";
     $("navHpLbl").textContent = `Soal ${no}/${N}`;
     hitungDijawab();
-    $("qImg").innerHTML = q.gambar
-      ? `<button type="button" class="q-img" id="btnImg" aria-label="Perbesar gambar soal nomor ${no}"><img src="${esc(q.gambar)}" alt="Gambar soal nomor ${no}"><span class="q-img-tip" aria-hidden="true">Ketuk untuk memperbesar</span></button>` : "";
-    if (q.gambar) {
-      const img = $("qImg").querySelector("img");
-      img.onerror = () => { $("qImg").innerHTML = `<div class="alert alert-warn">Gambar soal nomor ${no} tidak dapat dimuat. Periksa koneksi, lalu muat ulang halaman. Jika tetap kosong, laporkan ke admin.</div>`; };
-      $("btnImg").onclick = () => bukaGambar(q.gambar, no);
-    }
+    tampilGambar(q, no);
     $("qText").innerHTML = App.mt(App.teksSoal(q.soal));
     // kunci opsi asli (A–E) disimpan sebagai jawaban; huruf tampilan mengikuti urutan acak
     const urut = opsiUrut(q);
@@ -460,6 +471,7 @@
     return kirimJalan;
   }
   $("btnCoba").onclick = () => { clearTimeout(timerSimpan); kirim(); };
+  window.addEventListener("online", () => { if ($("qImg").dataset.gagal) tampilGambar(soal[cur], cur + 1, true); });
   window.addEventListener("online", () => { if (menungguWaktuHabis) selesai(true); else kirim(); liveKirim(); liveLaporUlang(); });
   window.addEventListener("beforeunload", (e) => {
     if (!PRATINJAU && !berakhir && (adaPending() || dalamKirim)) { e.preventDefault(); e.returnValue = ""; }
