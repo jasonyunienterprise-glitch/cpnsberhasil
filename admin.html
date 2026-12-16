@@ -6,36 +6,54 @@
 <title>Admin — CPNS Berhasil</title>
 <meta name="description" content="Halaman admin CPNS Berhasil.">
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="config.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main><div class="wrap">
-  <h1>Admin</h1>
+  <h1 class="sr-only" id="admH1">Admin</h1>
   <div id="noAdmin" class="alert alert-bad hidden">Akun ini bukan admin.</div>
   <div id="panel" class="admin-layout hidden">
-    <div class="tabs" id="tabs">
-      <button data-tab="tRingkas" class="on">Ringkasan</button>
-      <button data-tab="tLive">Live Activity <span class="badge b-bad hidden" id="lvBadge"></span></button>
-      <button data-tab="tTo">Paket Try Out</button>
-      <button data-tab="tSoal">Soal</button>
-      <button data-tab="tLaporan">Laporan soal <span class="badge b-warn hidden" id="lpBadge"></span></button>
-      <button data-tab="tMateri">Materi</button>
-      <button data-tab="tVoucher">Voucher</button>
-      <button data-tab="tHarga">Harga Paket</button>
-      <button data-tab="tDash">Tampilan Dashboard</button>
-      <button data-tab="tPeserta">Peserta & Hasil</button>
-      <button data-tab="tUser">Pengguna</button>
-      <button data-tab="tFu">Follow Up WA</button>
-      <button data-tab="tAudit">Log Audit</button>
-    </div>
+    <div class="adm-latar" id="admLatar" hidden></div>
+    <aside class="adm-rail" id="admRail" aria-label="Menu admin">
+      <div class="adm-rail-kepala">
+        <a class="adm-merek" href="admin.html"><img src="logo-sm.png" alt="CPNS Berhasil" width="60" height="32"><span>Admin</span></a>
+        <button type="button" class="adm-tutup" id="admTutup" aria-label="Tutup menu admin"></button>
+      </div>
+      <nav class="tabs adm-menu" id="tabs" aria-label="Menu admin">
+        <div class="adm-grup" role="group" aria-labelledby="agPantau"><span class="adm-grup-l" id="agPantau">Pantau</span>
+          <button data-tab="tRingkas" class="on" data-ik="chart">Ringkasan</button>
+          <button data-tab="tLive" data-ik="bolt">Live Activity <span class="badge b-bad hidden" id="lvBadge"></span></button>
+          <button data-tab="tLaporan" data-ik="flag">Laporan soal <span class="badge b-warn hidden" id="lpBadge"></span></button>
+        </div>
+        <div class="adm-grup" role="group" aria-labelledby="agKonten"><span class="adm-grup-l" id="agKonten">Konten</span>
+          <button data-tab="tTo" data-ik="clipboard">Paket Try Out</button>
+          <button data-tab="tSoal" data-ik="file">Soal</button>
+          <button data-tab="tMateri" data-ik="book">Materi</button>
+          <button data-tab="tDash" data-ik="home">Tampilan Dashboard</button>
+        </div>
+        <div class="adm-grup" role="group" aria-labelledby="agJual"><span class="adm-grup-l" id="agJual">Penjualan</span>
+          <button data-tab="tHarga" data-ik="ticket">Harga Paket</button>
+          <button data-tab="tVoucher" data-ik="star">Voucher</button>
+          <button data-tab="tFu" data-ik="phone">Follow Up WA</button>
+        </div>
+        <div class="adm-grup" role="group" aria-labelledby="agPeserta"><span class="adm-grup-l" id="agPeserta">Peserta</span>
+          <button data-tab="tPeserta" data-ik="trophy">Peserta &amp; Hasil</button>
+          <button data-tab="tUser" data-ik="user">Pengguna</button>
+        </div>
+        <div class="adm-grup" role="group" aria-labelledby="agSistem"><span class="adm-grup-l" id="agSistem">Sistem</span>
+          <button data-tab="tAudit" data-ik="shield">Log Audit</button>
+        </div>
+      </nav>
+      <div class="adm-rail-kaki"><a href="dashboard.html" class="adm-peserta-link" id="admLihatPeserta">Lihat sisi peserta</a>
+        <button type="button" class="adm-peserta-link adm-tema" data-tema-btn><span class="tm-ico"></span><span class="tm-teks"></span></button></div>
+    </aside>
     <div>
 
     <!-- ============ RINGKASAN ============ -->
@@ -213,12 +231,94 @@
 
     <!-- ============ HARGA PAKET ============ -->
     <section id="tHarga" class="hidden">
-      <div class="card">
-        <h2 style="margin-bottom:4px">Harga paket</h2>
-        <p class="small muted" style="margin:0">Harga normal tampil dicoret saat ada harga promo. Kosongkan harga promo untuk menghentikan diskon.
-          Isi waktu mulai dan berakhir untuk flash sale: harga kembali normal otomatis setelah waktunya habis.</p>
+      <div class="card hp-kepala">
+        <h2 style="margin-bottom:4px">Harga Paket</h2>
+        <p class="small muted" style="margin:0 0 10px">Atur teks kartu paket dan harganya. Peserta hanya melihat versi yang sudah diterbitkan.</p>
+        <div class="hp-sub" role="tablist" aria-label="Bagian Harga Paket">
+          <button type="button" role="tab" id="hsKonten" aria-selected="true" aria-controls="hpKonten">Deskripsi &amp; fasilitas</button>
+          <button type="button" role="tab" id="hsHarga" aria-selected="false" aria-controls="hpHarga" tabindex="-1">Harga &amp; promo</button>
+        </div>
       </div>
-      <div id="hList"><div class="loading">Memuat…</div></div>
+
+      <div id="hpKonten" role="tabpanel" aria-labelledby="hsKonten">
+        <div class="kp-produk" id="kpProduk" role="group" aria-label="Pilih produk"></div>
+        <div id="kpPesan" role="status"></div>
+        <div class="kp-grid">
+          <form class="card kp-form" id="kpForm" novalidate>
+            <div class="kp-status" id="kpStatus"></div>
+            <h3>Informasi paket</h3>
+            <div class="kp-kolom">
+              <label for="kpNama">Nama tampilan</label>
+              <input id="kpNama" autocomplete="off" aria-describedby="kpNamaN">
+              <div class="kp-hitung" id="kpNamaN"></div>
+            </div>
+            <div class="kp-kolom">
+              <label for="kpLabel">Label <span class="muted small">(opsional)</span></label>
+              <input id="kpLabel" autocomplete="off" aria-describedby="kpLabelN" placeholder="mis. Fokus SKD">
+              <div class="kp-hitung" id="kpLabelN"></div>
+            </div>
+            <div class="kp-kolom">
+              <label for="kpDesk">Deskripsi singkat</label>
+              <textarea id="kpDesk" rows="4" aria-describedby="kpDeskN"></textarea>
+              <div class="kp-hitung" id="kpDeskN"></div>
+            </div>
+            <h3 style="margin-top:18px">Fasilitas</h3>
+            <p class="small muted" style="margin:0 0 10px">Tiga fasilitas tampil teratas di kartu, sisanya masuk "Fasilitas lainnya". Hapus centang untuk menyembunyikan tanpa menghapus.</p>
+            <ol class="kp-fas" id="kpFas" aria-label="Daftar fasilitas"></ol>
+            <button type="button" class="btn btn-ghost btn-sm" id="kpTambah">Tambah fasilitas</button>
+            <div class="kp-aksi">
+              <button type="button" class="btn btn-ghost" id="kpSimpan">Simpan draf</button>
+              <button type="button" class="btn btn-ghost" id="kpPratinjau" aria-haspopup="dialog">Pratinjau</button>
+              <button type="button" class="btn btn-ghost" id="kpBatal">Batalkan perubahan</button>
+              <button type="button" class="btn btn-ghost" id="kpRevisi" aria-haspopup="dialog">Ambil versi sebelumnya</button>
+              <button type="button" class="btn btn-primary" id="kpTerbit">Terbitkan</button>
+            </div>
+          </form>
+          <aside class="kp-pratinjau" aria-labelledby="kpPratJudul">
+            <div class="kp-prat-kepala"><b id="kpPratJudul">Pratinjau kartu</b><span class="badge b-info">Langsung</span></div>
+            <div id="kpKartu" class="kp-kartu"></div>
+            <a class="btn btn-ghost btn-sm" href="paket.html" target="_blank" rel="noopener" style="margin-top:12px">Lihat sisi peserta</a>
+          </aside>
+        </div>
+        <button type="button" class="btn btn-ghost kp-lihat" id="kpLihat" aria-haspopup="dialog">Lihat kartu</button>
+      </div>
+
+      <div id="hpHarga" role="tabpanel" aria-labelledby="hsHarga" hidden>
+        <div class="card">
+          <h3 style="margin:0 0 4px">Harga &amp; promo</h3>
+          <p class="small muted" style="margin:0">Harga normal tampil dicoret saat ada harga promo. Kosongkan harga promo untuk menghentikan diskon.
+            Isi waktu mulai dan berakhir untuk flash sale: harga kembali normal otomatis setelah waktunya habis.</p>
+        </div>
+        <div id="hList"><div class="loading">Memuat…</div></div>
+      </div>
+
+      <div class="modal-bg hidden" id="kpDlgKartu" role="dialog" aria-modal="true" aria-labelledby="kpDlgKartuJudul">
+        <div class="modal kp-dlg-kartu">
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap;margin:0 0 12px">
+            <h2 id="kpDlgKartuJudul" style="margin:0;font-size:20px">Pratinjau kartu</h2>
+            <button type="button" class="dlg-tutup" data-kp-tutup aria-label="Tutup pratinjau"></button>
+          </div>
+          <p class="small muted" style="margin:0 0 12px">Begini kartu tampil di halaman Paket &amp; Pembelian setelah diterbitkan.</p>
+          <div id="kpDlgKartuIsi"></div>
+        </div>
+      </div>
+      <div class="modal-bg hidden" id="kpDlgRevisi" role="dialog" aria-modal="true" aria-labelledby="kpDlgRevisiJudul">
+        <div class="modal" style="max-width:560px">
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap;margin:0 0 6px">
+            <h2 id="kpDlgRevisiJudul" style="margin:0;font-size:20px">Versi sebelumnya</h2>
+            <button type="button" class="dlg-tutup" data-kp-tutup aria-label="Tutup"></button>
+          </div>
+          <p class="small muted" style="margin:0 0 12px">Versi yang dipilih menjadi draf. Peserta tetap melihat versi terbit sampai kamu menerbitkannya.</p>
+          <div id="kpRevisiIsi" class="kp-revisi"></div>
+        </div>
+      </div>
+      <div class="modal-bg hidden" id="kpDlgTanya" role="alertdialog" aria-modal="true" aria-labelledby="kpTanyaJudul" aria-describedby="kpTanyaIsi">
+        <div class="modal">
+          <h2 id="kpTanyaJudul" style="margin:0 0 8px;font-size:20px"></h2>
+          <p id="kpTanyaIsi" class="small" style="margin:0"></p>
+          <div class="row modal-aksi"><button type="button" class="btn btn-ghost" id="kpTanyaTidak">Batal</button><button type="button" class="btn btn-primary" id="kpTanyaYa"></button></div>
+        </div>
+      </div>
     </section>
 
     <!-- ============ TAMPILAN DASHBOARD ============ -->
@@ -354,9 +454,14 @@
     <section id="tUser" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pengguna</h2><input id="uCari" type="search" placeholder="Cari nama/email…" aria-label="Cari pengguna" class="cari-kecil"></div>
-        <p class="small muted">Menampilkan 200 pengguna terbaru. Perubahan status admin dan penghapusan akun tercatat di Log Audit.</p>
+        <p class="small muted"><span id="uInfo">Menampilkan 200 pengguna terbaru.</span> Perubahan status admin dan penghapusan akun tercatat di Log Audit.</p>
         <div class="row hidden" id="uPilihBar" style="margin-bottom:8px"><span class="small" id="uPilihJml"></span><button class="btn btn-ghost btn-sm btn-hapus" id="uHapusPilih">Hapus akun yang dipilih</button></div>
         <div id="uList" class="tbl-wrap"></div>
+        <nav class="row u-hal hidden" id="uHal" aria-label="Halaman pengguna" style="justify-content:space-between;align-items:center;margin-top:12px">
+          <button type="button" class="btn btn-ghost btn-sm" id="uSebelum">Sebelumnya</button>
+          <span class="small muted" id="uHalTeks" aria-live="polite"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="uBerikut">Berikutnya</button>
+        </nav>
       </div>
       <div class="card hidden" id="aksBox">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="aksJudul">Akses peserta</h2><button class="btn btn-ghost btn-sm" id="aksTutup" type="button">Tutup</button></div>
@@ -452,6 +557,18 @@
     </div>
   </div>
 </div></main>
+<div class="modal-bg hidden adm-cari-bg" id="admCari" role="dialog" aria-modal="true" aria-labelledby="admCariJudul">
+  <div class="modal adm-cari">
+    <h2 class="sr-only" id="admCariJudul">Cari di admin</h2>
+    <div class="adm-cari-isi">
+      <span class="adm-cari-ik" aria-hidden="true"></span>
+      <input id="admCariQ" type="text" role="combobox" aria-expanded="true" aria-controls="admCariHasil" aria-autocomplete="list" autocomplete="off" placeholder="Cari menu, paket, materi, voucher…" aria-label="Cari apa saja">
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="admCariHasil" class="adm-cari-hasil" role="listbox" aria-label="Hasil pencarian"></ul>
+    <p class="small muted adm-cari-kaki" id="admCariInfo" aria-live="polite"></p>
+  </div>
+</div>
 
 <div id="lvModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="lvmJudul">
   <div class="modal lv-modal">
@@ -545,8 +662,16 @@
 (async () => {
   const s = await App.wajibLogin();
   const prof = await App.profil();
-  App.topbar(document.getElementById("top"), { sesi: s, admin: prof && prof.is_admin, sidebar: false });
+  const adm = !!(prof && prof.is_admin);
+  // bilah atas admin: menu (HP), breadcrumb, Cari apa saja (Ctrl/Cmd+K), Peserta, tema, akun. Navigasi peserta tidak ditampilkan.
+  App.topbar(document.getElementById("top"), { sesi: s, admin: adm, sidebar: false, adminShell: adm,
+    adminKiri: adm ? `<button type="button" class="adm-burger" id="admBurger" aria-controls="admRail" aria-expanded="false" aria-label="Buka menu admin">${App.ico("menu")}</button>
+      <nav class="adm-jejak" aria-label="Lokasi"><span id="admGrup">Pantau</span><span aria-hidden="true">›</span><b id="admJudul" aria-current="page">Ringkasan</b></nav>` : "",
+    adminKanan: adm ? `<button type="button" class="adm-cari-btn" data-adm-cari aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${App.ico("search")}<span class="adm-cari-teks">Cari apa saja…</span><kbd>Ctrl K</kbd><span class="sr-only">Cari di admin</span></button>
+      <a class="btn btn-ghost btn-sm adm-ke-peserta" href="dashboard.html">${App.ico("eye")}<span>Peserta</span></a>` : "" });
   if (!prof || !prof.is_admin) { document.getElementById("noAdmin").classList.remove("hidden"); return; }
+  document.body.classList.add("adm-shell");
+  if (/Mac|iPhone|iPad/.test(navigator.platform || "")) document.querySelectorAll(".adm-cari-btn kbd").forEach((k) => (k.textContent = "⌘ K"));
   document.getElementById("panel").classList.remove("hidden");
   const $ = (id) => document.getElementById(id), sb = App.sb, esc = App.esc;
 
@@ -569,7 +694,7 @@
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
     ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
     if (b.dataset.tab !== "tLive") lvBerhenti();
-    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: muatHarga, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -2409,9 +2534,35 @@
     App.toast(ok + " akun dihapus" + (gagal.length ? `. ${gagal.length} gagal: ${gagal[0]}` : ""), gagal.length ? 9000 : 4000);
     muatUser();
   }
+  // Lebih dari 200 akun: admin_pengguna_hal (v3.23) membagi per halaman; tanpa migrasi kembali ke 200 terbaru.
+  const U_BATAS = 200;
+  let uOffset = 0, uHalAda = true;
+  async function ambilUser() {
+    const cari = $("uCari").value.trim() || null;
+    if (uHalAda) {
+      try {
+        const r = await App.rpc("admin_pengguna_hal", { p_cari: cari, p_offset: uOffset, p_batas: U_BATAS });
+        if (r && Array.isArray(r.baris)) return { list: r.baris, total: Number(r.total) || 0 };
+        uHalAda = false;   // jawaban tak dikenal: pakai daftar lama
+      } catch (e) { if (!((e && e.code === "PGRST202") || /could not find the function/i.test((e && e.message) || ""))) throw e; uHalAda = false; }
+    }
+    return { list: (await App.rpc("admin_pengguna", { p_cari: cari })) || [], total: null };
+  }
+  function aturHalUser(n, total) {
+    if (total == null) { $("uInfo").textContent = "Menampilkan 200 pengguna terbaru."; $("uHal").classList.add("hidden"); return; }
+    const dari = n ? uOffset + 1 : 0, sampai = uOffset + n;
+    $("uInfo").textContent = `${total.toLocaleString("id-ID")} pengguna${$("uCari").value.trim() ? " cocok" : ""}, terbaru lebih dulu.`;
+    $("uHal").classList.toggle("hidden", total <= U_BATAS);
+    $("uHalTeks").textContent = `${dari.toLocaleString("id-ID")}–${sampai.toLocaleString("id-ID")} dari ${total.toLocaleString("id-ID")}`;
+    $("uSebelum").disabled = uOffset === 0;
+    $("uBerikut").disabled = sampai >= total;
+  }
+  $("uSebelum").onclick = () => { uOffset = Math.max(0, uOffset - U_BATAS); muatUser(); };
+  $("uBerikut").onclick = () => { uOffset += U_BATAS; muatUser(); };
   async function muatUser() {
     try {
-      const list = await App.rpc("admin_pengguna", { p_cari: $("uCari").value.trim() || null });
+      const { list, total } = await ambilUser();
+      aturHalUser(list.length, total);
       $("uList").innerHTML = list.length ? `<table><thead><tr><th><span class="sr-only">Pilih</span></th><th>Nama</th><th>Email</th><th class="num">Try Out</th><th>Daftar</th><th>Peran</th></tr></thead><tbody>${list.map((u) => `<tr>
         <td>${bolehHapus(u) ? `<input type="checkbox" data-pilih="${u.id}" aria-label="Pilih ${esc(u.nama || u.email || "")}">` : ""}</td>
         <td>${esc(u.nama || "-")}</td><td class="small">${esc(u.email || "")}</td><td class="num">${u.jumlah_to} <button class="btn btn-ghost btn-sm" data-aks="${u.id}" data-nama="${esc(u.nama || u.email || "")}">Akses</button></td><td class="small">${App.fmtTgl(u.created_at)}</td>
@@ -2478,7 +2629,7 @@
   };
   $("kejOk").onclick = () => $("modalKej").classList.add("hidden");
   $("modalKej").onclick = (e) => { if (e.target.id === "modalKej") $("modalKej").classList.add("hidden"); };
-  $("uCari").oninput = () => { clearTimeout(tmrU); tmrU = setTimeout(muatUser, 400); };
+  $("uCari").oninput = () => { clearTimeout(tmrU); tmrU = setTimeout(() => { uOffset = 0; muatUser(); }, 400); };
 
   // ================= HARGA PAKET =================
   const rpA = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
@@ -2817,6 +2968,283 @@
     muatKartuDash();
   }));
 
+  // ================= HARGA PAKET: Deskripsi & fasilitas (editor kartu produk) | Harga & promo =================
+  const KP_BATAS = { nama: 54, label: 24, deskripsi: 180, fas: 85, nFas: 12 };
+  const KP_PRODUK = [["FULL_SKD", "Full Akses SKD"], ["FULL_SKB", "Full Akses SKB Hukum"], ["FULL_KOMBO", "Paket Komplit"], ["PER_TO", "Beli per Try Out"]];
+  const ADA_HTML = /<\s*[a-zA-Z/!]/;
+  let kpData = null, kpHarga = {}, kpKode = "FULL_SKD", kpAsal = null, kpTutup = null, kpMigrasi = true, kpSub = "konten";
+  const kpBaris = () => (kpData || []).find((x) => x.kode === kpKode) || { kode: kpKode, versi: 0 };
+  const kpSalin = (o) => JSON.parse(JSON.stringify(o));
+  // isi awal editor: draf di server → versi terbit → teks lama halaman Paket (bawaan)
+  const kpSumber = (r) => r.draf ? ["draf", r.draf] : r.terbit ? ["terbit", r.terbit] : ["bawaan", App.kontenBawaan(r.kode, (kpHarga[r.kode] || {}).nama || r.nama_internal)];
+  function kpBaca() {
+    return { nama: $("kpNama").value, label: $("kpLabel").value, deskripsi: $("kpDesk").value,
+      fasilitas: [...$("kpFas").children].map((li) => ({ teks: li.querySelector("input[type=text]").value, tampil: li.querySelector("input[type=checkbox]").checked })) };
+  }
+  const kpRapi = (o) => JSON.stringify({ nama: o.nama.trim(), label: (o.label || "").trim(), deskripsi: o.deskripsi.trim().replace(/\s+/g, " "),
+    fasilitas: (o.fasilitas || []).map((f) => ({ teks: String(f.teks || "").trim(), tampil: f.tampil !== false })) });
+  const kpUbah = () => kpAsal !== null && kpRapi(kpBaca()) !== kpAsal;
+
+  function kpIsiForm(isi) {
+    $("kpNama").value = isi.nama || ""; $("kpLabel").value = isi.label || ""; $("kpDesk").value = isi.deskripsi || "";
+    $("kpFas").innerHTML = "";
+    (isi.fasilitas || []).forEach((f) => kpTambahFas(f));
+    kpAsal = kpRapi(kpBaca());
+    kpSegarkan();
+  }
+  function kpTambahFas(f, fokus) {
+    const li = document.createElement("li"); li.className = "kp-fas-baris";
+    li.innerHTML = `<input type="checkbox" ${f.tampil === false ? "" : "checked"}>
+      <span class="kp-fas-isi"><input type="text" autocomplete="off"><span class="kp-hitung"></span></span>
+      <button type="button" class="btn btn-ghost btn-sm kp-ikon" data-geser="-1">${App.ico("up")}</button>
+      <button type="button" class="btn btn-ghost btn-sm kp-ikon" data-geser="1">${App.ico("down")}</button>
+      <button type="button" class="btn btn-ghost btn-sm kp-ikon kp-hapus" data-hapus>${App.ico("trash")}</button>`;
+    li.querySelector("input[type=text]").value = f.teks || "";
+    $("kpFas").appendChild(li);
+    if (fokus) li.querySelector("input[type=text]").focus();
+  }
+  // nomor, label aksesibel, penghitung, tombol nonaktif di ujung daftar, pratinjau langsung
+  function kpSegarkan() {
+    const hitung = (el, n, batas) => { el.textContent = `${n}/${batas}`; el.classList.toggle("lebih", n > batas); };
+    hitung($("kpNamaN"), $("kpNama").value.trim().length, KP_BATAS.nama);
+    hitung($("kpLabelN"), $("kpLabel").value.trim().length, KP_BATAS.label);
+    hitung($("kpDeskN"), $("kpDesk").value.trim().replace(/\s+/g, " ").length, KP_BATAS.deskripsi);
+    const baris = [...$("kpFas").children];
+    let urutTampil = 0;
+    baris.forEach((li, i) => {
+      const inp = li.querySelector("input[type=text]"), cb = li.querySelector("input[type=checkbox]"), n = i + 1;
+      inp.setAttribute("aria-label", `Fasilitas ${n}`); cb.setAttribute("aria-label", `Tampilkan fasilitas ${n}`);
+      li.querySelector("[data-geser='-1']").setAttribute("aria-label", `Naikkan fasilitas ${n}`);
+      li.querySelector("[data-geser='1']").setAttribute("aria-label", `Turunkan fasilitas ${n}`);
+      li.querySelector("[data-hapus]").setAttribute("aria-label", `Hapus fasilitas ${n}`);
+      li.querySelector("[data-geser='-1']").disabled = i === 0;
+      li.querySelector("[data-geser='1']").disabled = i === baris.length - 1;
+      hitung(li.querySelector(".kp-hitung"), inp.value.trim().length, KP_BATAS.fas);
+      const tampil = cb.checked && inp.value.trim();
+      if (tampil) urutTampil++;
+      li.classList.toggle("kp-sembunyi", !cb.checked);
+      li.dataset.posisi = tampil ? (urutTampil <= 3 ? "atas" : "lainnya") : "";
+    });
+    $("kpTambah").disabled = baris.length >= KP_BATAS.nFas;
+    $("kpTambah").textContent = baris.length >= KP_BATAS.nFas ? `Maksimal ${KP_BATAS.nFas} fasilitas` : "Tambah fasilitas";
+    const h = kpHarga[kpKode];
+    const kartu = App.kartuProduk(kpKode, kpBaca(), h, { satuan: kpKode === "PER_TO", tombol: `<span class="btn ${kpKode === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" aria-hidden="true">Lihat rincian</span>`,
+      hemat: kpKode === "FULL_KOMBO" && kpHarga.FULL_SKD && kpHarga.FULL_SKB && h ? Math.max(0, kpHarga.FULL_SKD.harga + kpHarga.FULL_SKB.harga - h.harga) : 0 });
+    $("kpKartu").innerHTML = kartu;
+    kpStatus();
+  }
+  const tglK = (d) => new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+  function kpStatus() {
+    const r = kpBaris(), [sumber] = kpSumber(r), ubah = kpUbah();
+    const terbit = r.terbit ? `Terbit ${r.terbit_at ? tglK(r.terbit_at) : ""}${r.terbit_oleh ? " oleh " + esc(r.terbit_oleh) : ""}` : "Belum pernah diterbitkan: peserta melihat teks lama";
+    const draf = ubah ? `<span class="badge b-warn">Perubahan belum disimpan</span>`
+      : sumber === "draf" ? `<span class="badge b-info">Draf tersimpan${r.draf_at ? " " + tglK(r.draf_at) : ""}, belum terbit</span>`
+      : `<span class="badge b-ok">Sama dengan yang dilihat peserta</span>`;
+    $("kpStatus").innerHTML = `${draf}<span class="small muted">${terbit}</span>`;
+    $("kpBatal").disabled = !ubah && sumber !== "draf";
+    $("kpRevisi").disabled = !r.revisi;
+    $("kpSimpan").disabled = !ubah;
+    $("kpProduk").querySelectorAll("button").forEach((b) => {
+      const x = (kpData || []).find((y) => y.kode === b.dataset.kode) || {};
+      b.querySelector(".kp-tanda").textContent = b.dataset.kode === kpKode && ubah ? "Belum disimpan" : x.draf ? "Ada draf" : x.terbit ? "Terbit" : "Teks lama";
+    });
+  }
+  function kpPesan(teks, jenis) { $("kpPesan").innerHTML = teks ? `<div class="alert ${jenis === "ok" ? "alert-info" : "alert-bad"}" style="margin:0 0 12px">${teks}</div>` : ""; }
+
+  // validasi: draf boleh belum lengkap, tetapi batas panjang & tanpa HTML berlaku; terbit wajib lengkap
+  function kpPeriksa(terbit) {
+    const o = kpBaca(), fasEl = [...$("kpFas").children];
+    const salah = (el, pesan) => ({ el, pesan });
+    for (const [el, v, b, nama] of [[$("kpNama"), o.nama, KP_BATAS.nama, "Nama tampilan"], [$("kpLabel"), o.label, KP_BATAS.label, "Label"], [$("kpDesk"), o.deskripsi.replace(/\s+/g, " "), KP_BATAS.deskripsi, "Deskripsi"]]) {
+      if (v.trim().length > b) return salah(el, `${nama} maksimal ${b} karakter (sekarang ${v.trim().length}). Ringkas dulu sebelum menyimpan.`);
+      if (ADA_HTML.test(v)) return salah(el, `${nama} tidak boleh berisi kode HTML.`);
+    }
+    for (let i = 0; i < o.fasilitas.length; i++) {
+      const v = o.fasilitas[i].teks.trim(), el = fasEl[i].querySelector("input[type=text]");
+      if (v.length > KP_BATAS.fas) return salah(el, `Fasilitas ${i + 1} maksimal ${KP_BATAS.fas} karakter (sekarang ${v.length}).`);
+      if (ADA_HTML.test(v)) return salah(el, `Fasilitas ${i + 1} tidak boleh berisi kode HTML.`);
+    }
+    if (terbit) {
+      if (o.nama.trim().length < 3) return salah($("kpNama"), "Isi nama tampilan (minimal 3 karakter) sebelum menerbitkan.");
+      if (!o.deskripsi.trim()) return salah($("kpDesk"), "Isi deskripsi singkat sebelum menerbitkan.");
+      if (!o.fasilitas.some((f) => f.tampil && f.teks.trim())) {
+        const el = fasEl.length ? fasEl[0].querySelector("input[type=text]") : $("kpTambah");
+        return salah(el, "Tampilkan minimal satu fasilitas sebelum menerbitkan.");
+      }
+    }
+    return null;
+  }
+  function kpTandai(m) {
+    document.querySelectorAll("#kpForm [aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
+    if (!m) return false;
+    kpPesan(esc(m.pesan));
+    if (m.el.tagName !== "BUTTON") m.el.setAttribute("aria-invalid", "true");
+    m.el.focus();
+    return true;
+  }
+  function kpGagal(e) {
+    const k = App.kodeError(e);
+    if (k === "KONTEN_BENTROK") {
+      kpPesan(`${esc(App.pesanError(e))} <button type="button" class="btn btn-ghost btn-sm" id="kpMuatUlang" style="margin-left:8px">Muat versi terbaru</button>`);
+      $("kpMuatUlang").onclick = () => kpMuat(true);
+      return;
+    }
+    const peta = { KONTEN_NAMA_KOSONG: "kpNama", KONTEN_NAMA_PANJANG: "kpNama", KONTEN_LABEL_PANJANG: "kpLabel", KONTEN_DESKRIPSI_KOSONG: "kpDesk", KONTEN_DESKRIPSI_PANJANG: "kpDesk" };
+    kpPesan(esc(App.pesanError(e)));
+    if (peta[k]) $(peta[k]).focus();
+  }
+  // dialog konfirmasi (terbit, pulihkan, buang perubahan)
+  function kpTanya(judul, isi, ya) {
+    return new Promise((selesai) => {
+      $("kpTanyaJudul").textContent = judul; $("kpTanyaIsi").textContent = isi; $("kpTanyaYa").textContent = ya;
+      let hasil = false;
+      const tutup = App.bukaDialog($("kpDlgTanya"), { awal: () => $("kpTanyaYa"), saatTutup: () => selesai(hasil) });
+      $("kpTanyaYa").onclick = () => { hasil = true; tutup(); };
+      $("kpTanyaTidak").onclick = () => tutup();
+    });
+  }
+  const kpBolehPindah = async () => !kpUbah() || await kpTanya("Buang perubahan?", "Perubahan pada produk ini belum disimpan sebagai draf.", "Buang perubahan");
+
+  async function kpMuat(paksa) {
+    if (kpData && !paksa) { kpSegarkan(); return; }
+    kpPesan("");
+    try {
+      const [d, H] = await Promise.all([App.rpc("admin_konten_paket"), App.rpc("admin_daftar_harga").catch(() => [])]);
+      kpData = d || []; kpHarga = {};
+      (H || []).forEach((h) => (kpHarga[h.kode] = { ...h, harga: h.harga_berlaku ?? h.harga, promo_aktif: h.harga_berlaku != null && h.harga_berlaku < h.harga_dasar }));
+      kpMigrasi = true;
+    } catch (e) {
+      if ((e && e.code === "PGRST202") || /could not find the function/i.test((e && e.message) || "")) {
+        kpMigrasi = false;
+        kpPesan("Editor ini butuh migrasi <b>v3_23_konten_paket.sql</b>. Jalankan di Supabase SQL Editor, lalu muat ulang halaman. Sampai saat itu peserta tetap melihat teks lama.");
+        $("kpForm").querySelectorAll("button,input,textarea").forEach((x) => (x.disabled = true));
+        return;
+      }
+      kpPesan(esc(App.pesanError(e))); return;
+    }
+    $("kpProduk").innerHTML = KP_PRODUK.filter(([k]) => kpData.some((x) => x.kode === k)).map(([k, n]) => {
+      const r = kpData.find((x) => x.kode === k);
+      return `<button type="button" class="kp-pilih kp-pilih-${App.GAYA_PRODUK[k][0]}" data-kode="${k}" aria-pressed="${k === kpKode}">${App.ico(App.GAYA_PRODUK[k][1])}<span><b>${esc(r.nama_internal || n)}</b><span class="kp-tanda"></span></span></button>`;
+    }).join("");
+    if (!kpData.some((x) => x.kode === kpKode) && kpData.length) kpKode = kpData[0].kode;
+    $("kpProduk").querySelectorAll("button").forEach((b) => (b.onclick = async () => {
+      if (b.dataset.kode === kpKode || !(await kpBolehPindah())) return;
+      kpKode = b.dataset.kode; kpPesan("");
+      $("kpProduk").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      kpIsiForm(kpSalin(kpSumber(kpBaris())[1]));
+    }));
+    kpIsiForm(kpSalin(kpSumber(kpBaris())[1]));
+    const [sumber, isi] = kpSumber(kpBaris());
+    if (sumber === "bawaan" && (isi.deskripsi || "").length > KP_BATAS.deskripsi)
+      kpPesan(`Teks lama produk ini lebih panjang dari batas ${KP_BATAS.deskripsi} karakter. Peserta tetap melihat teks lama sampai kamu menerbitkan versi yang sudah diringkas.`, "ok");
+  }
+  function kpPerbarui(kode, hasil) {
+    const r = kpData.find((x) => x.kode === kode); if (!r) return;
+    Object.assign(r, hasil);
+  }
+  async function kpSimpanDraf(diam) {
+    if (kpTandai(kpPeriksa(false))) return false;
+    const r = kpBaris(), btn = $("kpSimpan"); btn.disabled = true;
+    try {
+      const h = await App.rpc("admin_simpan_draf_konten", { p_kode: kpKode, p_isi: JSON.parse(kpRapi(kpBaca())), p_versi: r.versi || 0 });
+      kpPerbarui(kpKode, { versi: h.versi, draf: h.draf, draf_at: h.draf_at, draf_oleh: (s.user && s.user.email) || r.draf_oleh });
+      kpAsal = kpRapi(kpBaca());
+      if (!diam) { kpPesan(""); App.toast("Draf tersimpan. Peserta belum melihatnya."); }
+      kpSegarkan(); return true;
+    } catch (e) { kpGagal(e); kpStatus(); return false; }
+  }
+  $("kpSimpan").onclick = () => kpSimpanDraf(false);
+  $("kpTerbit").onclick = async () => {
+    if (kpTandai(kpPeriksa(true))) return;
+    const n = kpBaca().nama.trim();
+    if (!(await kpTanya(`Terbitkan ${n}?`, "Kartu ini langsung tampil untuk semua peserta di halaman Paket & Pembelian. Versi terbit sebelumnya tetap bisa diambil kembali.", "Terbitkan"))) return;
+    if ((kpUbah() || !kpBaris().draf) && !(await kpSimpanDraf(true))) return;
+    $("kpTerbit").disabled = true;
+    try {
+      const h = await App.rpc("admin_terbitkan_konten", { p_kode: kpKode, p_versi: kpBaris().versi });
+      kpPerbarui(kpKode, { versi: h.versi, terbit: h.terbit, terbit_at: h.terbit_at, terbit_oleh: s.user && s.user.email, draf: null, revisi: (kpBaris().revisi || 0) + 1 });
+      kpIsiForm(kpSalin(h.terbit));
+      kpPesan(""); App.toast("Diterbitkan. Peserta sekarang melihat versi ini.");
+    } catch (e) { kpGagal(e); }
+    finally { $("kpTerbit").disabled = false; }
+  };
+  $("kpBatal").onclick = async () => {
+    const r = kpBaris();
+    if (kpUbah()) {
+      if (!(await kpTanya("Batalkan perubahan?", "Isian dikembalikan ke draf atau versi terbit terakhir.", "Batalkan perubahan"))) return;
+      kpIsiForm(kpSalin(kpSumber(r)[1])); kpPesan(""); return;
+    }
+    if (!r.draf) return;
+    if (!(await kpTanya("Hapus draf?", r.terbit ? "Editor kembali ke versi yang sedang dilihat peserta." : "Editor kembali ke teks lama halaman Paket.", "Hapus draf"))) return;
+    try {
+      const h = await App.rpc("admin_batalkan_draf_konten", { p_kode: kpKode, p_versi: r.versi });
+      kpPerbarui(kpKode, { versi: h.versi, draf: null });
+      kpIsiForm(kpSalin(kpSumber(kpBaris())[1])); kpPesan(""); App.toast("Draf dihapus.");
+    } catch (e) { kpGagal(e); }
+  };
+  $("kpRevisi").onclick = async (ev) => {
+    $("kpRevisiIsi").innerHTML = '<div class="loading small">Memuat…</div>';
+    kpTutup = App.bukaDialog($("kpDlgRevisi"), { pembuka: ev.currentTarget });
+    let rv = [];
+    try { rv = await App.rpc("admin_revisi_konten", { p_kode: kpKode }); } catch (e) { $("kpRevisiIsi").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
+    $("kpRevisiIsi").innerHTML = rv.length ? rv.map((x, i) => `<div class="kp-revisi-baris">
+        <div class="grow"><b>${esc(x.isi.nama)}</b>${i === 0 && kpBaris().terbit ? ' <span class="badge b-ok">Sedang terbit</span>' : ""}
+          <span class="small muted" style="display:block">${tglK(x.dibuat_at)}${x.oleh ? " · " + esc(x.oleh) : ""} · ${x.isi.fasilitas.filter((f) => f.tampil).length} fasilitas tampil</span></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-pulih="${x.id}">Jadikan draf</button></div>`).join("")
+      : `<p class="small muted">Belum ada versi yang pernah diterbitkan.</p>`;
+    $("kpRevisiIsi").querySelectorAll("[data-pulih]").forEach((b) => (b.onclick = async () => {
+      const x = rv.find((y) => String(y.id) === b.dataset.pulih);
+      if (kpTutup) kpTutup();
+      if (!(await kpTanya("Ambil versi ini sebagai draf?", `"${x.isi.nama}" (${tglK(x.dibuat_at)}) menjadi draf${kpUbah() ? " dan perubahan yang belum disimpan dibuang" : ""}. Terbitkan untuk menampilkannya ke peserta.`, "Jadikan draf"))) return;
+      try {
+        const h = await App.rpc("admin_pulihkan_konten", { p_kode: kpKode, p_revisi: x.id, p_versi: kpBaris().versi });
+        kpPerbarui(kpKode, { versi: h.versi, draf: h.draf, draf_at: h.draf_at });
+        kpIsiForm(kpSalin(h.draf)); kpPesan(""); App.toast("Versi lama dijadikan draf. Periksa lalu terbitkan.");
+      } catch (e) { kpGagal(e); }
+    }));
+  };
+  const kpBukaKartu = (ev) => {
+    $("kpDlgKartuIsi").innerHTML = $("kpKartu").innerHTML;
+    kpTutup = App.bukaDialog($("kpDlgKartu"), { pembuka: ev.currentTarget });
+  };
+  $("kpPratinjau").onclick = kpBukaKartu; $("kpLihat").onclick = kpBukaKartu;
+  document.querySelectorAll("[data-kp-tutup]").forEach((b) => { b.innerHTML = App.X_SVG; b.onclick = () => kpTutup && kpTutup(); });
+  $("kpForm").addEventListener("input", (e) => { if (e.target.hasAttribute("aria-invalid")) e.target.removeAttribute("aria-invalid"); kpSegarkan(); });
+  $("kpForm").addEventListener("change", kpSegarkan);
+  $("kpForm").onsubmit = (e) => e.preventDefault();
+  $("kpTambah").onclick = () => { if ($("kpFas").children.length < KP_BATAS.nFas) { kpTambahFas({ teks: "", tampil: true }, true); kpSegarkan(); } };
+  $("kpFas").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const li = b.closest("li");
+    if (b.hasAttribute("data-hapus")) {
+      const lain = li.nextElementSibling || li.previousElementSibling; li.remove(); kpSegarkan();
+      (lain ? lain.querySelector("input[type=text]") : $("kpTambah")).focus(); return;
+    }
+    const arah = +b.dataset.geser, tuj = arah < 0 ? li.previousElementSibling : li.nextElementSibling; if (!tuj) return;
+    arah < 0 ? tuj.before(li) : tuj.after(li);
+    kpSegarkan();
+    const sama = li.querySelector(`[data-geser="${arah}"]`);
+    (sama.disabled ? li.querySelector(`[data-geser="${-arah}"]`) : sama).focus();
+  });
+  addEventListener("beforeunload", (e) => { if (kpMigrasi && kpUbah()) { e.preventDefault(); e.returnValue = ""; } });
+  // sub-tab Harga Paket (pola tab ARIA: panah kiri/kanan)
+  function kpPilihSub(sub, fokus) {
+    kpSub = sub;
+    [["konten", "hsKonten", "hpKonten"], ["harga", "hsHarga", "hpHarga"]].forEach(([k, t, p]) => {
+      const on = k === sub; $(t).setAttribute("aria-selected", String(on)); $(t).tabIndex = on ? 0 : -1; $(p).hidden = !on;
+      if (on && fokus) $(t).focus();
+    });
+    if (sub === "konten") kpMuat(false); else muatHarga();
+  }
+  $("hsKonten").onclick = () => kpPilihSub("konten");
+  $("hsHarga").onclick = async () => { if (kpSub !== "harga" && kpUbah() && !(await kpBolehPindah())) return; if (kpSub === "konten" && kpAsal !== null) kpIsiForm(kpSalin(kpSumber(kpBaris())[1])); kpPilihSub("harga"); };
+  $("hsKonten").parentElement.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); (kpSub === "konten" ? $("hsHarga") : $("hsKonten")).click();
+    setTimeout(() => (kpSub === "konten" ? $("hsKonten") : $("hsHarga")).focus(), 0);
+  });
+  function bukaHargaPaket() { kpPilihSub(App.param("sub") === "harga" ? "harga" : kpSub); }
+
   async function muatHarga() {
     let data;
     try { data = await App.rpc("admin_daftar_harga"); }
@@ -3111,6 +3539,122 @@
   }
 
   await muatTo();
+  // ================= KERANGKA ADMIN: menu 5 grup, breadcrumb, menu geser di HP, cari global (Ctrl/Cmd+K) =================
+  const MENU_ADM = [...$("tabs").querySelectorAll("button[data-tab]")].map((b) => ({
+    tab: b.dataset.tab, nama: b.childNodes[0].textContent.trim(), grup: b.closest(".adm-grup").querySelector(".adm-grup-l").textContent.trim(), ik: b.dataset.ik }));
+  $("tabs").querySelectorAll("button[data-tab]").forEach((b) => { b.insertAdjacentHTML("afterbegin", App.ico(b.dataset.ik)); b.firstElementChild.classList.add("adm-ik"); });
+  $("admTutup").innerHTML = App.X_SVG;
+  document.querySelector(".adm-cari-ik").innerHTML = App.ico("search");
+  const KATA_MENU = { tRingkas: "dashboard statistik hari ini", tLive: "pantau sesi berjalan peringatan", tLaporan: "lapor kunci salah koreksi", tTo: "paket tryout jadwal akses buat salin",
+    tSoal: "import excel bank soal pembahasan", tMateri: "kategori pdf video artikel", tDash: "kartu rekomendasi promo banner", tHarga: "harga promo flash sale deskripsi fasilitas kartu produk",
+    tVoucher: "kode kuota", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
+  function aturLokasi(tab, ubahUrl = true) {
+    const m = MENU_ADM.find((x) => x.tab === tab); if (!m) return;
+    $("admGrup").textContent = m.grup; $("admJudul").textContent = m.nama;
+    $("admH1").textContent = "Admin: " + m.nama;
+    document.title = m.nama + " — Admin CPNS Berhasil";
+    $("tabs").querySelectorAll("button[data-tab]").forEach((x) => { if (x.dataset.tab === tab) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    const u = new URL(location.href);
+    if (ubahUrl && u.searchParams.get("tab") !== tab) { u.searchParams.set("tab", tab); if (tab !== "tHarga") u.searchParams.delete("sub"); u.searchParams.delete("live"); history.replaceState(null, "", u); }
+  }
+  // menu geser di HP / tablet
+  const hp = matchMedia("(max-width: 899px)");
+  let menuBuka = false;
+  function bukaMenu(v) {
+    menuBuka = v;
+    document.body.classList.toggle("adm-menu-buka", v);
+    $("admLatar").hidden = !v;
+    $("admBurger").setAttribute("aria-expanded", String(v));
+    if (hp.matches) $("admRail").toggleAttribute("inert", !v);
+    if (v) setTimeout(() => ($("tabs").querySelector("[aria-current=page]") || $("tabs").querySelector("button")).focus(), 30);
+    else if (hp.matches) $("admBurger").focus();
+  }
+  const aturHp = () => { if (hp.matches) { $("admRail").toggleAttribute("inert", !menuBuka); } else { $("admRail").removeAttribute("inert"); if (menuBuka) bukaMenu(false); } };
+  hp.addEventListener ? hp.addEventListener("change", aturHp) : hp.addListener(aturHp);
+  aturHp();
+  $("admBurger").onclick = () => bukaMenu(!menuBuka);
+  $("admTutup").onclick = () => bukaMenu(false);
+  $("admLatar").onclick = () => bukaMenu(false);
+  $("admRail").addEventListener("keydown", (e) => {
+    if (!menuBuka || !hp.matches) return;
+    if (e.key === "Escape") { e.preventDefault(); bukaMenu(false); return; }
+    if (e.key !== "Tab") return;
+    const f = [...$("admRail").querySelectorAll("button,a[href]")].filter((x) => x.offsetParent !== null);
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    aturLokasi(b.dataset.tab);
+    if (menuBuka && hp.matches) { bukaMenu(false); setTimeout(() => { const h = $(b.dataset.tab).querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: false }); } }, 40); }
+    scrollTo({ top: 0 });
+  });
+
+  // ---------- Cari apa saja ----------
+  let cariData = null, cariAktif = -1, cariHasil = [], tutupCari = null;
+  const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function siapkanCari() {
+    if (cariData) return cariData;
+    cariData = { materi: [] };
+    try {
+      const [k, m] = await Promise.all([sb.from("categories").select("id,program,nama"), sb.from("learning_materials").select("id,category_id,judul")]);
+      if (!k.error && !m.error) { const kk = new Map(k.data.map((c) => [c.id, c])); cariData.materi = m.data.map((x) => ({ ...x, kat: kk.get(x.category_id) || {} })); }
+    } catch (e) {}
+    return cariData;
+  }
+  function cocok(teks, q) { const t = norm(teks); return q.split(/\s+/).filter(Boolean).every((w) => t.includes(w)); }
+  function hitungCari() {
+    const q = norm($("admCariQ").value.trim()), r = [];
+    MENU_ADM.forEach((m) => { if (!q || cocok(m.nama + " " + m.grup + " " + (KATA_MENU[m.tab] || ""), q)) r.push({ jenis: "Menu", judul: m.nama, ket: m.grup, ik: m.ik, aksi: () => keTab(m.tab) }); });
+    if (q) {
+      tryouts.filter((t) => cocok(t.judul + " " + namaKat(t), q)).slice(0, 6).forEach((t) => {
+        r.push({ jenis: "Paket", judul: t.judul, ket: namaKat(t) + " · ubah paket", ik: "clipboard", aksi: () => bukaUbahPaket(t.id) });
+        r.push({ jenis: "Soal", judul: "Soal " + t.judul, ket: "Buka daftar soal paket ini", ik: "file", aksi: () => bukaSoalPaket(t.id) });
+      });
+      (cariData ? cariData.materi : []).filter((x) => cocok(x.judul + " " + (x.kat.nama || ""), q)).slice(0, 5).forEach((x) => r.push({ jenis: "Materi", judul: x.judul,
+        ket: (x.kat.program === "SKB" ? "SKB Hukum" : "SKD") + (x.kat.nama ? " · " + x.kat.nama : ""), ik: "book",
+        aksi: async () => { if (x.kat.program && $("mProg").value !== x.kat.program) $("mProg").value = x.kat.program; keTab("tMateri"); await muatMateri(); const m = mats.find((y) => y.id === x.id); if (m) isiFormMat(m); } }));
+      const qAsli = $("admCariQ").value.trim();
+      r.push({ jenis: "Pengguna", judul: `Cari pengguna “${qAsli}”`, ket: "Nama atau email di menu Pengguna", ik: "user", aksi: () => { keTab("tUser"); $("uCari").value = qAsli; uOffset = 0; muatUser(); } });
+    }
+    cariHasil = r.slice(0, 14); cariAktif = cariHasil.length ? 0 : -1;
+    $("admCariHasil").innerHTML = cariHasil.map((x, i) => `<li role="option" id="acr${i}" aria-selected="${i === cariAktif}" data-i="${i}">
+        <span class="adm-cari-hik">${App.ico(x.ik)}</span><span class="grow"><b>${esc(x.judul)}</b><span class="small muted">${esc(x.ket)}</span></span><span class="adm-cari-jenis">${x.jenis}</span></li>`).join("")
+      || `<li class="adm-cari-kosong">Tidak ada yang cocok. Coba kata lain.</li>`;
+    $("admCariQ").setAttribute("aria-activedescendant", cariAktif >= 0 ? "acr" + cariAktif : "");
+    $("admCariInfo").textContent = q ? `${cariHasil.length} hasil` : "Ketik untuk mencari paket, soal, materi, atau pengguna. ↑↓ pilih, Enter buka.";
+  }
+  function pilihCari(i) {
+    cariAktif = i;
+    $("admCariHasil").querySelectorAll("[role=option]").forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    $("admCariQ").setAttribute("aria-activedescendant", "acr" + i);
+    const li = $("acr" + i); if (li) li.scrollIntoView({ block: "nearest" });
+  }
+  function jalankanCari(i) {
+    const x = cariHasil[i]; if (!x) return;
+    if (tutupCari) tutupCari();
+    if (menuBuka) bukaMenu(false);
+    setTimeout(() => x.aksi(), 0);
+  }
+  async function bukaCari() {
+    if (!$("admCari").classList.contains("hidden")) return;
+    $("admCariQ").value = ""; hitungCari();
+    tutupCari = App.bukaDialog($("admCari"), { awal: () => $("admCariQ") });
+    await siapkanCari(); if (!$("admCari").classList.contains("hidden")) hitungCari();
+  }
+  $("admCariQ").oninput = hitungCari;
+  $("admCariQ").onkeydown = (e) => {
+    if (e.key === "ArrowDown" && cariHasil.length) { e.preventDefault(); pilihCari((cariAktif + 1) % cariHasil.length); }
+    else if (e.key === "ArrowUp" && cariHasil.length) { e.preventDefault(); pilihCari((cariAktif - 1 + cariHasil.length) % cariHasil.length); }
+    else if (e.key === "Enter") { e.preventDefault(); jalankanCari(cariAktif); }
+  };
+  $("admCariHasil").addEventListener("click", (e) => { const li = e.target.closest("[role=option]"); if (li) jalankanCari(+li.dataset.i); });
+  $("admCariHasil").addEventListener("mousemove", (e) => { const li = e.target.closest("[role=option]"); if (li && +li.dataset.i !== cariAktif) pilihCari(+li.dataset.i); });
+  document.querySelectorAll("[data-adm-cari]").forEach((b) => (b.onclick = bukaCari));
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); bukaCari(); }
+  });
+  aturLokasi(($("tabs").querySelector("button.on") || $("tabs").querySelector("button")).dataset.tab, false);
   const tabAwal = App.param("tab");
   if (App.param("live")) keTab("tLive");
   else if (tabAwal && /^t[A-Z]\w+$/.test(tabAwal) && $("tabs").querySelector(`[data-tab="${tabAwal}"]`)) keTab(tabAwal);

@@ -52,6 +52,18 @@ try {
     VOUCHER_KEDALUWARSA: "Kode voucher sudah kedaluwarsa.",
     VOUCHER_HABIS: "Kuota voucher sudah habis.",
     KHUSUS_ADMIN: "Khusus admin.",
+    KONTEN_BENTROK: "Konten ini baru saja diubah admin lain. Muat ulang untuk melihat versi terbaru; isianmu belum hilang.",
+    KONTEN_NAMA_KOSONG: "Isi nama tampilan (minimal 3 karakter) sebelum menerbitkan.",
+    KONTEN_DESKRIPSI_KOSONG: "Isi deskripsi singkat sebelum menerbitkan.",
+    KONTEN_FASILITAS_KOSONG: "Tampilkan minimal satu fasilitas sebelum menerbitkan.",
+    KONTEN_NAMA_PANJANG: "Nama tampilan maksimal 54 karakter.",
+    KONTEN_LABEL_PANJANG: "Label maksimal 24 karakter.",
+    KONTEN_DESKRIPSI_PANJANG: "Deskripsi maksimal 180 karakter.",
+    KONTEN_FASILITAS_PANJANG: "Setiap fasilitas maksimal 85 karakter.",
+    KONTEN_FASILITAS_BANYAK: "Maksimal 12 fasilitas.",
+    KONTEN_HTML: "Kode HTML tidak diizinkan. Tulis teks biasa saja.",
+    KONTEN_TANPA_DRAF: "Simpan draf dulu sebelum menerbitkan.",
+    REVISI_TIDAK_ADA: "Versi itu tidak ditemukan.",
     MODE_TIDAK_VALID: "Mode kartu tidak dikenal.", SLOT_TIDAK_VALID: "Kartu tidak dikenal.",
     LABEL_TERLALU_PANJANG: "Label maksimal 40 karakter.", JUDUL_TERLALU_PANJANG: "Judul maksimal 90 karakter.",
     DESKRIPSI_TERLALU_PANJANG: "Deskripsi maksimal 200 karakter.", TOMBOL_TERLALU_PANJANG: "Teks tombol maksimal 28 karakter.",
@@ -424,6 +436,12 @@ try {
   const IK = {
     home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    phone: '<path d="M21 12a9 9 0 01-13.6 7.7L3 21l1.3-4.4A9 9 0 1121 12z"/><path d="M9 9.5c.5 2 2 3.5 5 5l1.5-1.5 2 1-1 2c-4 0-8-4-8-8l2-1 1 2z"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
     gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
@@ -447,6 +465,8 @@ try {
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     video: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',
     text: '<path d="M4 6h16M4 10h16M4 14h10M4 18h12"/>',
+    grad: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+    layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
     minus: '<path d="M5 12h14"/>',
@@ -585,7 +605,8 @@ try {
     // tautan lama dashboard.html?t=<paket> atau #tryout (tanpa v) dibuka di halaman Try Out
     const keTryout = !["tryout", "riwayat"].includes(v) && (location.hash === "#tryout" || !!param("t"));
     const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
-    const items = s
+    // opts.adminShell: halaman admin memakai bilah atas sendiri (breadcrumb, cari, Peserta) tanpa navigasi peserta
+    const items = opts.adminShell ? [] : s
       ? [
           // urutan menu: Dashboard, Materi, Try Out, Riwayat, Ranking.
           // "Try Out" = dashboard.html?v=tryout (tab Mini Try Out / Try Out Lengkap); tautan lama tetap berlaku
@@ -603,10 +624,11 @@ try {
         ];
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
+      (opts.adminKiri || "") +
       (s && prog ? (opts.switcher !== false ? pemilihProgram(prog, path, "tb-prog") : '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>") : "") +
       '<nav class="topnav" aria-label="Navigasi utama">' +
       items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
-      '<div class="tb-aksi">' + tombolWa() + tombolSwitch() +
+      '<div class="tb-aksi">' + (opts.adminKanan || "") + (opts.adminShell ? "" : tombolWa()) + tombolSwitch() +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
           '<div class="menu hidden" id="menuProfil" role="menu"><div class="who">' + esc(nama) + "</div>" +
@@ -619,7 +641,7 @@ try {
     // navigasi bawah untuk HP (hanya bila sudah masuk)
     let bn = document.getElementById("bottomnav");
     if (bn) bn.remove();
-    if (s) {
+    if (s && !opts.adminShell) {
       bn = document.createElement("nav");
       bn.id = "bottomnav"; bn.className = "bottomnav"; bn.setAttribute("aria-label", "Navigasi bawah");
       bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
@@ -641,9 +663,9 @@ try {
         '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
         // pemilih program dipindah ke bagian atas (topbar); sidebar berisi menu utama dan akun
         '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + items.map(sbItem).join("") + "</nav>" +
-        '<div class="sb-label">Akun</div><nav class="sb-nav">' +
+        '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Akun">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
-        sbItem(["dashboard.html" + q + "#profil", "user", "Profil", false]) +
+        sbItem(["dashboard.html" + q + "#profil", "user", "Profil &amp; privasi", false]) +
         (opts.admin ? sbItem(["admin.html", "shield", "Admin", path === "admin.html"]) : "") + "</nav>" +
         '<div class="sb-foot">' +
         '<button class="sb-out" id="sbKeluar" data-tip="Keluar">' + ico("out") + '<span class="sb-teks">Keluar</span></button></div>';
@@ -835,6 +857,63 @@ try {
     return _harga;
   }
   const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+  // ----- Konten pemasaran paket (Admin → Harga Paket → Deskripsi & fasilitas) -----
+  // Bawaan = teks lama halaman Paket & Pembelian; dipakai selama admin belum menerbitkan versi baru.
+  const BLN_AKTIF = () => K.MASA_AKTIF_BULAN || 12;
+  function kontenBawaan(kode, nama) {
+    const b = BLN_AKTIF(), f = (l) => l.map((teks) => ({ teks, tampil: true }));
+    const umum = ["Pembahasan lengkap dan ranking nasional", `Akses aktif selama ${b} bulan`];
+    const D = {
+      FULL_SKD: { nama: "Full Akses SKD", label: "Fokus SKD",
+        deskripsi: "Latihan SKD dengan soal-soal pilihan hasil kurasi, mengacu pada referensi FR (Field Report) dan kisi-kisi materi terbaru. Dirancang untuk mengasah kemampuan, mengukur kesiapan, dan meningkatkan strategi menghadapi seleksi CPNS.",
+        fasilitas: f(["Seluruh Try Out SKD Batch 1 hingga selesai", "Seluruh Mini Try Out SKD", "Bank materi SKD terkurasi", ...umum]) },
+      FULL_SKB: { nama: "Full Akses SKB Hukum", label: "Fokus SKB",
+        deskripsi: "Latihan SKB Hukum dengan materi yang disusun berdasarkan kajian regulasi, kisi-kisi kompetensi, serta kompilasi pengalaman peserta seleksi SKB Calon Hakim tahun 2021 dan 2026. Membantu peserta memahami pola materi dan mempersiapkan diri menghadapi tahapan seleksi.",
+        fasilitas: f(["Seluruh Try Out SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKB Hukum", "Bank materi SKB Hukum", ...umum]) },
+      FULL_KOMBO: { nama: "Full Akses SKD + SKB Hukum", label: "Dua program",
+        deskripsi: "Persiapan seleksi CPNS yang lebih menyeluruh melalui latihan SKD dan SKB Hukum dalam satu akses. Dilengkapi soal terkurasi, referensi pengalaman seleksi, pembahasan, serta sistem pemeringkatan untuk membantu mengukur kesiapan.",
+        fasilitas: f(["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum", ...umum]) },
+      PER_TO: { nama: "Beli per Try Out", label: "Satu sesi",
+        deskripsi: "Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.",
+        fasilitas: f(["Satu Try Out Lengkap pilihanmu", "Pembahasan per soal", "Ranking peserta di paket yang sama", `Akses aktif selama ${b} bulan`]) },
+    };
+    const r = JSON.parse(JSON.stringify(D[kode] || { nama: kode, label: "", deskripsi: "", fasilitas: [] }));
+    if (nama) r.nama = nama;   // nama lama dari Harga Paket
+    return r;
+  }
+  // versi terbit dari server, digabung dengan bawaan; selalu berhasil (cadangan = bawaan)
+  let _konten = null;
+  async function kontenPaket() {
+    if (_konten) return _konten;
+    let terbit = {};
+    try { const d = await rpc("konten_paket_publik"); if (d && typeof d === "object") terbit = d; } catch (e) { /* migrasi v3.23 belum dijalankan */ }
+    const H = await harga().catch(() => ({}));
+    _konten = {};
+    ["FULL_SKD", "FULL_SKB", "FULL_KOMBO", "PER_TO"].forEach((k) => (_konten[k] = terbit[k] && terbit[k].nama ? terbit[k] : kontenBawaan(k, H[k] && H[k].nama)));
+    return _konten;
+  }
+  const GAYA_PRODUK = { FULL_SKD: ["skd", "grad"], FULL_SKB: ["skb", "scale"], FULL_KOMBO: ["kombo", "layers"], PER_TO: ["satuan", "ticket"] };
+  // Satu komponen kartu produk untuk halaman peserta, pratinjau admin, dan perbandingan.
+  // h = harga dari daftar_harga; o: { tombol: html, hemat: angka rupiah (Paket Komplit), satuan: true untuk "/ Try Out" }
+  function kartuProduk(kode, isi, h, o) {
+    o = o || {}; isi = isi || kontenBawaan(kode);
+    const [gaya, ik] = GAYA_PRODUK[kode] || ["skd", "ticket"];
+    const fas = (isi.fasilitas || []).filter((x) => x && x.tampil !== false && String(x.teks || "").trim());
+    const promo = h && h.promo_aktif && h.harga < h.harga_dasar;
+    const harga = h ? `<div class="pk2-harga">${promo ? `<s aria-label="Harga normal">${rupiah(h.harga_dasar)}</s>` : ""}<b>${rupiah(h.harga)}</b>${o.satuan ? '<span class="pk2-per">/ Try Out</span>' : ""}${promo ? `<span class="pk2-hemat">Hemat ${Math.round(100 * (h.harga_dasar - h.harga) / h.harga_dasar)}%</span>` : ""}</div>` : "";
+    const promoInfo = promo && (h.promo_label || h.promo_berakhir) ? `<p class="pk2-promo">${ico("clock")}<span>${h.promo_label ? `<b>${esc(h.promo_label)}</b>` : "Promo"}${h.promo_berakhir ? " berakhir " + new Date(h.promo_berakhir).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB" : ""}</span></p>` : "";
+    const li = (x) => `<li>${ico("check")}<span>${esc(x.teks)}</span></li>`;
+    return `<article class="pk2 pk2-${gaya}" data-produk="${esc(kode)}">
+      <header class="pk2-kepala"><span class="pk2-ic">${ico(ik)}</span>${isi.label ? `<span class="pk2-label">${esc(isi.label)}</span>` : ""}<h3>${esc(isi.nama || "")}</h3></header>
+      <div class="pk2-badan">
+        <div class="pk2-atas">${harga}<p class="pk2-masa">${ico("cal")}${o.satuan ? `Per Try Out, aktif ${BLN_AKTIF()} bulan` : `${BLN_AKTIF()} bulan sejak pembayaran`}</p>${promoInfo}
+        ${o.hemat > 0 ? `<p class="pk2-banding">Lebih hemat ${rupiah(o.hemat)} dibanding beli SKD dan SKB Hukum terpisah</p>` : ""}</div>
+        ${isi.deskripsi ? `<p class="pk2-desk">${esc(isi.deskripsi)}</p>` : ""}
+        <ul class="pk2-fas" aria-label="Fasilitas ${esc(isi.nama || "")}">${fas.slice(0, 3).map(li).join("")}</ul>
+        ${fas.length > 3 ? `<details class="pk2-lagi"><summary>Fasilitas lainnya (${fas.length - 3})</summary><ul class="pk2-fas">${fas.slice(3).map(li).join("")}</ul></details>` : ""}
+        ${o.tombol ? `<div class="pk2-aksi">${o.tombol}</div>` : ""}
+      </div></article>`;
+  }
   // ---------- Laporkan soal (dipakai di ujian, hasil, latihan) ----------
   const JENIS_LAPORAN = [["kunci", "Kunci jawaban keliru"], ["soal", "Teks soal atau pilihan keliru"],
     ["gambar", "Gambar tidak muncul atau tidak jelas"], ["pembahasan", "Pembahasan kurang jelas"], ["lain", "Lainnya"]];
@@ -1030,6 +1109,6 @@ try {
   window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
     const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
 
-  window.App = { mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

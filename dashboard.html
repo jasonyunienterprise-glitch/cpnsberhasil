@@ -9,14 +9,13 @@
 <meta property="og:title" content="Dashboard — CPNS Berhasil"><meta property="og:description" content="Dashboard belajar CPNS Berhasil: materi, latihan, riwayat, dan ranking."><meta property="og:url" content="https://cpnsberhasil.com/dashboard.html">
 <meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="config.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -65,21 +64,20 @@
       </div>
     </div>
 
-    <!-- ===== LATIHAN (dulu: Try Out) ===== -->
+    <!-- ===== TRY OUT: katalog paket (Master Prompt §4) ===== -->
     <div data-view="tryout">
-      <nav class="utab" id="tabLatihan" aria-label="Jenis Try Out"></nav>
-      <!-- bilah filter: topik, cari paket, dan status bisa dipakai bersamaan -->
-      <div class="lt-alat" id="fBar" role="search" aria-label="Filter paket">
-        <div class="lt-topik" id="fTopik"></div>
-        <div class="lt-kanan">
-          <label class="cari"><span class="sr-only">Cari paket</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cariPaket" placeholder="Cari paket" autocomplete="off"></label>
-          <label class="lt-status"><span class="sr-only">Status paket</span><select id="fStatus"></select></label>
-          <label class="lt-status hidden" id="fUrutL"><span class="sr-only">Urutkan paket</span><select id="fUrut"></select></label>
+      <section class="kt-panel" aria-label="Cari dan pilih paket">
+        <div class="kt-atas">
+          <nav class="utab kt-tab" id="tabLatihan" aria-label="Jenis Try Out"></nav>
+          <label class="kt-urut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg><span class="sr-only">Urutkan paket</span><select id="fUrut"></select></label>
         </div>
-      </div>
-      <p class="sr-only" id="fHasil" aria-live="polite"></p>
-      <!-- pintasan paket yang bisa langsung dikerjakan; hanya tampil tanpa pencarian/filter -->
-      <section class="lt-siap hidden" id="blokSiap" aria-labelledby="blokSiapJudul"></section>
+        <div class="kt-alat" id="fBar" role="search" aria-label="Cari dan filter paket">
+          <label class="cari kt-cari"><span class="sr-only">Cari paket atau topik</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cariPaket" placeholder="Cari paket atau topik…" autocomplete="off"></label>
+          <div class="kt-topik" id="fTopik"></div>
+          <button type="button" class="btn btn-ghost kt-filter" id="btnFilter" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span id="btnFilterT">Filter</span></button>
+        </div>
+      </section>
+      <div class="kt-hasil" id="fHasil" aria-live="polite"></div>
       <div id="daftar"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -112,6 +110,22 @@
   </div>
 </div>
 
+<!-- Filter katalog: dialog; di HP tampil sebagai panel dari bawah -->
+<div class="modal-bg dlg-bawah hidden" id="mFilter">
+  <div class="modal kt-fmodal" role="dialog" aria-modal="true" aria-labelledby="mfJudul">
+    <div class="dlg-kepala"><h2 id="mfJudul">Filter paket</h2><button type="button" class="dlg-tutup" id="mfTutup" aria-label="Tutup"></button></div>
+    <div id="mfIsi"></div>
+    <div class="kt-faksi"><button type="button" class="btn btn-ghost" id="mfHapus">Hapus filter</button><button type="button" class="btn btn-primary" id="mfTerap">Tampilkan paket</button></div>
+  </div>
+</div>
+<div class="modal-bg dlg-bawah hidden" id="mJadwal">
+  <div class="modal kt-fmodal" role="dialog" aria-modal="true" aria-labelledby="mjJudul">
+    <div class="dlg-kepala"><h2 id="mjJudul">Jadwal</h2><button type="button" class="dlg-tutup" id="mjTutup" aria-label="Tutup"></button></div>
+    <div id="mjIsi"></div>
+    <div class="kt-faksi"><button type="button" class="btn btn-primary" id="mjOk">Mengerti</button></div>
+  </div>
+</div>
+
 <div class="modal-bg hidden" id="modal">
   <div class="modal" style="max-width:520px">
     <h2 id="mJudul">Instruksi</h2>
@@ -141,11 +155,11 @@
   let TAB_RW = App.param("tab") === "tersimpan" ? "tersimpan" : "hasil";
   const SUB = { beranda: "Pilih sesi belajar yang sesuai dengan waktu dan persiapanmu.", riwayat: "Tinjau hasil latihan dan soal yang kamu simpan." };
   function aturJudul() {
-    const j = VIEW === "beranda" ? "Dashboard " + PG.nama : VIEW === "riwayat" ? "Riwayat " + PG.nama : (TAB === "MINI" ? "Mini Try Out " : "Try Out Lengkap ") + PG.nama;
+    const j = VIEW === "beranda" ? "Dashboard " + PG.nama : VIEW === "riwayat" ? "Riwayat " + PG.nama : "Try Out " + PG.nama;
     $("judulView").textContent = j;
-    $("subView").textContent = VIEW === "tryout" ? (TAB === "MINI" ? "Pilih topik untuk latihan singkat dengan pembahasan." : "Pilih simulasi dan cek syarat akses sebelum mulai.") : SUB[VIEW];
-    document.title = j + " — CPNS Berhasil";
-    $("phView").classList.toggle("lt-hero", VIEW === "tryout");
+    $("subView").textContent = VIEW === "tryout" ? (TAB === "MINI" ? "Latihan singkat per topik dengan pembahasan." : "Simulasi lengkap dengan format ujian. Cek syarat akses sebelum mulai.") : SUB[VIEW];
+    document.title = (VIEW === "tryout" ? (TAB === "MINI" ? "Mini Try Out " : "Try Out Lengkap ") + PG.nama : j) + " — CPNS Berhasil";
+    $("phView").classList.toggle("kt-ph", VIEW === "tryout");
     $("btnVoucher").classList.toggle("hidden", VIEW !== "tryout");
   }
   aturJudul();
@@ -217,7 +231,7 @@
   $("btnVoucher").onclick = (e) => bukaVoucher(null, e.currentTarget);
   // tampilkan kartu paket: tab yang sesuai, filter dibersihkan, kartu disorot dan tombolnya difokuskan
   function tunjukkanPaket(t) {
-    TAB = tipeTO(t) === "MINI" ? "MINI" : "FULL"; chip = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render();
+    TAB = tipeTO(t) === "MINI" ? "MINI" : "FULL"; chip = ""; akses = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render();
     const el = $("daftar").querySelector(`[data-to="${CSS.escape(t.id)}"]`); if (!el) return;
     el.classList.add("to-sorot"); el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => el.classList.remove("to-sorot"), 4000);
     const f = el.querySelector(".btn:not([disabled])"); if (f) f.focus({ preventScroll: true });
@@ -288,88 +302,117 @@
 
   // ----- Kartu Try Out -----
   const tglPendek = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-  // no: nomor urut paket di dalam kelompok topiknya (khusus Mini Try Out), mis. "01"
-  function kartuDS(t, no) {
+  const tglJamWIB = (d) => new Date(d).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+  // Keadaan nyata paket untuk akun ini (Master Prompt §4). Server tetap penentu: daftar dimuat ulang setelah aksi.
+  //   lanjut  = sesi berjalan          siap    = bisa dimulai sekarang     soon  = belum dibuka
+  //   kunci   = belum punya akses       berakhir/dicabut = akses habis     selesai = peserta selesai
+  //   tutup   = ujian ditutup tanpa penyelesaian peserta
+  function keadaan(t) {
     const now = Date.now(), jadwal = t.pakai_jadwal !== false;
     const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
-    const mini = tipeTO(t) === "MINI", gratis = t.mode_akses === "gratis";
-    let status, aksi = "", kunci = false;
-    if (t.attempt_id && t.attempt_selesai) {
-      // Mini Try Out: nilai langsung di label status, jadi kartu tidak perlu baris nilai tambahan
+    if (t.attempt_id && t.attempt_selesai) return "selesai";
+    if (t.attempt_id) return "lanjut";
+    if (now < mulai) return "soon";
+    if (now > tutup) return "tutup";
+    if (t.status_akses === "kedaluwarsa") return "berakhir";
+    if (t.status_akses === "dicabut") return "dicabut";
+    return t.punya_akses ? "siap" : "kunci";
+  }
+  // nomor grup tampil: Lanjutkan → Siap → Segera dibuka → Terkunci (termasuk akses berakhir) → Selesai → Ujian ditutup
+  const GRUP_NO = { lanjut: 0, siap: 1, soon: 2, kunci: 3, berakhir: 3, dicabut: 3, selesai: 4, tutup: 5 };
+  const urutan = (t) => GRUP_NO[keadaan(t)];
+  const GRUP = [[0, "Lanjutkan pengerjaan", "play"], [1, "Siap dikerjakan", "bolt"], [2, "Segera dibuka", "cal"], [3, "Terkunci", "lock"], [4, "Selesai", "check"], [5, "Ujian ditutup", "lock"]];
+  function kartuDS(t) {
+    const k = keadaan(t), mini = tipeTO(t) === "MINI", ak = labelAkses(t), nm = App.esc(PG.nama);
+    let status, aksi = "", warna = "netral";
+    const vb = (kls) => `<button class="btn ${kls} btn-sm" data-voucher="${t.id}" aria-haspopup="dialog">Gunakan voucher</button>`;
+    const bukaAkses = (teks) => `<a class="btn btn-primary btn-sm" href="paket.html?program=${prog}${!mini && hargaTo ? "&to=" + t.id : ""}">${teks}</a>`;
+    const rank = t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Lihat ranking</a>` : "";
+    if (k === "selesai") {
       status = st("st-done", "check", mini && t.total != null ? "Selesai · Nilai " + t.total : "Selesai");
-      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a>`;
-    } else if (t.attempt_id) {
+      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a>` + rank;
+    } else if (k === "lanjut") {
+      warna = "jalan";
       status = st("st-run", "clock", "Sedang dikerjakan");
       aksi = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${t.attempt_id}">Lanjutkan</a>`;
-    } else if (now < mulai) {
+    } else if (k === "soon") {
       status = st("st-soon", "cal", "Segera dibuka");
-      aksi = `<button class="btn btn-ghost btn-sm" disabled>Dibuka ${tglPendek(t.mulai)}</button>`;
-    } else if (now > tutup) {
-      status = st("st-closed", "lock", "Sudah ditutup");
-    } else if (t.status_akses === "kedaluwarsa") {
-      status = st("st-closed", "clock", "Akses berakhir");
-    } else if (t.status_akses === "dicabut") {
+      aksi = `<button type="button" class="btn btn-ghost btn-sm" data-jadwal="${t.id}" aria-haspopup="dialog">Lihat jadwal</button>`;
+    } else if (k === "tutup") {
+      status = st("st-closed", "lock", "Ujian ditutup");
+      aksi = rank;
+    } else if (k === "berakhir") {
+      warna = "kunci";
+      status = st("st-lock", "clock", "Akses berakhir");
+      aksi = aksesTO(t).k === "bayar" ? bukaAkses("Perbarui akses") : aksesTO(t).k === "voucher" ? vb("btn-primary") : "";
+    } else if (k === "dicabut") {
       status = st("st-closed", "lock", "Akses dicabut");
-    } else if (!t.punya_akses) {
-      kunci = true;
+    } else if (k === "kunci") {
+      warna = "kunci";
       status = st("st-lock", "lock", "Terkunci");
-      // voucher: tombol utama Gunakan voucher; pembelian tetap tersedia seperti sebelumnya sebagai pilihan kedua
-      const vb = (kls) => `<button class="btn ${kls} btn-sm" data-voucher="${t.id}" aria-haspopup="dialog">Gunakan voucher</button>`;
-      aksi = aksesTO(t).k === "voucher" ? vb("btn-amber") + tombolBeli(t, mini).replace("btn-amber", "btn-ghost") : tombolBeli(t, mini) + (mini ? "" : vb("btn-ghost"));
+      aksi = aksesTO(t).k === "voucher" ? vb("btn-primary") + (hargaTo && !mini ? bukaAkses("Buka akses").replace("btn-primary", "btn-ghost") : "")
+        : bukaAkses("Buka akses") + (mini ? "" : vb("btn-ghost"));
     } else {
-      status = st("st-todo", "play", "Belum dimulai");
-      aksi = `<button class="btn btn-amber btn-sm" data-mulai="${t.id}">Mulai</button>`;
+      warna = "siap";
+      status = st("st-todo", "play", "Siap dikerjakan");
+      aksi = `<button class="btn btn-start btn-sm" data-mulai="${t.id}">${I("play")}Mulai</button>`;
     }
-    const rank = t.ranking_dibuka && t.attempt_selesai ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Ranking</a>` : "";
-    const waktu = jadwal ? tglPendek(t.mulai) + " – " + tglPendek(t.selesai)
+    const waktu = t.pakai_jadwal !== false ? tglPendek(t.mulai) + " – " + tglPendek(t.selesai)
       : t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu";
-    const ak = labelAkses(t);
     const akses = `<span class="ds-akses ds-${ak.k}"${ak.k === "aktif" ? ` title="${App.esc(aksesTO(t).t)}, akses sudah terbuka untukmu"` : ""}>${ak.k === "gratis" ? "" : I(ak.ic)}${ak.t}</span>`;
-    const jenisL = `<span class="ds-tipe">${mini ? "Mini TO" : "Try Out Lengkap"}</span>`;
-    const nm = App.esc(PG.nama);
-    const catatan = !kunci ? "" : ak.k === "voucher" ? `<p class="ds-catatan">Masukkan kode voucher dari grup komunitas untuk membuka Try Out ini.</p>`
-      : `<p class="ds-catatan">${mini ? `Mini Try Out ini terbuka untuk pemilik paket Full Akses ${nm}.` : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out ${nm} dengan paket Full Akses.` : `Buka semua Try Out ${nm} dengan paket Full Akses.`}</p>`;
-    const umum = t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka ? `<li>${I("trophy")}Ranking ${tglPendek(t.pengumuman)}</li>` : "";
-    if (mini) {
-      // Kartu Mini Try Out: status akses + status pengerjaan, nama paket, jumlah soal & durasi, tanggal, tombol
-      return `<article class="card ds-to ds-mini${kunci ? " is-kunci" : ""}" data-to="${t.id}">
-      <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>
-      <div class="ds-tag">${jenisL}${akses}</div><div class="ds-st">${status}</div>
-      <p class="ds-meta-baris">${I("clock")}<span>${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></p>
-      <p class="ds-meta-baris">${I("cal")}<span>${waktu}</span></p>${umum ? `<ul class="ds-meta ds-meta-tambah">${umum}</ul>` : ""}
-      ${catatan}
-      ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
-    }
-    return `<article class="card ds-to${kunci ? " is-kunci" : ""}" data-to="${t.id}">
+    // jenis/topik: Mini memakai topiknya (TWK, TIU, …), Try Out Lengkap memakai nama program, tanpa label "Campuran" berulang
+    const jenisL = `<span class="ds-tipe">${mini ? App.esc(topik(t) === "Campuran" ? "Campuran" : App.namaTopik(topik(t), katMateri)) : "Try Out Lengkap"}</span>`;
+    const catatan = k === "kunci" ? (aksesTO(t).k === "voucher" ? `<p class="ds-catatan">Masukkan kode voucher dari grup komunitas untuk membuka Try Out ini.</p>`
+        : `<p class="ds-catatan">${mini ? `Terbuka untuk pemilik paket Full Akses ${nm}.` : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out ${nm} dengan paket Full Akses.` : `Buka semua Try Out ${nm} dengan paket Full Akses.`}</p>`)
+      : k === "berakhir" ? `<p class="ds-catatan">Masa aksesmu sudah berakhir. Riwayat dan hasilmu tetap tersimpan.</p>`
+      : k === "soon" ? `<p class="ds-catatan">Dibuka ${tglJamWIB(t.mulai)}.</p>`
+      : k === "tutup" && !t.ranking_dibuka && t.pengumuman && new Date(t.pengumuman) > new Date() ? `<p class="ds-catatan">Ranking diumumkan ${tglJamWIB(t.pengumuman)}.</p>` : "";
+    const umum = t.mode_ranking === "tanggal" && t.pengumuman && !t.ranking_dibuka && k !== "tutup" ? `<li>${I("trophy")}Ranking ${tglPendek(t.pengumuman)}</li>` : "";
+    return `<article class="card ds-to ds-${warna}${mini ? " ds-mini" : ""}${k === "kunci" ? " is-kunci" : ""}" data-to="${t.id}" data-keadaan="${k}">
       <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>
       <div class="ds-tag">${jenisL}${akses}</div><div class="ds-st">${status}</div>
       <ul class="ds-meta" aria-label="Rincian Try Out"><li>${I("list")}${t.jumlah_soal} soal</li><li>${I("clock")}${t.durasi_menit} menit</li><li>${I("cal")}${waktu}</li>${umum}</ul>
-      ${t.attempt_selesai ? skorMini(t) : ""}${catatan}
-      ${aksi || rank ? `<div class="ds-aksi">${aksi}${rank}</div>` : ""}</article>`;
+      ${t.attempt_selesai && !mini ? skorMini(t) : ""}${catatan}
+      ${aksi ? `<div class="ds-aksi">${aksi}</div>` : ""}</article>`;
   }
   function pasangAksi(box) {
     box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
     box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = () => bukaVoucher(semua.find((t) => t.id === b.dataset.voucher), b)));
+    box.querySelectorAll("[data-jadwal]").forEach((b) => (b.onclick = () => bukaJadwal(semua.find((t) => t.id === b.dataset.jadwal), b)));
+    box.querySelectorAll("[data-semua]").forEach((b) => (b.onclick = () => { lihatSemua.add(b.dataset.semua); render(); const g = $("daftar").querySelector(`[data-sub="${CSS.escape(b.dataset.semua)}"] .ds-to:nth-child(4) .btn`); if (g) g.focus(); }));
   }
-  // Urutan tampil: bisa dikerjakan → segera dibuka → terkunci → selesai → ditutup
-  function urutan(t) {
-    const now = Date.now(), jadwal = t.pakai_jadwal !== false;
-    const mulai = jadwal ? new Date(t.mulai).getTime() : 0, tutup = jadwal ? new Date(t.selesai).getTime() : Infinity;
-    if (t.attempt_id && !t.attempt_selesai) return 0;
-    if (t.attempt_selesai) return 4;
-    if (now < mulai) return 2;
-    if (now > tutup || t.status_akses === "kedaluwarsa" || t.status_akses === "dicabut") return 5;
-    return t.punya_akses ? 1 : 3;
+  // jadwal paket yang belum dibuka (WIB)
+  function bukaJadwal(t, pembuka) {
+    if (!t) return;
+    const baris = [["Dibuka", tglJamWIB(t.mulai)], ["Ditutup", t.pakai_jadwal !== false ? tglJamWIB(t.selesai) : "Tanpa batas"],
+      t.pengumuman && t.mode_ranking === "tanggal" ? ["Ranking diumumkan", tglJamWIB(t.pengumuman)] : null, ["Durasi", t.durasi_menit + " menit · " + t.jumlah_soal + " soal"]].filter(Boolean);
+    $("mjJudul").textContent = App.namaTO(t.judul, prog);
+    $("mjIsi").innerHTML = `<dl class="kt-jadwal">${baris.map(([a, b]) => `<div><dt>${a}</dt><dd>${App.esc(b)}</dd></div>`).join("")}</dl>
+      <p class="small muted">Tombol Mulai muncul di kartu ini saat jadwal dibuka. Jadwal mengikuti pengaturan admin.</p>`;
+    const tutup = App.bukaDialog($("mJadwal"), { pembuka });
+    $("mjTutup").onclick = tutup; $("mjOk").onclick = tutup;
   }
-  const urutkan = (l) => l.map((t, i) => [t, i]).sort((a, b) => urutan(a[0]) - urutan(b[0]) || a[1] - b[1]).map((x) => x[0]);
-  // Kelompok akses: paket yang sudah bisa dibuka peserta (lanjutkan / mulai / lihat pembahasan) selalu di atas
-  const tersedia = (t) => [0, 1, 4].includes(urutan(t));
   // Nomor batch dari nama paket ("SKD Batch 2", "BATCH 10"), dibandingkan sebagai angka
   const noBatch = (t) => { const m = /batch\s*(?:ke-?\s*)?0*(\d+)/i.exec(t.judul || ""); return m ? +m[1] : null; };
-  const URUT = [["", "Urutan: disarankan"], ["batch", "Urutan: Batch 1 → terbaru"]];
-  let urutPilih = App.param("urut") === "batch" ? "batch" : "";
-  // urutan batch diterapkan di dalam tiap kelompok akses; paket tanpa nomor batch menyusul dengan urutan biasa
-  const urutBatch = (l) => l.map((t, i) => [t, i, noBatch(t)]).sort((a, b) => (a[2] == null) - (b[2] == null) || (a[2] ?? 0) - (b[2] ?? 0) || a[1] - b[1]).map((x) => x[0]);
+  // Batas efektif: tutup jadwal atau akhir masa akses, mana yang lebih dulu. Tidak membuat batas baru.
+  const batasEfektif = (t) => { const a = t.pakai_jadwal !== false && t.selesai ? new Date(t.selesai).getTime() : Infinity, b = t.akses_berakhir ? new Date(t.akses_berakhir).getTime() : Infinity; return Math.min(a, b); };
+  // indeks asli dari server = urutan Admin
+  let idxServer = new Map();
+  const nBatch = (t) => noBatch(t) ?? Infinity;
+  const cmpAdmin = (a, b) => (idxServer.get(a.id) ?? 0) - (idxServer.get(b.id) ?? 0) || nBatch(a) - nBatch(b) || String(a.id).localeCompare(String(b.id));
+  const cmpBatch = (a, b) => nBatch(a) - nBatch(b) || (idxServer.get(a.id) ?? 0) - (idxServer.get(b.id) ?? 0) || String(a.id).localeCompare(String(b.id));
+  const cmpSiap = (a, b) => batasEfektif(a) - batasEfektif(b) || cmpAdmin(a, b);
+  // urutan alami nama paket: "TWK 2" sesudah "TWK 1", "TWK 10" sesudah "TWK 9"
+  const cmpNama = (a, b) => App.namaTO(a.judul, prog).localeCompare(App.namaTO(b.judul, prog), "id", { numeric: true, sensitivity: "base" }) || cmpAdmin(a, b);
+  const urutNama = (l) => l.slice().sort(cmpNama);
+  // isi tiap grup status
+  function urutGrup(no, l, MINI) {
+    const c = no === 1 ? cmpSiap : no === 0 ? (a, b) => new Date(a.attempt_batas || 0) - new Date(b.attempt_batas || 0) || cmpAdmin(a, b)
+      : no === 2 ? (a, b) => new Date(a.mulai) - new Date(b.mulai) || cmpAdmin(a, b)
+      : no === 4 ? (a, b) => new Date(b.attempt_selesai) - new Date(a.attempt_selesai) || cmpAdmin(a, b)
+      : MINI ? cmpNama : cmpBatch;
+    return l.slice().sort(c);
+  }
   // Nilai Mini Try Out sebagai persen dari nilai maksimal (jumlah soal × nilai benar)
   let nilaiBenar = {};
   const pctMini = (t) => { const maks = (Number(t.jumlah_soal) || 0) * (nilaiBenar[t.id] || 5); return maks ? Math.max(0, Math.min(100, Math.round(100 * (Number(t.total) || 0) / maks))) : null; };
@@ -382,146 +425,152 @@
     const awal = prog === "skd" ? ["TWK", "TIU", "TKP"].filter((k) => ada.includes(k)) : [];
     return [...awal, ...ada.filter((k) => !awal.includes(k)).sort((a, b) => (a === "Campuran") - (b === "Campuran") || a.localeCompare(b, "id"))];
   }
-  // Status paket untuk filter Status (urutan kartu tidak ikut berpindah saat statusnya berubah)
-  const STATUS = [["todo", "Belum dimulai"], ["run", "Sedang dikerjakan"], ["done", "Selesai"], ["lock", "Terkunci / belum dibuka"]];
-  function statusKey(t) {
-    if (t.attempt_id && t.attempt_selesai) return "done";
-    if (t.attempt_id) return "run";
-    return urutan(t) === 1 ? "todo" : "lock";
-  }
-  let stat = STATUS.some(([k]) => k === App.param("status")) ? App.param("status") : "";
-  // urutan alami nama paket: "TWK 2" sesudah "TWK 1", "TWK 10" sesudah "TWK 9"
-  const urutNama = (l) => l.slice().sort((a, b) => App.namaTO(a.judul, prog).localeCompare(App.namaTO(b.judul, prog), "id", { numeric: true, sensitivity: "base" }));
+  // ----- Filter: topik (Mini), jenis akses, keadaan. Semua filter membatasi hasil sebelum pengelompokan. -----
+  const AKSES = [["gratis", "Gratis"], ["voucher", "Gratis dengan voucher"], ["bayar", "Berbayar"]];
+  const KEADAAN = [["lanjut", "Sedang dikerjakan"], ["siap", "Siap dikerjakan"], ["soon", "Segera dibuka"], ["kunci", "Terkunci"], ["berakhir", "Akses berakhir"], ["selesai", "Selesai"], ["tutup", "Ujian ditutup"]];
+  const kunciSt = (t) => keadaan(t) === "dicabut" ? "berakhir" : keadaan(t);
+  // tautan lama: status=todo/run/done/lock dan akses=<label> tetap dibaca
+  const STAT_LAMA = { todo: "siap", run: "lanjut", done: "selesai", lock: "kunci" };
+  let akses = "", stat = "";
+  { const a = App.param("akses") || ""; akses = (AKSES.find(([k, l]) => k === a || l === a) || [""])[0]; }
+  { const s0 = App.param("status") || ""; stat = STAT_LAMA[s0] || (KEADAAN.some(([k]) => k === s0) ? s0 : ""); }
+  // pengurutan: prioritas akses (bawaan) atau susunan asli (Urutan topik untuk Mini, Urutan paket untuk Lengkap)
+  let urutPilih = ["asli", "batch", "topik", "paket"].includes(App.param("urut")) ? "asli" : "";
+  const lihatSemua = new Set();
   function setURL() {
     const u = new URL(location.href);
     u.searchParams.set("v", "tryout"); if (TAB) u.searchParams.set("tipe", TAB);
     ["topik", "akses", "jenis", "status"].forEach((k) => u.searchParams.delete(k));
-    if (chip) u.searchParams.set(TAB === "MINI" ? "topik" : "akses", chip);
+    if (chip && TAB === "MINI") u.searchParams.set("topik", chip);
+    if (akses) u.searchParams.set("akses", akses);
     if (stat) u.searchParams.set("status", stat);
-    if (urutPilih && TAB === "FULL") u.searchParams.set("urut", urutPilih); else u.searchParams.delete("urut");
+    if (urutPilih) u.searchParams.set("urut", TAB === "MINI" ? "topik" : "paket"); else u.searchParams.delete("urut");
     if (cari.trim()) u.searchParams.set("q", cari.trim()); else u.searchParams.delete("q");
     history.replaceState(null, "", u); App.segarkanPemilihProgram();
   }
-  // ----- Blok "Bisa dikerjakan sekarang": maks. 3 pintasan dari tab aktif -----
-  // Syarat: peserta bisa memulai (urutan 1) atau melanjutkan sesi yang waktunya masih ada (urutan 0), dan paket berisi soal.
-  // Prioritas: 1 sesi berjalan → 2 paket unggulan kampanye → 3 paket lain siap dimulai (urutan katalog).
-  // Unggulan = paket tujuan kartu Rekomendasi Latihan yang sedang tayang (Admin → Tampilan Dashboard),
-  // atau paket voucher yang aksesnya sudah dibuka peserta (kampanye voucher, mis. TO Gratis) dan masih berlaku.
-  // Pintasan memakai ID dan aksi yang sama dengan kartu katalog; jumlah paket di tab/kelompok tidak berubah.
-  function blokSiap(list, adaFilter) {
-    const el = $("blokSiap"), now = Date.now();
-    const berisi = (t) => t.jumlah_soal == null || Number(t.jumlah_soal) > 0;
-    const sesiAktif = (t) => urutan(t) === 0 && (!t.attempt_batas || new Date(t.attempt_batas).getTime() > now);
-    const siap = (t) => urutan(t) === 1 && berisi(t);
-    const tujuan = KARTU.latihan && KARTU.latihan.tujuan;
-    const unggul = (t) => t.id === tujuan || (aksesTO(t).k === "voucher" && t.punya_akses && (!t.akses_berakhir || new Date(t.akses_berakhir).getTime() > now));
-    // urutan katalog: Mini per kelompok topik lalu nama; Lengkap mengikuti urutan kartu
-    const katalog = TAB === "MINI" ? daftarTopik(list).flatMap((k) => urutNama(list.filter((t) => topik(t) === k))) : list;
-    const pilih = [], ada = new Set(), ambil = (t, jenis) => { if (t && !ada.has(t.id) && pilih.length < 3) { ada.add(t.id); pilih.push([t, jenis]); } };
-    ambil(katalog.find(sesiAktif), "lanjut");
-    katalog.filter((t) => siap(t) && unggul(t)).forEach((t) => ambil(t, "unggul"));
-    katalog.filter(siap).forEach((t) => ambil(t, "siap"));
-    if (adaFilter || !pilih.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
-    const mini = TAB === "MINI";
-    const jenisPaket = (t) => mini ? topik(t) : "Try Out Lengkap";
-    el.innerHTML = `<h2 id="blokSiapJudul"><span class="lt-siap-ic" aria-hidden="true">${I("bolt")}</span>Bisa dikerjakan sekarang</h2>
-      <ul class="lt-siap-list">${pilih.map(([t, j], i) => {
-        const st = j === "lanjut" ? "Sedang dikerjakan" : j === "unggul" ? (t.id === tujuan || aksesTO(t).k !== "voucher" ? "Paket unggulan" : "Akses kampanye") : "Siap dimulai";
-        const kls = i === 0 ? "btn-amber" : "btn-ghost";
-        const aksi = j === "lanjut" ? `<a class="btn ${kls} btn-sm" href="ujian.html?a=${t.attempt_id}">Lanjutkan pengerjaan</a>`
-          : `<button type="button" class="btn ${kls} btn-sm" data-mulai="${t.id}">${mini ? "Mulai latihan" : "Mulai simulasi"}</button>`;
-        return `<li class="lt-siap-item" data-siap="${t.id}"><p class="lt-siap-meta">${App.esc(jenisPaket(t))} · ${st}</p>
-          <h3>${App.esc(App.namaTO(t.judul, prog))}</h3>${aksi}</li>`; }).join("")}</ul>`;
-    el.classList.remove("hidden");
-    pasangAksi(el);
+  const namaTopikL = (k) => k === "Campuran" ? "Campuran" : App.namaTopik(k, katMateri);
+  // daftar paket tab aktif setelah cari + filter (tanpa/ dengan pengecualian satu filter, untuk hitungan di panel filter)
+  function saring(list, kecuali) {
+    const MINI = TAB === "MINI", q = cari.trim().toLowerCase();
+    const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : PG.nama + " lengkap"].join(" ").toLowerCase().includes(q);
+    return list.filter((t) => cocokCari(t) && (!MINI || kecuali === "topik" || !chip || topik(t) === chip)
+      && (kecuali === "akses" || !akses || aksesTO(t).k === akses) && (kecuali === "stat" || !stat || kunciSt(t) === stat));
   }
+  const grupHtml = (id, judul, ic, n, isi, ekstra = "") => `<section class="to-grup" aria-labelledby="${id}"><div class="to-grup-head"><h2 id="${id}"><span class="kt-gic" aria-hidden="true">${I(ic)}</span>${App.esc(judul)} <span class="n">${n} paket</span></h2>${ekstra}</div>${isi}</section>`;
+  const progresG = (semuaG) => { const sel = semuaG.filter((t) => t.attempt_selesai).length, pct = semuaG.length ? Math.round(100 * sel / semuaG.length) : 0;
+    return `<div class="lt-prog" role="img" aria-label="${sel} dari ${semuaG.length} paket selesai"><span>${sel}/${semuaG.length} selesai</span><span class="lt-bar"><i style="width:${pct}%"></i></span></div>`; };
+  const grid = (l, kls = "") => `<div class="kartu-grid${kls}">${l.map(kartu).join("")}</div>`;
   function render() {
     if (VIEW !== "tryout") return;
-    const full = urutkan(semua.filter((t) => tipeTO(t) !== "MINI")), mini = urutkan(semua.filter((t) => tipeTO(t) === "MINI"));
+    const full = semua.filter((t) => tipeTO(t) !== "MINI"), mini = semua.filter((t) => tipeTO(t) === "MINI");
     if (!TAB) TAB = full.length || !mini.length ? "FULL" : "MINI";
     aturJudul();
-    $("tabLatihan").innerHTML = [["MINI", "Mini Try Out", mini.length], ["FULL", "Try Out Lengkap", full.length]].map(([k, l, n]) =>
+    $("tabLatihan").innerHTML = [["FULL", "Try Out Lengkap", full.length], ["MINI", "Mini Try Out", mini.length]].map(([k, l, n]) =>
       `<a href="dashboard.html?program=${prog}&v=tryout&tipe=${k}" data-tab="${k}"${k === TAB ? ' aria-current="page"' : ""}>${l} <span class="n">${n}</span></a>`).join("");
     $("tabLatihan").querySelectorAll("a").forEach((a) => (a.onclick = (e) => {
       e.preventDefault(); if (TAB === a.dataset.tab) return;
       TAB = a.dataset.tab; chip = ""; setURL(); render(); $("tabLatihan").querySelector(`[data-tab="${TAB}"]`).focus();
     }));
-    const list = TAB === "MINI" ? mini : full;
-    const MINI = TAB === "MINI", skbMini = MINI && prog === "skb";
-    const kelompok = (t) => MINI ? topik(t) : aksesTO(t).t;
-    // SKD: Semua, TWK, TIU, TKP, Campuran selalu tersedia (sekali klik); topik lain dari judul admin menyusul
+    const list = TAB === "MINI" ? mini : full, MINI = TAB === "MINI";
+    // ----- urutan -----
+    $("fUrut").innerHTML = [["", "Prioritas akses"], ["asli", MINI ? "Urutan topik" : "Urutan paket"]].map(([k, l]) => `<option value="${k}"${k === urutPilih ? " selected" : ""}>${l}</option>`).join("");
+    // ----- topik (Mini): SKD TWK/TIU/TKP/Campuran; SKB dinamis dari kategori materi -----
     const SKD_TOPIK = ["TWK", "TIU", "TKP", "Campuran"];
-    let opsi = MINI ? daftarTopik(list) : ["Gratis", "Gratis dengan voucher", "Berbayar"].filter((x) => list.some((t) => aksesTO(t).t === x));
+    let opsi = MINI ? daftarTopik(list) : [];
     if (MINI && prog === "skd") opsi = [...SKD_TOPIK, ...opsi.filter((k) => !SKD_TOPIK.includes(k))];
     if (chip && !opsi.includes(chip)) chip = "";
-    const q = cari.trim().toLowerCase();
-    // cari di nama asli, nama tampilan (mis. "Latihan TWK 02"), dan nama topik
-    const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : ""].join(" ").toLowerCase().includes(q);
-    const kenaTopik = (t) => !chip || kelompok(t) === chip;
-    // ----- kontrol topik -----
     const box = $("fTopik");
-    if (skbMini) {
-      box.removeAttribute("role"); box.removeAttribute("aria-label");
-      box.innerHTML = list.length ? App.tombolTopik("btnTopik", chip ? App.namaTopik(chip, katMateri) : "") : "";
-      if ($("btnTopik")) $("btnTopik").onclick = (e) => App.pemilihTopik({ judul: "Pilih topik", aktif: chip, pembuka: e.currentTarget, kembali: () => $("btnTopik"), total: list.length,
-        opsi: opsi.map((k) => ({ k, label: App.namaTopik(k, katMateri), n: list.filter((t) => topik(t) === k).length })),
+    box.innerHTML = MINI && list.length ? App.tombolTopik("btnTopik", chip ? namaTopikL(chip) : "") : "";
+    if ($("btnTopik")) $("btnTopik").onclick = (e) => {
+      const dasar = saring(list, "topik");
+      App.pemilihTopik({ judul: "Pilih topik", aktif: chip, pembuka: e.currentTarget, kembali: () => $("btnTopik"), total: dasar.length,
+        opsi: opsi.map((k) => ({ k, label: namaTopikL(k), n: dasar.filter((t) => topik(t) === k).length })),
         onPilih: (k) => { chip = k; setURL(); render(); } });
-    } else {
-      const tampil = MINI ? opsi.length > 0 : opsi.length > 1;
-      box.setAttribute("role", "group"); box.setAttribute("aria-label", MINI ? "Topik" : "Akses");
-      box.innerHTML = tampil ? ["", ...opsi].map((x) => `<button type="button" class="chip" data-chip="${App.esc(x)}" aria-pressed="${x === chip}"${MINI && App.namaTopik(x, katMateri) !== x ? ` title="${App.esc(App.namaTopik(x, katMateri))}"` : ""}>${x ? App.esc(x) : "Semua"}</button>`).join("") : "";
-      box.querySelectorAll("[data-chip]").forEach((b) => (b.onclick = () => {
-        chip = b.dataset.chip; setURL(); render(); const f = box.querySelector(`[data-chip="${CSS.escape(chip)}"]`); if (f) f.focus();
-      }));
-    }
-    // ----- status: hanya status yang memang dipakai sistem; jumlah mengikuti topik & kata kunci -----
-    const dasarSt = list.filter((t) => kenaTopik(t) && cocokCari(t));
-    const nSt = (k) => dasarSt.filter((t) => statusKey(t) === k).length;
-    const opsiSt = STATUS.filter(([k]) => k !== "lock" || list.some((t) => statusKey(t) === "lock") || stat === k);
-    if (stat && !opsiSt.some(([k]) => k === stat)) stat = "";
-    $("fStatus").innerHTML = `<option value="">Semua status</option>` + opsiSt.map(([k, l]) => `<option value="${k}"${k === stat ? " selected" : ""}>${l} (${nSt(k)})</option>`).join("");
+    };
+    if (akses && !list.some((t) => aksesTO(t).k === akses)) akses = "";
+    const nFilter = (akses ? 1 : 0) + (stat ? 1 : 0);
+    $("btnFilterT").textContent = nFilter ? `Filter (${nFilter})` : "Filter";
+    $("btnFilter").setAttribute("aria-label", nFilter ? `Filter, ${nFilter} aktif` : "Filter");
     $("fBar").classList.toggle("hidden", !list.length);
-    // urutan "Batch 1 → terbaru": hanya Try Out Lengkap yang memakai nomor batch
-    const bisaBatch = !MINI && list.filter((t) => noBatch(t) != null).length >= 2;
-    if (!bisaBatch) urutPilih = "";
-    $("fUrutL").classList.toggle("hidden", !bisaBatch);
-    $("fUrut").innerHTML = URUT.map(([k, l]) => `<option value="${k}"${k === urutPilih ? " selected" : ""}>${l}</option>`).join("");
-    const cocok = list.filter((t) => kenaTopik(t) && (!stat || statusKey(t) === stat) && cocokCari(t));
+    $("fUrut").closest(".kt-urut").classList.toggle("hidden", !list.length);
+    const cocok = saring(list);
     const jenis = MINI ? "Mini Try Out" : "Try Out lengkap";
+    // ----- baris hasil: jumlah, filter aktif, Hapus filter -----
+    const aktif = [chip && MINI ? ["topik", "Topik: " + namaTopikL(chip)] : null, akses ? ["akses", (AKSES.find(([k]) => k === akses) || [, ""])[1]] : null,
+      stat ? ["stat", (KEADAAN.find(([k]) => k === stat) || [, ""])[1]] : null, cari.trim() ? ["cari", `“${cari.trim()}”`] : null].filter(Boolean);
+    $("fHasil").innerHTML = !list.length ? "" : `<span class="kt-jml">${cocok.length} paket</span>${aktif.map(([k, l]) => `<button type="button" class="kt-chip" data-hapus="${k}" aria-label="Hapus filter ${App.esc(l)}">${App.esc(l)}${App.X_SVG}</button>`).join("")}${aktif.length ? `<button type="button" class="kt-reset" id="btnResetF">Hapus filter</button>` : ""}`;
+    $("fHasil").querySelectorAll("[data-hapus]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.hapus; if (k === "topik") chip = ""; else if (k === "akses") akses = ""; else if (k === "stat") stat = ""; else { cari = ""; $("cariPaket").value = ""; }
+      setURL(); render(); ($("fHasil").querySelector("[data-hapus]") || $("cariPaket")).focus();
+    }));
     let html;
     if (!list.length) html = `<div class="card empty"><div class="ico">${I("file")}</div><b>Belum ada ${jenis} ${App.esc(PG.nama)}</b>Pantau info terbaru di grup komunitas.</div>`;
     else if (!cocok.length) html = `<div class="card empty lt-kosong"><div class="ico">${I("search")}</div><b>Tidak ada paket yang cocok</b>Ubah kata kunci atau filter yang dipilih.
-      <div><button type="button" class="btn btn-ghost btn-sm" id="btnResetF">Reset filter</button></div></div>`;
-    else if (MINI) html = daftarTopik(cocok).map((k) => {
-      const semuaG = urutNama(list.filter((t) => topik(t) === k));
-      const g = [...semuaG.filter(tersedia), ...semuaG.filter((t) => !tersedia(t))].filter((t) => cocok.includes(t));
-      const sel = semuaG.filter((t) => t.attempt_selesai).length, pct = Math.round(100 * sel / semuaG.length);
-      const nama = k === "Campuran" ? "Paket Campuran" : App.namaTopik(k, katMateri);
-      return `<section class="to-grup" aria-label="${App.esc(nama)}"><div class="to-grup-head"><h2>${App.esc(nama)} <span class="n">· ${semuaG.length} paket</span></h2>
-        <div class="lt-prog" role="img" aria-label="${sel} dari ${semuaG.length} paket selesai"><span>${sel}/${semuaG.length} selesai</span><span class="lt-bar"><i style="width:${pct}%"></i></span></div></div>
-        <div class="kartu-grid">${g.map((t) => kartuDS(t)).join("")}</div></section>`;
-    }).join("");
-    else {
-      const atur = (l) => urutPilih === "batch" ? urutBatch(l) : l;
-      const grup = [["Bisa kamu kerjakan", atur(cocok.filter(tersedia))], ["Belum bisa dikerjakan", atur(cocok.filter((t) => !tersedia(t)))]].filter((x) => x[1].length);
-      html = grup.map(([j, l]) => `<section class="to-grup" aria-label="${j}">${grup.length > 1 ? `<div class="to-grup-head"><h2>${j} <span class="n">· ${l.length} paket</span></h2></div>` : ""}
-        <div class="kartu-grid kg-2">${l.map(kartu).join("")}</div></section>`).join("");
+      <div><button type="button" class="btn btn-ghost btn-sm" data-reset>Hapus filter</button></div></div>`;
+    else if (urutPilih) {
+      // susunan asli: Mini per topik (urutan nama), Lengkap satu daftar urut batch; tanpa salinan di atas
+      html = MINI ? daftarTopik(cocok).map((k, i) => { const g = urutNama(cocok.filter((t) => topik(t) === k));
+          return grupHtml("gt" + i, namaTopikL(k), "layers", g.length, grid(g), progresG(list.filter((t) => topik(t) === k))); }).join("")
+        : grupHtml("gpaket", "Semua paket", "list", cocok.length, grid(cocok.slice().sort(cmpBatch), " kg-2"), progresG(list));
+    } else {
+      // Prioritas akses: Lanjutkan → Siap → (Mini: per topik | Lengkap: grup status) — grup kosong tidak tampil
+      const per = (no) => urutGrup(no, cocok.filter((t) => urutan(t) === no), MINI);
+      const lanjut = per(0), siap = per(1), bagian = [];
+      if (lanjut.length) bagian.push(grupHtml("g0", "Lanjutkan pengerjaan", "play", lanjut.length, grid(lanjut, " kg-2 kg-utama")));
+      if (siap.length) {
+        let isi;
+        if (!MINI || siap.length <= 3) isi = grid(siap, ` kg-siap kg-n${Math.min(siap.length, 3)}`);
+        else {
+          // lebih dari 3 paket Mini siap: dikelompokkan per topik, topik dengan tenggat terdekat lebih dulu
+          const tps = [...new Set(siap.map(topik))].sort((a, b) => Math.min(...siap.filter((t) => topik(t) === a).map(batasEfektif)) - Math.min(...siap.filter((t) => topik(t) === b).map(batasEfektif)) || daftarTopik(siap).indexOf(a) - daftarTopik(siap).indexOf(b));
+          isi = tps.map((k) => { const g = siap.filter((t) => topik(t) === k), buka = lihatSemua.has(k) || g.length <= 3;
+            return `<div class="kt-sub" data-sub="${App.esc(k)}"><h3>${App.esc(namaTopikL(k))} <span class="n">${g.length} paket</span></h3>${grid(buka ? g : g.slice(0, 3), " kg-siap")}
+              ${buka ? "" : `<button type="button" class="btn btn-ghost btn-sm kt-semua" data-semua="${App.esc(k)}">Lihat semua ${App.esc(namaTopikL(k))} (${g.length})</button>`}</div>`; }).join("");
+        }
+        bagian.push(grupHtml("g1", "Siap dikerjakan", "bolt", siap.length, isi));
+      }
+      const sisa = cocok.filter((t) => urutan(t) > 1);
+      if (MINI) daftarTopik(sisa).forEach((k, i) => {
+        const g = sisa.filter((t) => topik(t) === k).sort((a, b) => urutan(a) - urutan(b) || cmpNama(a, b));
+        bagian.push(grupHtml("gt" + i, namaTopikL(k), "layers", g.length, grid(g), progresG(list.filter((t) => topik(t) === k))));
+      });
+      else GRUP.filter(([no]) => no > 1).forEach(([no, j, ic]) => { const g = per(no); if (g.length) bagian.push(grupHtml("g" + no, j, ic, g.length, grid(g, " kg-2"))); });
+      html = bagian.join("");
     }
     $("daftar").innerHTML = html;
     pasangAksi($("daftar"));
-    blokSiap(list, !!(chip || stat || q));
+    $("daftar").querySelectorAll("[data-reset]").forEach((b) => (b.onclick = resetFilter));
     if ($("btnResetF")) $("btnResetF").onclick = resetFilter;
-    $("fHasil").textContent = !list.length ? "" : cocok.length ? `${cocok.length} paket ditampilkan` : "Tidak ada paket yang cocok";
   }
-  chip = App.param("topik") || App.param("akses") || "";
-  // Reset filter: topik/akses, status, dan kata kunci
-  function resetFilter() { chip = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render(); $("cariPaket").focus(); }
-  $("fStatus").onchange = () => { stat = $("fStatus").value; setURL(); render(); };
+  chip = App.param("topik") || "";
+  // Hapus filter: topik, akses, keadaan, dan kata kunci (urutan tidak ikut berubah)
+  function resetFilter() { chip = ""; akses = ""; stat = ""; cari = ""; $("cariPaket").value = ""; setURL(); render(); $("cariPaket").focus(); }
   $("fUrut").onchange = () => { urutPilih = $("fUrut").value; setURL(); render(); };
   if ($("cariPaket")) {
     $("cariPaket").value = cari; let tunda;
     $("cariPaket").oninput = (e) => { clearTimeout(tunda); tunda = setTimeout(() => { cari = e.target.value; setURL(); render(); }, 150); };
   }
+  // ----- panel Filter (dialog; di HP panel dari bawah) -----
+  $("mfTutup").innerHTML = App.X_SVG;
+  $("btnFilter").onclick = (e) => {
+    const list = semua.filter((t) => (TAB === "MINI") === (tipeTO(t) === "MINI"));
+    let a = akses, s0 = stat;
+    const isi = () => {
+      const dA = saring(list, "akses").filter((t) => !s0 || kunciSt(t) === s0), dS = saring(list, "stat").filter((t) => !a || aksesTO(t).k === a);
+      const opsiA = AKSES.filter(([k]) => list.some((t) => aksesTO(t).k === k)), opsiS = KEADAAN.filter(([k]) => list.some((t) => kunciSt(t) === k) || k === s0);
+      const radio = (nm, k, l, n, on) => `<label class="kt-opsi"><input type="radio" name="${nm}" value="${k}"${on ? " checked" : ""}><span>${l}</span><span class="n">${n}</span></label>`;
+      $("mfIsi").innerHTML = `<fieldset class="kt-fs"><legend>Jenis akses</legend>${radio("fa", "", "Semua akses", dA.length, !a)}${opsiA.map(([k, l]) => radio("fa", k, l, dA.filter((t) => aksesTO(t).k === k).length, a === k)).join("")}</fieldset>
+        <fieldset class="kt-fs"><legend>Keadaan</legend>${radio("fs", "", "Semua keadaan", dS.length, !s0)}${opsiS.map(([k, l]) => radio("fs", k, l, dS.filter((t) => kunciSt(t) === k).length, s0 === k)).join("")}</fieldset>`;
+      const n = saring(list, "akses").filter((t) => (!a || aksesTO(t).k === a) && (!s0 || kunciSt(t) === s0)).length;
+      $("mfTerap").textContent = `Tampilkan ${n} paket`;
+      $("mfIsi").querySelectorAll("input").forEach((r) => (r.onchange = () => { if (r.name === "fa") a = r.value; else s0 = r.value; const nm = r.name, v = r.value; isi(); const f = $("mfIsi").querySelector(`input[name="${nm}"][value="${v}"]`); if (f) f.focus(); }));
+    };
+    isi();
+    const tutup = App.bukaDialog($("mFilter"), { pembuka: e.currentTarget, kembali: () => $("btnFilter"), awal: () => $("mfIsi").querySelector("input:checked") });
+    $("mfTutup").onclick = tutup;
+    $("mfHapus").onclick = () => { a = ""; s0 = ""; isi(); };
+    $("mfTerap").onclick = () => { akses = a; stat = s0; setURL(); render(); tutup(); };
+  };
 
   // materi dipakai untuk topik Mini Try Out SKB dan ringkasan progres belajar di dashboard
   let materiMuat = null;
@@ -529,7 +578,7 @@
 
   async function muat() {
     try { hargaTo = (await App.harga()).PER_TO || null; } catch (e) {}
-    try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); }
+    try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); idxServer = new Map(semua.map((t, i) => [t.id, i])); }
     catch (err) {
       const pesan = `<div class="alert alert-bad">${App.esc(App.pesanError(err))} <button type="button" class="btn btn-ghost btn-sm" id="btnUlang">Coba lagi</button></div>`;
       if (VIEW === "tryout") $("daftar").innerHTML = pesan; else if (VIEW === "beranda") { $("rek").innerHTML = pesan; $("panelHasil").innerHTML = `<h2>Hasil terakhir</h2>${pesan.replace('id="btnUlang"', "")}`; } else $("riwayat").innerHTML = pesan;
@@ -544,8 +593,7 @@
     } catch (e) {}
     // datang lewat tautan paket (?t=): buka tab paket itu tanpa filter supaya kartunya terlihat
     const tPilih = !sudahSorot && App.param("t") && semua.find((x) => x.id === App.param("t"));
-    if (tPilih) { TAB = tipeTO(tPilih) === "MINI" ? "MINI" : "FULL"; chip = ""; cari = ""; if ($("cariPaket")) $("cariPaket").value = ""; }
-    if (VIEW === "tryout") await kartuSiap;   // paket unggulan kampanye untuk blok "Bisa dikerjakan sekarang"
+    if (tPilih) { TAB = tipeTO(tPilih) === "MINI" ? "MINI" : "FULL"; chip = ""; akses = ""; stat = ""; cari = ""; if ($("cariPaket")) $("cariPaket").value = ""; }
     render();
     const jalan = semuaProgram.filter((t) => t.attempt_id && !t.attempt_selesai);
     // di dashboard, sesi pertama sudah tampil sebagai rekomendasi utama "Lanjutkan pengerjaan"

@@ -9,42 +9,49 @@
 <meta property="og:title" content="Paket &amp;amp; Pembelian — CPNS Berhasil"><meta property="og:description" content="Paket Try Out SKD dan SKB Hukum CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket."><meta property="og:url" content="https://cpnsberhasil.com/paket.html">
 <meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="config.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main>
   <div class="wrap">
-    <div class="sec-head" style="margin-top:18px;align-items:flex-end">
-      <div><h1 style="margin:0">Paket &amp; Pembelian</h1>
-        <p class="muted" style="margin:6px 0 0" id="subJudul"></p></div>
+    <div class="pp-kepala">
+      <div><h1>Paket &amp; Pembelian</h1>
+        <p class="muted" id="subJudul"></p></div>
+      <div class="pp-tombol">
+        <button class="btn" type="button" id="btnBanding" aria-haspopup="dialog"></button>
+        <button class="btn" type="button" id="btnVoucher" aria-haspopup="dialog"></button>
+      </div>
     </div>
 
     <div id="sorotTo"></div>
 
-    <h2 style="margin:22px 0 12px">Full akses</h2>
-    <div class="paket-grid" id="paketGrid"></div>
+    <section class="pp-saya hidden" id="paketSayaWrap" aria-labelledby="judulSaya">
+      <h2 class="sr-only" id="judulSaya">Paket saya</h2>
+      <div id="paketSaya"></div>
+    </section>
 
-    <div class="grid-2s" style="margin-top:22px">
-      <section class="card" style="margin:0" id="kartuPerTo">
-        <div class="sec-head" style="margin:0 0 6px"><h2 style="margin:0">Beli per Try Out</h2><span class="harga-kecil" id="hargaTo"></span></div>
-        <p class="small muted" style="margin:0 0 12px">Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.</p>
-        <div id="daftarTo" class="to-beli"><div class="loading small">Memuat…</div></div>
-      </section>
-      <div style="display:grid;gap:18px;align-content:start">
-        <section class="card" style="margin:0"><h3>Paket saya</h3><div id="paketSaya"></div></section>
-        <section class="card" style="margin:0"><h3>Punya kode voucher?</h3>
-          <form class="row" id="fVoucher"><input class="grow" id="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase" aria-label="Kode voucher"><button class="btn btn-amber" type="submit">Pakai</button></form>
-          <p class="small muted" style="margin:10px 0 0">Kode dibagikan di grup komunitas dan promo resmi.</p></section>
+    <h2 style="margin:22px 0 12px">Full akses</h2>
+    <div class="pk2-grid" id="paketGrid"><div class="loading small">Memuat…</div></div>
+
+    <section class="pp-satuan hidden" id="kartuPerTo" aria-labelledby="judulPerTo">
+      <div>
+        <h2 id="judulPerTo"></h2>
+        <p id="deskPerTo"></p>
       </div>
-    </div>
+      <div class="pp-satuan-aksi">
+        <b id="hargaTo"></b>
+        <button class="btn btn-ghost" type="button" data-rinci="PER_TO" aria-haspopup="dialog">Lihat rincian</button>
+        <button class="btn btn-primary" type="button" id="btnPilihTo" aria-expanded="false" aria-controls="daftarTo">Pilih Try Out</button>
+      </div>
+      <div id="daftarTo" class="to-beli pp-daftar hidden"></div>
+    </section>
 
     <section class="card faq" style="margin-top:22px">
       <h2>Pertanyaan umum</h2>
@@ -55,6 +62,42 @@
     </section>
   </div>
 </main>
+
+<!-- Rincian produk: kartu yang sama, semua fasilitas, ketentuan, lalu beli -->
+<div class="modal-bg hidden" id="mRinci" role="dialog" aria-modal="true" aria-labelledby="mRinciJudul">
+  <div class="modal pp-rinci-modal" style="position:relative">
+    <button type="button" class="dlg-tutup" data-tutup aria-label="Tutup rincian"></button>
+    <h2 class="sr-only" id="mRinciJudul">Rincian paket</h2>
+    <div class="pp-rinci" id="mRinciIsi"></div>
+  </div>
+</div>
+<!-- Bandingkan dua produk -->
+<div class="modal-bg hidden" id="mBanding" role="dialog" aria-modal="true" aria-labelledby="mBandingJudul">
+  <div class="modal pp-banding-modal">
+    <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 12px;flex-wrap:nowrap">
+      <h2 id="mBandingJudul" style="margin:0;font-size:21px">Bandingkan paket</h2>
+      <button type="button" class="dlg-tutup" data-tutup aria-label="Tutup perbandingan"></button>
+    </div>
+    <div class="pp-banding-pilih">
+      <label class="sr-only" for="bdA">Paket pertama</label><select id="bdA"></select>
+      <label class="sr-only" for="bdB">Paket kedua</label><select id="bdB"></select>
+    </div>
+    <div class="pp-banding-wrap"><table class="pp-banding" id="bdTabel"></table></div>
+  </div>
+</div>
+<!-- Voucher -->
+<div class="modal-bg hidden" id="mVoucher" role="dialog" aria-modal="true" aria-labelledby="mVoucherJudul">
+  <form class="modal" id="fVoucher" novalidate>
+    <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px;flex-wrap:nowrap">
+      <h2 id="mVoucherJudul" style="margin:0;font-size:21px">Punya kode voucher?</h2>
+      <button type="button" class="dlg-tutup" data-tutup aria-label="Tutup"></button>
+    </div>
+    <p class="small muted" style="margin:0 0 12px">Kode dibagikan di grup komunitas dan promo resmi.</p>
+    <label for="vKode">Kode voucher</label>
+    <div class="row"><input class="grow" id="vKode" placeholder="Masukkan kode" autocomplete="off" style="text-transform:uppercase"><button class="btn btn-amber" type="submit">Pakai</button></div>
+    <div id="vPesan" class="small" role="status" style="margin-top:8px"></div>
+  </form>
+</div>
 <footer class="site-foot" id="foot"></footer>
 
 <script>
@@ -68,100 +111,193 @@
   const BLN = K.MASA_AKTIF_BULAN || 12;
   $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran, cukup sampai tahap SKB.`;
   $("faqMasa").textContent = `Sejak pembayaran berhasil, selama ${BLN} bulan. Tanggal berakhirnya tampil di "Paket saya".`;
-  const H = await App.harga();
-  const PAKET = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].map((k) => H[k]).filter(Boolean);
+  $("btnBanding").innerHTML = `${I("layers")}<span>Bandingkan paket</span>`;
+  $("btnVoucher").innerHTML = `${I("ticket")}<span>Punya Voucher?</span>`;
+  document.querySelectorAll("[data-tutup]").forEach((b) => (b.innerHTML = App.X_SVG));
+
+  // Harga = daftar_harga (diatur di Harga & promo). Teks kartu = versi terbit dari Admin → Harga Paket → Deskripsi & fasilitas.
+  const [H, KONTEN] = await Promise.all([App.harga(), App.kontenPaket()]);
+  const FULL = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].filter((k) => H[k]);
   const PER_TO = H.PER_TO || null;
-  const keyCakupan = (c) => ({ SKD: "skd", SKB: "skb", KOMBO: "kombo" })[c] || "skd";
-  const namaCakupan = (c) => ({ SKD: "SKD", SKB: "SKB Hukum", KOMBO: "SKD + SKB Hukum" })[c] || c;
-  const tglJam = (d) => new Date(d).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WIB";
-  const persen = (h) => Math.round(100 * (h.harga_dasar - h.harga) / h.harga_dasar);
-  // blok harga: harga coret + persen hemat + info promo
-  const blokHarga = (h, besar) => `<div class="pk-harga${besar ? "" : " pk-harga-kecil"}">
-      ${h.promo_aktif ? `<s aria-label="Harga normal">${rp(h.harga_dasar)}</s>` : ""}
-      <b>${rp(h.harga)}</b>${h.promo_aktif ? `<span class="pk-diskon">Hemat ${persen(h)}%</span>` : ""}</div>
-    ${h.promo_aktif && (h.promo_label || h.promo_berakhir) ? `<div class="pk-promo">${I("clock")}<span>${h.promo_label ? `<b>${esc(h.promo_label)}</b>` : ""}${h.promo_berakhir ? ` berakhir ${tglJam(h.promo_berakhir)}` : ""}</span></div>` : ""}`;
-
-  if (PER_TO) $("hargaTo").innerHTML = `${PER_TO.promo_aktif ? `<s class="coret-kecil">${rp(PER_TO.harga_dasar)}</s> ` : ""}${rp(PER_TO.harga)} / TO`;
-  else $("kartuPerTo").classList.add("hidden");
-
-  // ----- kartu paket -----
-  // Deskripsi & fasilitas tiap paket
-  const INFO = {
-    SKD: {
-      desk: "Latihan SKD dengan soal-soal pilihan hasil kurasi, mengacu pada referensi FR (Field Report) dan kisi-kisi materi terbaru. Dirancang untuk mengasah kemampuan, mengukur kesiapan, dan meningkatkan strategi menghadapi seleksi CPNS.",
-      fas: ["Seluruh Try Out SKD Batch 1 hingga selesai", "Seluruh Mini Try Out SKD", "Bank materi SKD terkurasi"] },
-    SKB: {
-      desk: "Latihan SKB Hukum dengan materi yang disusun berdasarkan kajian regulasi, kisi-kisi kompetensi, serta kompilasi pengalaman peserta seleksi SKB Calon Hakim tahun 2021 dan 2026. Membantu peserta memahami pola materi dan mempersiapkan diri menghadapi tahapan seleksi.",
-      fas: ["Seluruh Try Out SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKB Hukum", "Bank materi SKB Hukum"] },
-    KOMBO: {
-      desk: "Persiapan seleksi CPNS yang lebih menyeluruh melalui latihan SKD dan SKB Hukum dalam satu akses. Dilengkapi soal terkurasi, referensi pengalaman seleksi, pembahasan, serta sistem pemeringkatan untuk membantu mengukur kesiapan.",
-      fas: ["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum"] },
+  const PRODUK = [...FULL, ...(PER_TO ? ["PER_TO"] : [])];
+  const isi = (k) => KONTEN[k] || App.kontenBawaan(k, H[k] && H[k].nama);
+  const nama = (k) => isi(k).nama || (H[k] && H[k].nama) || k;
+  const fasAktif = (k) => (isi(k).fasilitas || []).filter((x) => x && x.tampil !== false && String(x.teks || "").trim()).map((x) => x.teks);
+  const PROG_PRODUK = { FULL_SKD: ["skd"], FULL_SKB: ["skb"], FULL_KOMBO: ["skd", "skb"] };
+  const SASARAN = { FULL_SKD: "Peserta yang fokus menyiapkan SKD", FULL_SKB: "Peserta yang menyiapkan SKB Hukum",
+    FULL_KOMBO: "Peserta yang menyiapkan SKD sekaligus SKB Hukum", PER_TO: "Peserta yang ingin mencoba satu Try Out dulu" };
+  // selisih Paket Komplit hanya bila benar lebih murah dari beli SKD + SKB terpisah
+  const hemat = (k) => {
+    if (k !== "FULL_KOMBO" || !H.FULL_SKD || !H.FULL_SKB || !H.FULL_KOMBO) return 0;
+    const d = H.FULL_SKD.harga + H.FULL_SKB.harga - H.FULL_KOMBO.harga;
+    return d > 0 ? d : 0;
   };
-  const infoPaket = (pk) => INFO[pk.cakupan] || INFO.SKD;
-  const isiPaket = (pk) => [...infoPaket(pk).fas, "Pembahasan lengkap dan ranking nasional", `Akses aktif selama ${BLN} bulan`];
-  const hemat = (pk) => {
-    if (pk.cakupan !== "KOMBO") return 0;
-    const satu = (H.FULL_SKD ? H.FULL_SKD.harga : 0) + (H.FULL_SKB ? H.FULL_SKB.harga : 0);
-    return satu > pk.harga ? satu - pk.harga : 0;
-  };
-  $("paketGrid").innerHTML = PAKET.length ? PAKET.map((pk) => {
-    const k = keyCakupan(pk.cakupan), kombo = k === "kombo", rekom = k === prog;
-    const chip = kombo ? `<span class="pk-chip pk-chip-hemat">${I("star")}Paling hemat</span>` : rekom ? `<span class="pk-chip pk-chip-rekom">Program yang kamu buka</span>` : "";
-    const h2 = hemat(pk);
-    return `<article class="paket pk-${k}${kombo ? " unggulan" : ""}">
-      <div class="pk-atas"><span class="pk-prog pk-prog-${k}">${namaCakupan(pk.cakupan)}</span>${chip}</div>
-      <h3>${esc(pk.nama)}</h3>
-      <p class="pk-desk">${esc(infoPaket(pk).desk)}</p>
-      ${blokHarga(pk, true)}
-      <div class="pk-ket">${h2 ? `Lebih hemat ${rp(h2)} dibanding beli SKD dan SKB terpisah` : `Setara ${rp(Math.round(pk.harga / BLN))} per bulan`}</div>
-      <div class="pk-fas-judul">Fasilitas</div>
-      <ul aria-label="Fasilitas ${esc(pk.nama)}">${isiPaket(pk).slice(0, 3).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul>
-      ${isiPaket(pk).length > 3 ? `<details class="pk-lagi"><summary>Lihat semua fasilitas (${isiPaket(pk).length - 3} lagi)</summary><ul>${isiPaket(pk).slice(3).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul></details>` : ""}
-      <button class="btn ${kombo ? "btn-amber" : rekom ? "btn-primary" : "btn-ghost"}" data-beli="${pk.kode}">Beli ${esc(pk.nama)}</button>
-    </article>`;
-  }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
 
-  // ----- per TO -----
-  let tryouts = [];
-  try { tryouts = await App.rpc("daftar_tryout"); } catch (e) {}
-  const terkunci = tryouts.filter((t) => !t.punya_akses && t.mode_akses !== "gratis" && t.status_akses !== "dicabut" && t.tipe !== "MINI");
+  // ----- data akses peserta -----
+  let tryouts = [], full = [];
   const progTo = (t) => App.programDariKode(t.program);
-  const urut = terkunci.sort((a, b) => (progTo(a) === prog ? 0 : 1) - (progTo(b) === prog ? 0 : 1));
-  if (PER_TO) $("daftarTo").innerHTML = urut.length ? urut.map((t) => `<div class="to-beli-item">
-      <span class="badge ${progTo(t) === "skb" ? "b-skb" : "b-skd"}">${App.PROGRAM[progTo(t)].nama}</span>
-      <span class="grow"><b>${esc(App.namaTO(t.judul))}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
-      <button class="btn btn-ghost btn-sm" data-beli-to="${t.id}">Beli ${rp(PER_TO.harga)}</button></div>`).join("")
-    : `<div class="empty" style="padding:14px 0"><b>Semua Try Out sudah terbuka</b>Tidak ada Try Out yang perlu dibeli.</div>`;
-  // Full Akses per program (pembelian paket atau hadiah) tampil paling atas
-  let full = [];
-  try { full = (await App.rpc("akses_saya")).filter((x) => x.program_akses && x.status === "aktif"); } catch (e) {}
-  const programFull = new Set(full.map((x) => x.program_akses));
-  const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis" && !programFull.has(t.program));
-  const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: "Semua Try Out, Mini Try Out, dan materi" })),
-                 ...dipunyai.map((t) => ({ judul: t.judul, berakhir: t.akses_berakhir }))];
-  $("paketSaya").innerHTML = baris.length ? `<ul class="pk-saya">${baris.map((t) => `<li>${I("check")}<span><b>${esc(App.namaTO(t.judul))}</b><span class="small muted">${t.ket ? t.ket + ". " : ""}${t.berakhir ? "Aktif s.d. " + App.fmtTgl(t.berakhir) : "Aktif"}</span></span></li>`).join("")}</ul>`
-    : `<p class="small muted" style="margin:0">Belum ada paket atau Try Out berbayar yang aktif.</p>`;
-
-  // TO yang diklik dari dashboard: pilihan beli satuan vs full akses
-  const toId = App.param("to"), toSorot = tryouts.find((t) => t.id === toId);
-  if (toSorot) {
-    const pg = progTo(toSorot), full = H[pg === "skb" ? "FULL_SKB" : "FULL_SKD"];
-    $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Kamu memilih</span><h2 style="margin:2px 0 4px">${esc(App.namaTO(toSorot.judul))}</h2>
-      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && full ? ", atau ambil " : ""}${full ? `<b>${esc(full.nama)}</b> ${rp(full.harga)} untuk semua Try Out, Mini Try Out, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
-      <div class="row">${PER_TO ? `<button class="btn btn-ghost" data-beli-to="${toSorot.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${full ? `<button class="btn btn-amber" data-beli="${full.kode}">Ambil ${esc(full.nama)}</button>` : ""}</div></section>`;
+  async function muatAkses() {
+    try { tryouts = await App.rpc("daftar_tryout"); } catch (e) { tryouts = []; }
+    try { full = (await App.rpc("akses_saya")).filter((x) => x.program_akses && x.status === "aktif"); } catch (e) { full = []; }
   }
+  const progPunya = () => new Set(full.map((x) => App.programDariKode(x.program_akses)));
+  // produk dianggap sudah dimiliki bila seluruh program cakupannya sudah aktif
+  const dimiliki = (k) => { const pp = progPunya(); return (PROG_PRODUK[k] || []).length > 0 && PROG_PRODUK[k].every((g) => pp.has(g)); };
+  const sebagian = (k) => { const pp = progPunya(); return (PROG_PRODUK[k] || []).filter((g) => pp.has(g)); };
+
+  // ----- Paket saya (paling atas, hanya bila ada) -----
+  function gambarSaya() {
+    const programFull = new Set(full.map((x) => x.program_akses));
+    const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis" && !programFull.has(t.program));
+    const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: "Semua Try Out, Mini Try Out, dan materi",
+                     href: `dashboard.html?program=${App.programDariKode(x.program_akses)}&v=tryout` })),
+                   ...dipunyai.map((t) => ({ judul: t.judul, berakhir: t.akses_berakhir,
+                     href: `dashboard.html?program=${progTo(t)}&v=tryout&tipe=${t.tipe === "MINI" ? "MINI" : "FULL"}&t=${t.id}` }))];
+    $("paketSayaWrap").classList.toggle("hidden", !baris.length);
+    $("paketSaya").innerHTML = baris.map((t) => `<div class="pp-saya-baris">
+        <b>${esc(App.namaTO(t.judul))}<span class="small muted" style="display:block;font-weight:500">${t.ket ? t.ket + ". " : ""}${t.berakhir ? "Aktif s.d. " + App.fmtTgl(t.berakhir) : "Aktif"}</span></b>
+        <span class="pp-aktif">${I("check")}Akses aktif</span>
+        <a class="btn btn-primary btn-sm" href="${t.href}">Buka Try Out</a></div>`).join("");
+  }
+
+  // ----- tiga kartu Full akses -----
+  function tombolKartu(k) {
+    if (dimiliki(k)) return `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>
+      <a class="btn btn-ghost" href="dashboard.html?program=${PROG_PRODUK[k][0]}&v=tryout">Buka Try Out</a>`;
+    return `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-rinci="${k}" aria-haspopup="dialog">Lihat rincian<span class="sr-only"> ${esc(nama(k))}</span></button>`;
+  }
+  function gambarKartu() {
+    $("paketGrid").innerHTML = FULL.length ? FULL.map((k) => App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), tombol: tombolKartu(k) })).join("")
+      : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
+  }
+
+  // ----- Beli per Try Out (ringkas) -----
+  const terkunci = () => tryouts.filter((t) => !t.punya_akses && t.mode_akses !== "gratis" && t.status_akses !== "dicabut" && t.tipe !== "MINI")
+    .sort((a, b) => (progTo(a) === prog ? 0 : 1) - (progTo(b) === prog ? 0 : 1));
+  function gambarSatuan() {
+    if (!PER_TO) return;
+    $("kartuPerTo").classList.remove("hidden");
+    const ii = isi("PER_TO");
+    $("judulPerTo").innerHTML = `${I("ticket")}<span>${esc(ii.nama)}</span>${ii.label ? `<span class="pk2-label-k">${esc(ii.label)}</span>` : ""}`;
+    $("deskPerTo").textContent = ii.deskripsi || "";
+    $("hargaTo").innerHTML = `${PER_TO.promo_aktif && PER_TO.harga < PER_TO.harga_dasar ? `<s class="coret-kecil">${rp(PER_TO.harga_dasar)}</s> ` : ""}${rp(PER_TO.harga)} / Try Out`;
+    const u = terkunci();
+    $("daftarTo").innerHTML = u.length ? u.map((t) => `<div class="to-beli-item">
+        <span class="badge ${progTo(t) === "skb" ? "b-skb" : "b-skd"}">${App.PROGRAM[progTo(t)].nama}</span>
+        <span class="grow"><b>${esc(App.namaTO(t.judul))}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-beli-to="${t.id}">Beli ${rp(PER_TO.harga)}</button></div>`).join("")
+      : `<div class="empty" style="padding:14px 0"><b>Semua Try Out sudah terbuka</b>Tidak ada Try Out yang perlu dibeli.</div>`;
+  }
+  $("btnPilihTo").onclick = () => {
+    const buka = $("daftarTo").classList.toggle("hidden") === false;
+    $("btnPilihTo").setAttribute("aria-expanded", String(buka));
+    if (buka) { const f = $("daftarTo").querySelector("button"); if (f) f.focus(); }
+  };
+
+  // ----- TO yang diklik dari dashboard (?to=): pilihan beli satuan vs full akses -----
+  function gambarSorot() {
+    const toId = App.param("to"), t = tryouts.find((x) => x.id === toId);
+    if (!t) { $("sorotTo").innerHTML = ""; return; }
+    const pg = progTo(t), kf = pg === "skb" ? "FULL_SKB" : "FULL_SKD", f = H[kf] && !dimiliki(kf) ? kf : null;
+    $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Kamu memilih</span><h2 style="margin:2px 0 4px">${esc(App.namaTO(t.judul))}</h2>
+      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && f ? ", atau ambil " : ""}${f ? `<b>${esc(nama(f))}</b> ${rp(H[f].harga)} untuk semua Try Out, Mini Try Out, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
+      <div class="row">${PER_TO && !t.punya_akses ? `<button class="btn btn-ghost" type="button" data-beli-to="${t.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${f ? `<button class="btn btn-amber" type="button" data-rinci="${f}" aria-haspopup="dialog">Ambil ${esc(nama(f))}</button>` : ""}</div></section>`;
+  }
+
+  // Sejajarkan baris harga/masa aktif dan deskripsi antar-kartu bila kartu berdampingan
+  function sejajarkan() {
+    const g = $("paketGrid"), q = (s) => [...g.querySelectorAll(s)];
+    const harga = q(".pk2-harga"), atas = q(".pk2-atas"), desk = q(".pk2-desk");
+    [...harga, ...atas, ...desk].forEach((x) => (x.style.minHeight = ""));
+    const kolom = getComputedStyle(g).gridTemplateColumns.split(" ").length;
+    if (kolom < 2) return;
+    for (const daftar of [harga, atas, desk]) {
+      for (let i = 0; i < daftar.length; i += kolom) {
+        const baris = daftar.slice(i, i + kolom), t = Math.max(...baris.map((x) => x.getBoundingClientRect().height));
+        baris.forEach((x) => (x.style.minHeight = t + "px"));
+      }
+    }
+  }
+  let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(sejajarkan, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sejajarkan);
+  function gambarSemua() { gambarSaya(); gambarKartu(); gambarSatuan(); gambarSorot(); sejajarkan(); }
+  await muatAkses();
+  gambarSemua();
+
+  // ----- Rincian: kartu yang sama + semua fasilitas + ketentuan, lalu beli -----
+  const email = (s.user && s.user.email) || "";
+  let tutupRinci = null;
+  function bukaRinci(k, pembuka) {
+    const sudah = dimiliki(k), bag = sebagian(k);
+    const catatan = k === "FULL_KOMBO" && bag.length && !sudah
+      ? `<p class="pp-syarat"><b>Kamu sudah punya Full Akses ${App.PROGRAM[bag[0]].nama}.</b> Untuk menambah program lain dengan harga penyesuaian, hubungi admin lewat WhatsApp.</p>` : "";
+    const tombol = sudah ? `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>`
+      : k === "PER_TO" ? `<button class="btn btn-primary" type="button" data-pilih-to>Pilih Try Out</button>`
+      : `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-beli="${k}">Beli ${esc(nama(k))}</button>`;
+    $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + catatan +
+      `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `Berlaku untuk seluruh Try Out ${(PROG_PRODUK[k] || []).map((g) => App.PROGRAM[g].nama).join(" dan ")}, termasuk batch baru selama masa aktif.`}
+        Masa aktif ${BLN} bulan sejak pembayaran berhasil. Akses dibuka ke akun ${esc(email)}.</p>`;
+    $("mRinciJudul").textContent = "Rincian " + nama(k);
+    const d = $("mRinciIsi").querySelector("details"); if (d) d.open = true;
+    tutupRinci = App.bukaDialog($("mRinci"), { pembuka, awal: () => $("mRinciIsi").querySelector("[data-beli],[data-pilih-to]") || $("mRinci").querySelector("[data-tutup]") });
+  }
+
+  // ----- Bandingkan dua produk -----
+  let tutupBanding = null;
+  ["bdA", "bdB"].forEach((id) => ($(id).innerHTML = PRODUK.map((k) => `<option value="${k}">${esc(nama(k))}</option>`).join("")));
+  function gambarBanding() {
+    const ks = [$("bdA").value, $("bdB").value];
+    const sel = (f) => ks.map((k) => `<td>${f(k)}</td>`).join("");
+    const hargaTeks = (k) => `<b>${rp(H[k].harga)}</b>${k === "PER_TO" ? " / Try Out" : ""}${H[k].promo_aktif && H[k].harga < H[k].harga_dasar ? ` <s class="coret-kecil">${rp(H[k].harga_dasar)}</s>` : ""}`;
+    $("bdTabel").innerHTML = `<caption class="sr-only">Perbandingan ${esc(nama(ks[0]))} dan ${esc(nama(ks[1]))}</caption>
+      <thead><tr><td></td>${ks.map((k) => `<th scope="col" style="color:var(--ink);width:auto">${esc(nama(k))}</th>`).join("")}</tr></thead><tbody>
+      <tr><th scope="row">Harga</th>${sel(hargaTeks)}</tr>
+      <tr><th scope="row">Masa akses</th>${sel((k) => k === "PER_TO" ? `Per Try Out, aktif ${BLN} bulan` : `${BLN} bulan sejak pembayaran`)}</tr>
+      <tr><th scope="row">Cocok untuk</th>${sel((k) => esc(SASARAN[k] || ""))}</tr>
+      <tr><th scope="row">Fasilitas</th>${sel((k) => `<ul>${fasAktif(k).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`)}</tr>
+      <tr><th scope="row"><span class="sr-only">Rincian</span></th>${sel((k) => dimiliki(k) ? `<span class="pp-aktif">${I("check")}Akses aktif</span>` : `<button class="btn btn-ghost btn-sm" type="button" data-rinci="${k}" data-dari-banding>Lihat rincian</button>`)}</tr></tbody>`;
+  }
+  $("bdA").onchange = $("bdB").onchange = gambarBanding;
+  $("btnBanding").onclick = (e) => {
+    $("bdA").value = FULL.includes(prog === "skb" ? "FULL_SKB" : "FULL_SKD") ? (prog === "skb" ? "FULL_SKB" : "FULL_SKD") : PRODUK[0];
+    $("bdB").value = PRODUK.includes("FULL_KOMBO") ? "FULL_KOMBO" : PRODUK[1] || PRODUK[0];
+    gambarBanding();
+    tutupBanding = App.bukaDialog($("mBanding"), { pembuka: e.currentTarget });
+  };
+
+  // ----- Voucher -----
+  let tutupVoucher = null;
+  $("btnVoucher").onclick = (e) => { $("vPesan").textContent = ""; tutupVoucher = App.bukaDialog($("mVoucher"), { pembuka: e.currentTarget, awal: () => $("vKode") }); };
+  $("fVoucher").onsubmit = async (e) => {
+    e.preventDefault();
+    const kode = $("vKode").value.trim();
+    if (!kode) { $("vPesan").textContent = "Masukkan kode voucher."; $("vKode").focus(); return; }
+    const tb = $("fVoucher").querySelector("[type=submit]"); tb.disabled = true;
+    try {
+      const r = await App.rpc("tukar_voucher", { p_kode: kode });
+      if (r.gagal) { $("vPesan").textContent = App.pesanError(new Error(r.gagal)); return; }
+      App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
+      $("vKode").value = ""; $("vPesan").textContent = "";
+      if (tutupVoucher) tutupVoucher();
+      await muatAkses(); gambarSemua();
+    } catch (err) { $("vPesan").textContent = App.pesanError(err); }
+    finally { tb.disabled = false; }
+  };
+  document.querySelectorAll("[data-tutup]").forEach((b) => (b.onclick = () => {
+    const bg = b.closest(".modal-bg");
+    ({ mRinci: tutupRinci, mBanding: tutupBanding, mVoucher: tutupVoucher })[bg.id]?.();
+  }));
 
   // ----- checkout -----
   // Sementara Midtrans belum aktif: ringkasan pesanan + pesan lewat WhatsApp admin.
-  function checkout(nama, harga, rincian, h) {
-    const email = (s.user && s.user.email) || "";
-    const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${nama} (${rp(harga)})\nEmail akun: ${email}`;
+  function checkout(namaP, harga, rincian, h) {
+    const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${namaP} (${rp(harga)})\nEmail akun: ${email}`;
     const wa = App.waLink(pesan);
     const bg = document.createElement("div");
     bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "ckJudul");
     bg.innerHTML = `<div class="modal">
       <h2 id="ckJudul" style="margin:0 0 14px">Ringkasan pesanan</h2>
-      <div class="ck-baris"><span>${esc(nama)}</span><span>${h && h.promo_aktif ? `<s class="coret-kecil">${rp(h.harga_dasar)}</s> ` : ""}<b>${rp(harga)}</b></span></div>
+      <div class="ck-baris"><span>${esc(namaP)}</span><span>${h && h.promo_aktif && h.harga < h.harga_dasar ? `<s class="coret-kecil">${rp(h.harga_dasar)}</s> ` : ""}<b>${rp(harga)}</b></span></div>
       <div class="small muted" style="margin:4px 0 14px">${esc(rincian)}</div>
       <div class="ck-baris ck-total"><span>Total</span><b>${rp(harga)}</b></div>
       <div class="ck-cara">${["QRIS", "Virtual Account", "GoPay", "ShopeePay"].map((x) => `<span>${x}</span>`).join("")}</div>
@@ -170,28 +306,28 @@
       <p class="small muted" style="margin:12px 0 0">Akun: ${esc(email)}. Akses dibuka ke akun ini.</p>
       <button class="btn btn-ghost btn-sm" id="ckTutup" style="margin-top:6px">Batal</button></div>`;
     document.body.appendChild(bg);
-    const tutup = () => bg.remove();
+    const tutup = App.bukaDialog(bg, { saatTutup: () => setTimeout(() => bg.remove(), 0), awal: () => bg.querySelector("a.btn") || bg.querySelector("#ckTutup") });
     bg.querySelector("#ckTutup").onclick = tutup;
-    bg.addEventListener("click", (e) => { if (e.target === bg) tutup(); });
-    document.addEventListener("keydown", function esc1(e) { if (e.key === "Escape") { tutup(); document.removeEventListener("keydown", esc1); } });
-    bg.querySelector("button[disabled]").focus();
   }
   document.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-rinci]");
+    if (r) { if (r.hasAttribute("data-dari-banding") && tutupBanding) tutupBanding(); bukaRinci(r.dataset.rinci, r.hasAttribute("data-dari-banding") ? $("btnBanding") : r); return; }
+    if (e.target.closest("[data-pilih-to]")) {
+      if (tutupRinci) tutupRinci();
+      $("daftarTo").classList.remove("hidden"); $("btnPilihTo").setAttribute("aria-expanded", "true");
+      $("kartuPerTo").scrollIntoView({ block: "start", behavior: "smooth" });
+      const f = $("daftarTo").querySelector("button"); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
+      return;
+    }
     const b = e.target.closest("[data-beli],[data-beli-to]"); if (!b) return;
-    if (b.dataset.beli) { const pk = H[b.dataset.beli]; checkout(pk.nama, pk.harga, isiPaket(pk).join(" · ").replace(/&amp;/g, "&"), pk); }
-    else { const t = tryouts.find((x) => x.id === b.dataset.beliTo); checkout(t.judul, PER_TO.harga, `1 Try Out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`, PER_TO); }
+    if (b.dataset.beli) {
+      const k = b.dataset.beli; if (tutupRinci) tutupRinci();
+      checkout(nama(k), H[k].harga, fasAktif(k).join(" · "), H[k]);
+    } else {
+      const t = tryouts.find((x) => x.id === b.dataset.beliTo); if (!t) return;
+      checkout(t.judul, PER_TO.harga, `1 Try Out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`, PER_TO);
+    }
   });
-
-  $("fVoucher").onsubmit = async (e) => {
-    e.preventDefault();
-    const kode = $("vKode").value.trim(); if (!kode) return;
-    try {
-      const r = await App.rpc("tukar_voucher", { p_kode: kode });
-      if (r.gagal) return App.toast(App.pesanError(new Error(r.gagal)));
-      App.toast(r.sudah ? "Anda sudah punya akses ke " + r.judul : "Berhasil! Akses dibuka: " + r.judul);
-      $("vKode").value = "";
-    } catch (err) { App.toast(App.pesanError(err)); }
-  };
 })();
 </script>
 </body>
