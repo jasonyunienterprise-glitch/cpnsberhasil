@@ -12,10 +12,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="config.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -65,6 +65,8 @@
         </div>
       </div>
     </section>
+
+    <section class="section iklan-beranda hidden" id="iklanBeranda" aria-label="Promo"></section>
 
     <section class="section" id="tryout">
       <div class="section-title"><h2>Try Out aktif</h2>
@@ -174,6 +176,19 @@
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => setFilter(b.dataset.j)));
   document.getElementById("btnSemua").onclick = () => { semuaTampil = true; render(); };
   document.querySelectorAll("[data-filter]").forEach((a) => a.addEventListener("click", () => setFilter(a.dataset.filter)));
+  // Iklan dari Admin → Tampilan Dashboard yang dicentang "Tampilkan juga di beranda" (v3_24; diam bila belum ada)
+  App.rpc("iklan_beranda").then((l) => {
+    const box = document.getElementById("iklanBeranda");
+    if (!Array.isArray(l) || !l.length) return;
+    box.innerHTML = `<div class="iklan-grid">${l.slice(0, 2).map((k, i) => {
+      const pg = String(k.program || "SKD").toLowerCase() === "skb" ? "skb" : "skd";
+      const tujuan = k.tujuan_paket ? "/" + App.urlIklan(k, pg) : `/dashboard.html?program=${pg}&v=tryout${k.tujuan ? "&t=" + k.tujuan : ""}`;
+      const href = s ? tujuan.slice(1) : "masuk.html?daftar=1&lanjut=" + encodeURIComponent(tujuan);
+      return `<article class="card promo${pg === "skb" ? " promo-skb" : ""}" aria-labelledby="iklan${i}">${App.kartuIklan({ ...k, tombol: k.tombol || (k.tujuan_paket ? "Lihat paket" : "Lihat Try Out") }, pg, { href, idJudul: "iklan" + i })}</article>`;
+    }).join("")}</div>`;
+    box.querySelectorAll("img[data-gbr-kartu]").forEach((img) => (img.onerror = () => img.closest("figure").remove()));
+    box.classList.remove("hidden");
+  }).catch(() => {});
   // peserta yang sudah masuk: ambil keadaan masing-masing paket (sudah dikerjakan, sedang berjalan, punya akses)
   let milik = {};
   const [pub, dt] = await Promise.all([App.rpc("tryout_publik").catch(() => []), s ? App.rpc("daftar_tryout").catch(() => []) : Promise.resolve([])]);

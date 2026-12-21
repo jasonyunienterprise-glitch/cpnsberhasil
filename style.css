@@ -2349,3 +2349,33 @@ html.gelap .adm-rail .adm-menu button.on{background:#2459cd;color:#fff}
 @media(min-width:561px){.adm-tema{display:none}}
 @media(max-width:560px){body.adm-shell .topbar .tema-switch{display:none}}
 .ss[data-s="putus"]{color:#FFB4A8;font-weight:700}
+
+/* paket yang dibuka dari kartu iklan */
+.pp-sorot{outline:3px solid var(--yellow);outline-offset:4px;border-radius:var(--radius,14px)}
+.iklan-beranda .iklan-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
+.iklan-beranda .promo{margin:0}
+.promo.promo-skb{--pr-bg:#FAF8F4; --pr-tepi:#DCC9A0; --pr-aksen:197,155,76; --pr-tag:#6E5120; --pr-btn:#083728; --pr-btn-h:#0B4734}
+/* HP: "Soal 47 dari 110" dan "Semua topik" tidak patah ke baris kedua */
+.q-no{white-space:nowrap}
+.lt-pilih{white-space:nowrap}
+@media (max-width:760px){
+  .kt-topik{flex:1 1 auto;min-width:0}
+  .kt-filter{flex:0 1 auto}
+}
+/* Admin Ringkasan: pengerjaan Try Out hari ini */
+.rk-hari-seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;background:none;border-radius:0}
+.rk-hari-seg button{border:1px solid var(--line);background:var(--card);min-height:36px;padding:6px 14px}
+.rk-hari-seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#rkHari:focus{outline:none}
+.rkh-list{margin:0;padding-left:26px;display:grid;gap:10px}
+.rkh-list li{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rkh-list li::marker{font-weight:800;color:var(--muted)}
+.rkh-kepala{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.rkh-skor{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px}
+.rkh-tab{color:var(--red,#B42318);font-weight:700}
+.fu-ingat{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:8px 16px;align-items:end;margin:4px 0 10px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+@media (max-width:760px){.fu-ingat{grid-template-columns:minmax(0,1fr)}}
+.ingat{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.ingat-isi{flex:1 1 320px;min-width:0}
+.ingat-aksi{display:flex;flex-wrap:wrap;gap:8px}
+html.gelap .rk-hari-seg button.on{background:var(--card);border-color:var(--aksen);color:var(--aksen);box-shadow:inset 0 0 0 1px var(--aksen)}

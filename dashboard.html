@@ -12,10 +12,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="config.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -786,6 +786,13 @@
     const el = $("promo");
     const kl = KARTU.latihan, tk = kl && semua.find((t) => t.id === kl.tujuan);
     let html = "";
+    // iklan ke halaman Paket & Pembelian (v3_24): harga tetap dari Harga & promo
+    if (kl && kl.tujuan_paket) {
+      el.innerHTML = App.kartuIklan(kl, prog);
+      el.classList.remove("hidden"); $("rek").parentElement.classList.remove("tanpa-promo");
+      jagaGambar(el, "", "Rekomendasi Latihan");
+      return;
+    }
     if (PRATINJAU && kl) {
       if (!kl.tujuan) catatPv("Rekomendasi Latihan: pilih paket tujuan agar kartu bisa diterbitkan.");
       else if (!tk) catatPv("Rekomendasi Latihan: paket tujuan tidak ada di daftar paket program ini (mungkin nonaktif), jadi peserta melihat rekomendasi otomatis.");
@@ -824,11 +831,31 @@
     jagaGambar(el, "", "Rekomendasi Latihan");
   }
 
+  // Pengingat belajar untuk pemilik Full Akses yang beberapa hari tidak latihan / membaca materi (v3_24).
+  // Bisa ditutup; muncul lagi besok bila masih belum aktif.
+  async function ingatBelajar(d) {
+    if (PRATINJAU || d.jalan.length) return;
+    const hariIni = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+    try { if (localStorage.getItem("cb_ingat_tutup") === hariIni) return; } catch (e) {}
+    let a; try { a = await App.rpc("aktivitas_saya"); } catch (e) { return; }
+    if (!a || !a.full_akses || !(a.hari >= 3) || document.getElementById("ingatBelajar")) return;
+    $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-info ingat" id="ingatBelajar" role="status">
+      <div class="ingat-isi"><b>Sudah ${a.hari} hari kamu belum latihan.</b> <span>Full Akses-mu masih aktif. Cukup 1 Mini Try Out atau 1 materi hari ini supaya tetap konsisten.</span></div>
+      <div class="ingat-aksi"><a class="btn btn-primary btn-sm" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI">Kerjakan Mini Try Out</a>
+        <a class="btn btn-ghost btn-sm" href="materi.html?program=${prog}">Baca materi</a>
+        <button type="button" class="btn btn-ghost btn-sm" data-tutup-ingat>Nanti saja</button></div></div>`);
+    document.querySelector("[data-tutup-ingat]").onclick = () => {
+      try { localStorage.setItem("cb_ingat_tutup", hariIni); } catch (e) {}
+      document.getElementById("ingatBelajar").remove();
+    };
+  }
+
   async function renderBeranda(d) {
     await kartuSiap;
     if (PRATINJAU) $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-warn small" id="pvInfo" style="margin-bottom:12px">Pratinjau kartu dari Admin → Tampilan Dashboard. Tampil ke peserta setelah diterbitkan.
       <p class="hidden" style="margin:6px 0 2px"><b>Catatan:</b></p><ul style="margin:0;padding-left:18px"></ul></div>`);
     kartuPromo(d);
+    ingatBelajar(d);
     const kat = (await ambilMateri()) || [];
     const semuaM = kat.flatMap((c) => c.materi.map((m) => ({ ...m, buka: c.terbuka || m.gratis, kat: c.nama })));
     const bisa = semuaM.filter((m) => m.buka), sudah = bisa.filter((m) => m.selesai).length;

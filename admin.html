@@ -9,10 +9,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="config.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -65,6 +65,12 @@
         </div>
         <p class="small muted" style="margin:6px 0 14px" id="rkWaktu"></p>
         <div class="rk-grid" id="rkAngka"><div class="loading">Memuat…</div></div>
+      </div>
+      <div class="card" id="rkHari" tabindex="-1" aria-labelledby="rkHariJudul">
+        <h2 style="margin:0 0 4px" id="rkHariJudul">Pengerjaan Try Out hari ini</h2>
+        <p class="small muted" style="margin:0 0 12px">Sesi yang dimulai atau selesai hari ini (WIB), ditambah sesi yang masih berjalan. Skor hanya tampil setelah peserta mengirim jawaban.</p>
+        <div class="seg rk-hari-seg" id="rkHariSeg" role="group" aria-label="Saring pengerjaan"></div>
+        <div id="rkHariIsi"><div class="loading">Memuat…</div></div>
       </div>
       <div class="card">
         <h2 style="margin:0 0 4px">Perlu perhatian</h2>
@@ -507,6 +513,7 @@
             <option value="selesai" data-paket>Sudah selesai paket ini</option>
             <option value="lulus" data-paket>Memenuhi nilai min. paket ini</option>
             <option value="tidak_lulus" data-paket>Belum memenuhi nilai min. paket ini</option>
+            <option value="ingat">Pengingat: Full Akses tapi tidak aktif</option>
           </select></div>
           <div><label>Status follow up</label><select id="fuStat">
             <option value="">Semua status</option><option value="baru">Belum dihubungi</option><option value="dihubungi">Dihubungi</option>
@@ -517,6 +524,11 @@
           <div><label>Daftar sejak</label><input type="date" id="fuDari"></div>
           <div><label>Daftar sampai</label><input type="date" id="fuSampai"></div>
           <div><label>Cari</label><input id="fuCari" placeholder="Nama / email / no WA / provinsi"></div>
+        </div>
+        <div id="fuIngatBox" class="fu-ingat hidden">
+          <div><label for="fuHari">Tidak latihan / membaca materi minimal</label><select id="fuHari">
+            <option value="3">3 hari</option><option value="5" selected>5 hari</option><option value="7">7 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select></div>
+          <p class="small muted" style="margin:0">Peserta dengan Full Akses aktif yang belum mengerjakan Try Out atau membaca materi selama itu. Pakai template <b>Pengingat belajar (Full Akses)</b>; kata kunci <code>{hari}</code> = jumlah hari tidak aktif. Peserta juga melihat pengingat di dashboard-nya sendiri.</p>
         </div>
         <label class="check"><input type="checkbox" id="fuTanpaWa"> Tampilkan juga yang belum mengisi nomor WA</label>
       </div>
@@ -955,12 +967,16 @@
     const kotak = (n, label, ket, aksi, perlu) => `<${aksi ? `button type="button" data-ke="${aksi}"` : "div"} class="rk-kotak${perlu && n ? " rk-aksi" : ""}"><b>${n}</b><span>${label}</span>${ket ? `<small>${ket}</small>` : ""}</${aksi ? "button" : "div"}>`;
     $("rkAngka").innerHTML = [
       kotak(r.daftar_hari_ini, "Pendaftar baru hari ini", `${r.daftar_7_hari} dalam 7 hari · ${r.pengguna} total`, "tUser"),
-      kotak(r.sesi_berjalan, "Sedang mengerjakan", "waktu ujian masih berjalan", "tPeserta"),
-      kotak(r.selesai_hari_ini, "Try Out selesai hari ini", "", "tPeserta"),
+      kotak(r.sesi_berjalan, "Sedang mengerjakan", "lihat daftarnya", "rk:berjalan"),
+      kotak(r.selesai_hari_ini, "Try Out selesai hari ini", "lihat nama & skor", "rk:selesai"),
       kotak(r.laporan_baru, "Laporan soal baru", r.laporan_baru ? "menunggu ditinjau" : "tidak ada", "tLaporan", true),
       ...(r.bayar_ditinjau ? [kotak(r.bayar_ditinjau, "Pembayaran perlu ditinjau", "", "", true)] : []),
     ].join("");
-    $("rkAngka").querySelectorAll("[data-ke]").forEach((b) => (b.onclick = () => keTab(b.dataset.ke)));
+    $("rkAngka").querySelectorAll("[data-ke]").forEach((b) => (b.onclick = () => {
+      if (!b.dataset.ke.startsWith("rk:")) return keTab(b.dataset.ke);
+      saringHari(b.dataset.ke.slice(3)); $("rkHari").scrollIntoView({ behavior: "smooth", block: "start" }); $("rkHari").focus({ preventScroll: true });
+    }));
+    muatHari();
     const kini = Date.now(), masalah = [];
     r.paket.forEach((p) => {
       const nama = `[${namaKat(p)}] ${p.judul}`, tambah = (tingkat, teks, aksi) => masalah.push({ p, nama, tingkat, teks, aksi });
@@ -1000,6 +1016,40 @@
     $("rkPaket").querySelectorAll("[data-rk-soal]").forEach((b) => (b.onclick = () => bukaSoalPaket(b.dataset.rkSoal)));
   }
   $("rkSegarkan").onclick = muatRingkas;
+
+  // ---------- Pengerjaan Try Out hari ini (v3_24) ----------
+  const rkh = { data: null, saring: "" };
+  const SESI_RKH = { berjalan: ["Sedang mengerjakan", "b-info"], waktu_habis: ["Waktu habis, belum dikirim", "b-warn"], selesai: ["Selesai", "b-ok"] };
+  const jamWIB = (d) => (d ? new Date(d).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) : "");
+  async function muatHari() {
+    try { rkh.data = await App.rpc("admin_pengerjaan_hari_ini"); if (!Array.isArray(rkh.data)) throw new Error("Data belum tersedia."); }
+    catch (e) {
+      rkh.data = null; $("rkHariSeg").innerHTML = "";
+      $("rkHariIsi").innerHTML = `<div class="alert alert-warn small">${/admin_pengerjaan_hari_ini|PGRST202|schema cache|does not exist/i.test((e && (e.message || "")) + " " + (e && e.code)) ? "Daftar ini butuh pembaruan database. Jalankan migrations/v3_24_iklan_pengingat.sql di Supabase (SQL Editor), lalu muat ulang." : esc(App.pesanError(e))}</div>`;
+      return;
+    }
+    gambarHari();
+  }
+  function saringHari(k) { rkh.saring = k || ""; if (rkh.data) gambarHari(); }
+  function gambarHari() {
+    const l = rkh.data, n = (k) => l.filter((x) => x.sesi === k).length;
+    $("rkHariSeg").innerHTML = [["", "Semua", l.length], ["berjalan", "Sedang mengerjakan", n("berjalan")], ["selesai", "Selesai", n("selesai")], ...(n("waktu_habis") ? [["waktu_habis", "Waktu habis", n("waktu_habis")]] : [])]
+      .map(([k, t, c]) => `<button type="button" data-s="${k}" class="${rkh.saring === k ? "on" : ""}" aria-pressed="${rkh.saring === k}">${t} <span class="small">(${c})</span></button>`).join("");
+    $("rkHariSeg").querySelectorAll("button").forEach((b) => (b.onclick = () => saringHari(b.dataset.s)));
+    const v = rkh.saring ? l.filter((x) => x.sesi === rkh.saring) : l;
+    if (!v.length) { $("rkHariIsi").innerHTML = `<p class="small muted" style="margin:0">${rkh.saring === "berjalan" ? "Tidak ada peserta yang sedang mengerjakan." : rkh.saring === "selesai" ? "Belum ada Try Out yang selesai hari ini." : "Belum ada pengerjaan Try Out hari ini."}</p>`; return; }
+    $("rkHariIsi").innerHTML = `<ol class="rkh-list">${v.map((x) => {
+      const [st, cls] = SESI_RKH[x.sesi] || [x.sesi, ""];
+      const prog = x.program === "SKB" ? "SKB Hukum" : x.program || "-", jenis = x.tipe === "MINI" ? "Mini TO" : "Try Out Lengkap";
+      const menit = x.selesai ? Math.max(1, Math.round((new Date(x.selesai) - new Date(x.mulai)) / 60000)) : null;
+      const waktu = x.sesi === "selesai" ? `Mulai ${jamWIB(x.mulai)} · selesai ${jamWIB(x.selesai)} (${menit} menit)` : x.sesi === "berjalan" ? `Mulai ${jamWIB(x.mulai)} · batas ${jamWIB(x.batas)}` : `Mulai ${jamWIB(x.mulai)} · batas ${jamWIB(x.batas)} terlewati`;
+      const skor = x.sesi === "selesai" && x.total != null ? `<span class="rkh-skor"><b>Skor ${x.total}</b>${x.skor_rinci ? ` <span class="muted">(${esc(rinciTxt(x.skor_rinci))})</span>` : ""}${x.lulus == null ? "" : x.lulus ? ' <span class="badge b-ok">Memenuhi nilai minimal</span>' : ' <span class="badge b-warn">Belum memenuhi</span>'}</span>` : "";
+      return `<li><div class="rkh-kepala"><b>${esc(x.nama || x.email || "Peserta")}</b><span class="muted"> · ${esc(prog)} · ${jenis}</span> <span class="badge ${cls}">${esc(st)}</span></div>
+        <div class="small">${esc(App.namaTO(x.judul || ""))}</div>
+        <div class="small muted">${esc(waktu)} · dijawab ${x.dijawab}/${x.jumlah_soal}${x.jumlah_pindah_tab ? ` · <span class="rkh-tab">pindah tab ${x.jumlah_pindah_tab}×</span>` : ""}</div>
+        ${skor ? `<div class="small">${skor}</div>` : ""}</li>`;
+    }).join("")}</ol>`;
+  }
 
   // ================= LIVE ACTIVITY =================
   // Data dari admin_live (v3_18). Diperbarui tiap 15 detik selama tab terbuka; filter, halaman, posisi gulir & detail tetap.
@@ -2645,10 +2695,23 @@
   const kd = { prog: "SKD", rows: {}, form: {}, pilihan: { belajar: [], latihan: [] }, tunda: {} };
   const kunciKD = (sl) => kd.prog + "/" + sl;
   const namaProgKD = () => (kd.prog === "SKB" ? "SKB Hukum" : "SKD");
-  const salinKD = (o) => JSON.parse(JSON.stringify(o || { mode: "otomatis" }));
+  // tujuan "Halaman pembelian" (v3_24): disimpan sebagai tujuan_paket, di form dipegang sebagai "paket:KODE"
+  const PAKET_KD = [["SEMUA", "Paket & Pembelian (semua paket)"], ["FULL_SKD", "Full Akses SKD"], ["FULL_SKB", "Full Akses SKB Hukum"],
+    ["FULL_KOMBO", "Full Akses SKD + SKB Hukum"], ["PER_TO", "Beli per Try Out"]];
+  const namaPaketKD = (k) => (PAKET_KD.find((x) => x[0] === k) || [k, k])[1];
+  const salinKD = (o) => {
+    const x = JSON.parse(JSON.stringify(o || { mode: "otomatis" }));
+    if (x.tujuan_paket) x.tujuan = "paket:" + x.tujuan_paket;
+    delete x.tujuan_paket; return x;
+  };
+  const pecahTujuanKD = (f) => {
+    const t = f.tujuan || null;
+    if (t && t.startsWith("paket:")) return [null, t.slice(6)];
+    return [t, t ? null : f.tujuan_paket || null];
+  };
   const formKDEl = (sl) => $("kdGrid").querySelector(`[data-slot="${sl}"]`);
   const bersihKD = (f) => ({ mode: f.mode === "manual" ? "manual" : "otomatis", label: f.label || null, judul: f.judul || null, deskripsi: f.deskripsi || null,
-    tombol: f.tombol || null, tujuan: f.tujuan || null, gambar: f.gambar && f.gambar.path ? { path: f.gambar.path, kecil: f.gambar.kecil || null, w: f.gambar.w, h: f.gambar.h } : null,
+    tombol: f.tombol || null, tujuan: pecahTujuanKD(f)[0], tujuan_paket: pecahTujuanKD(f)[1], beranda: !!f.beranda, gambar: f.gambar && f.gambar.path ? { path: f.gambar.path, kecil: f.gambar.kecil || null, w: f.gambar.w, h: f.gambar.h } : null,
     mulai: f.mulai || null, selesai: f.selesai || null });
   const samaKD = (a, b) => JSON.stringify(bersihKD(a || {})) === JSON.stringify(bersihKD(b || {}));
 
@@ -2681,7 +2744,7 @@
     const td = (t.data || []).filter((x) => !x.program || x.program === kd.prog);
     kd.pilihan.latihan = [{ grup: "Try Out Lengkap", item: td.filter((x) => x.tipe !== "MINI").map(it) }, { grup: "Mini Try Out", item: td.filter((x) => x.tipe === "MINI").map(it) }].filter((g) => g.item.length);
   }
-  const cariTujuanKD = (sl, id) => kd.pilihan[sl].flatMap((g) => g.item.map((i) => ({ ...i, grup: g.grup }))).find((i) => i.id === id);
+  const cariTujuanKD = (sl, id) => id && String(id).startsWith("paket:") ? (sl === "latihan" && PAKET_KD.some((x) => "paket:" + x[0] === id) ? { id, judul: namaPaketKD(id.slice(6)), grup: "Halaman pembelian", paket: id.slice(6) } : null) : kd.pilihan[sl].flatMap((g) => g.item.map((i) => ({ ...i, grup: g.grup }))).find((i) => i.id === id);
 
   function statusKD(sl) {
     const r = kd.rows[kunciKD(sl)];
@@ -2689,11 +2752,11 @@
     if (!r.aktif) return ["Nonaktif · otomatis", "", `Dinonaktifkan. Versi terakhir terbit ${tglA(r.terbit_at)}.`];
     const t = r.terbit;
     if (t.mode !== "manual") return ["Otomatis", "b-info", `Mode otomatis diterbitkan ${tglA(r.terbit_at)}.`];
-    const x = cariTujuanKD(sl, t.tujuan);
+    const x = cariTujuanKD(sl, t.tujuan_paket ? "paket:" + t.tujuan_paket : t.tujuan);
     if (!x || x.mati) return ["Tujuan tidak tersedia · otomatis", "b-warn", "Materi/paket tujuan sudah tidak tersedia, jadi peserta melihat rekomendasi otomatis. Pilih tujuan lain lalu terbitkan."];
     if (t.mulai && new Date(t.mulai) > new Date()) return ["Terjadwal", "b-info", `Tayang mulai ${tglA(t.mulai)}${t.selesai ? " sampai " + tglA(t.selesai) : ""}.`];
     if (t.selesai && new Date(t.selesai) <= new Date()) return ["Berakhir · otomatis", "b-warn", `Jadwal tayang berakhir ${tglA(t.selesai)}.`];
-    return ["Manual tayang", "b-ok", `Terbit ${tglA(r.terbit_at)}${r.terbit_oleh ? " oleh " + r.terbit_oleh : ""}${t.selesai ? ", tayang sampai " + tglA(t.selesai) : ""}.`];
+    return ["Manual tayang", "b-ok", `Terbit ${tglA(r.terbit_at)}${r.terbit_oleh ? " oleh " + r.terbit_oleh : ""}${t.selesai ? ", tayang sampai " + tglA(t.selesai) : ""}${t.beranda ? ". Juga tampil di beranda" : ""}.`];
   }
 
   function gbrKD(sl) {
@@ -2716,6 +2779,7 @@
     const S = SLOT_KD[sl], f = kd.form[kunciKD(sl)], r = kd.rows[kunciKD(sl)], [st, cls, ket] = statusKD(sl), id = (x) => `kd_${sl}_${x}`, man = f.mode === "manual";
     const ada = f.tujuan && cariTujuanKD(sl, f.tujuan);
     const opsi = (f.tujuan && !ada ? `<option value="${esc(f.tujuan)}" selected disabled>(tujuan tersimpan sudah tidak ada)</option>` : "") +
+      (sl === "latihan" ? `<optgroup label="Halaman pembelian (iklan)">${PAKET_KD.map(([k, n]) => `<option value="paket:${k}"${"paket:" + k === f.tujuan ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>` : "") +
       kd.pilihan[sl].map((g) => `<optgroup label="${esc(g.grup)}">${g.item.map((x) => `<option value="${x.id}"${x.id === f.tujuan ? " selected" : ""}${x.mati && x.id !== f.tujuan ? " disabled" : ""}>${esc(x.judul)}${x.ket ? " (" + esc(x.ket) + ")" : ""}</option>`).join("")}</optgroup>`).join("");
     const lokal = (iso) => keLokal(iso);
     delete kd.tunda[kunciKD(sl)];
@@ -2729,6 +2793,7 @@
         <label for="${id("tujuan")}">${S.tujuan} tujuan *</label>
         <select id="${id("tujuan")}" data-k="tujuan"><option value="">— pilih —</option>${opsi}</select>
         <p class="small muted kd-info" data-info></p>
+        ${sl === "latihan" ? `<label class="check kd-beranda"><input type="checkbox" data-k="beranda"${f.beranda ? " checked" : ""}> Tampilkan juga di beranda <span class="small muted">(halaman depan cpnsberhasil.com, terlihat pengunjung yang belum login)</span></label>` : ""}
         <div class="grid grid-2">
           <div><label for="${id("label")}">Label kecil</label><input id="${id("label")}" data-k="label" maxlength="40" value="${esc(f.label || "")}" placeholder="${esc(S.label)}"></div>
           <div><label for="${id("tombol")}">Teks tombol</label><input id="${id("tombol")}" data-k="tombol" maxlength="28" value="${esc(f.tombol || "")}" placeholder="${esc(S.tombol)}"></div>
@@ -2757,7 +2822,7 @@
     const form = formKDEl(sl), f = kd.form[kunciKD(sl)];
     if (!form) return f;
     f.mode = (form.querySelector(`input[name=mode_${sl}]:checked`) || {}).value || "otomatis";
-    form.querySelectorAll("[data-k]").forEach((el) => { f[el.dataset.k] = el.type === "datetime-local" ? keISO(el.value) : el.value.trim(); });
+    form.querySelectorAll("[data-k]").forEach((el) => { f[el.dataset.k] = el.type === "checkbox" ? el.checked : el.type === "datetime-local" ? keISO(el.value) : el.value.trim(); });
     return f;
   }
   function tandaiKD(sl) {
@@ -2777,6 +2842,7 @@
     if (!f.tujuan) { el.textContent = sl === "belajar" ? "Pilih materi yang sudah terbit. Akses materi tetap mengikuti aturan paket peserta." : "Jumlah soal, durasi, tenggat, dan status akses diambil dari data paket."; return; }
     const x = cariTujuanKD(sl, f.tujuan);
     if (!x) { el.textContent = "Tujuan tersimpan sudah tidak ada (mungkin dihapus). Peserta melihat rekomendasi otomatis."; return; }
+    if (x.paket) { el.textContent = `Tombol membuka halaman Paket & Pembelian${x.paket === "SEMUA" ? "" : " dan menyorot " + x.judul}. Judul wajib diisi; teks tombol bawaan "Lihat paket". Harga tetap diambil dari Harga & promo.`; return; }
     if (sl === "belajar") { el.textContent = x.grup + (x.mati ? " · belum terbit: kartu tidak akan tampil sampai materi diterbitkan." : " · akses mengikuti aturan materi."); return; }
     const t = x.t; let n = "?";
     try { const r = await sb.from("questions").select("id", { count: "exact", head: true }).eq("tryout_id", t.id); n = r.count ?? "?"; } catch (e) {}
@@ -2912,7 +2978,8 @@
     if (aksi === "hapus-gbr") { f.gambar = null; renderSlotKD(sl); tulisPesanKD(sl, "Gambar dilepas. Simpan draf atau terbitkan untuk menerapkan; kartu memakai ilustrasi bawaan.", "ok"); pratinjauKD(); return; }
     if (data.mulai && data.selesai && new Date(data.selesai) <= new Date(data.mulai)) return tulisPesanKD(sl, "Waktu selesai tayang harus setelah waktu mulai.", "bad");
     if (aksi === "terbit") {
-      if (data.mode === "manual" && !data.tujuan) return tulisPesanKD(sl, `Pilih ${S.tujuan.toLowerCase()} tujuan sebelum menerbitkan.`, "bad");
+      if (data.mode === "manual" && data.tujuan_paket && !data.judul) return tulisPesanKD(sl, "Isi judul iklan sebelum menerbitkan (misalnya nama promo).", "bad");
+      if (data.mode === "manual" && !data.tujuan && !data.tujuan_paket) return tulisPesanKD(sl, `Pilih ${S.tujuan.toLowerCase()} tujuan sebelum menerbitkan.`, "bad");
       if (data.mode === "manual" && data.selesai && new Date(data.selesai) <= new Date()) return tulisPesanKD(sl, "Jadwal selesai tayang sudah lewat.", "bad");
       if (!confirm(data.mode === "manual"
         ? `Terbitkan ${S.nama} ${namaProgKD()} ke dashboard semua peserta ${data.mulai ? "mulai " + tglA(data.mulai) : "sekarang"}?`
@@ -3301,6 +3368,21 @@
   const HARI = 24 * 3600e3;
   let fuData = [], fuTpls = [], fuTplId = null, fuMuatKe = 0, fuSiap = false, fuUbah = false;
   const fuTerkirim = new Set();
+  let fuIngat = null, fuIngatKe = 0; // Map id → baris admin_pengingat (v3_24)
+  async function muatIngat() {
+    const ke = ++fuIngatKe; fuIngat = null;
+    $("fuList").innerHTML = '<div class="loading">Memuat…</div>';
+    try {
+      const l = await App.rpc("admin_pengingat", { p_hari: +$("fuHari").value || 5 });
+      if (ke !== fuIngatKe) return;
+      fuIngat = new Map((l || []).map((x) => [x.id, x]));
+      renderFu();
+    } catch (e) {
+      if (ke !== fuIngatKe) return;
+      $("fuList").innerHTML = `<div class="alert alert-warn" style="margin:10px">${/admin_pengingat|PGRST202|schema cache|does not exist/i.test(((e && e.message) || "") + " " + (e && e.code)) ? "Pengingat butuh pembaruan database. Jalankan <b>migrations/v3_24_iklan_pengingat.sql</b> di Supabase (SQL Editor), lalu muat ulang." : esc(App.pesanError(e))}</div>`;
+    }
+  }
+  const JENIS_AKT = { tryout: "Try Out", materi: "materi", pembahasan: "pembahasan" };
   const isBaru = (p) => Date.now() - new Date(p.created_at).getTime() < HARI;
 
   function normWa(n) {
@@ -3326,7 +3408,8 @@
   }
   function isiPesan(p) {
     const t = fuPaket(), nama = (p && p.nama) || "";
-    const v = { nama: nama || "kak", panggilan: nama.trim().split(/\s+/)[0] || "", tryout: t ? t.judul : "", skor: p && p.to_total != null ? p.to_total : "-",
+    const ig = p && fuIngat && fuIngat.get(p.id);
+    const v = { hari: ig ? ig.hari_tidak_aktif : "beberapa", nama: nama || "kak", panggilan: nama.trim().split(/\s+/)[0] || "", tryout: t ? t.judul : "", skor: p && p.to_total != null ? p.to_total : "-",
                 link: linkPesan(p), grup: App.K.LINK_GRUP || "" };
     return $("fuPesan").value.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   }
@@ -3405,11 +3488,14 @@
         case "selesai": return adaPaket && !!p.to_selesai;
         case "lulus": return adaPaket && p.to_lulus === true;
         case "tidak_lulus": return adaPaket && p.to_selesai && p.to_lulus === false;
+        case "ingat": return !!(fuIngat && fuIngat.has(p.id));
       }
       return true;
     });
   }
   function infoTo(p) {
+    const ig = $("fuSeg").value === "ingat" && fuIngat && fuIngat.get(p.id);
+    if (ig) return `<span class="badge b-warn">Tidak aktif ${ig.hari_tidak_aktif} hari</span><br><span class="small muted">${ig.terakhir_aktif ? `terakhir ${esc(JENIS_AKT[ig.aktivitas_terakhir] || ig.aktivitas_terakhir || "aktif")} ${App.fmtTgl(ig.terakhir_aktif)}` : "belum pernah latihan"} · ${esc(ig.program || "")}${ig.wa_info ? "" : " · tidak mencentang info WA"}</span>`;
     const t = fuPaket();
     const umum = `<span class="small muted">${p.jumlah_to} tryout (${p.selesai_to} selesai)</span>`;
     if (!t) return umum;
@@ -3515,7 +3601,18 @@
   }
   const segPerluPaket = () => "paket" in $("fuSeg").selectedOptions[0].dataset;
   $("fuTo").onchange = muatFu; $("fuMuat").onclick = muatFu;
-  $("fuSeg").onchange = () => { if (segPerluPaket() && !$("fuTo").value) App.toast("Pilih paket tryout dulu untuk kelompok ini"); renderFu(); };
+  $("fuSeg").onchange = () => {
+    const ingat = $("fuSeg").value === "ingat";
+    $("fuIngatBox").classList.toggle("hidden", !ingat);
+    if (segPerluPaket() && !$("fuTo").value) App.toast("Pilih paket tryout dulu untuk kelompok ini");
+    if (ingat) {
+      const t = fuTpls.find((x) => x.nama === "Pengingat belajar (Full Akses)");
+      if (t && fuTplId !== t.id && !fuUbah) { $("fuTpl").value = t.id; $("fuTpl").dispatchEvent(new Event("change")); }
+      return muatIngat();
+    }
+    renderFu();
+  };
+  $("fuHari").onchange = muatIngat;
   ["fuStat", "fuDari", "fuSampai", "fuTanpaWa"].forEach((id) => ($(id).onchange = renderFu));
   $("fuCari").oninput = renderFu;
   $("fuCsv").onclick = () => unduh("follow-up-wa.csv", [["nama", "email", "no_wa", "wa_internasional", "provinsi", "instansi", "daftar", "jumlah_tryout", "skor_paket", "status_follow_up", "dikirim", "terakhir_dikirim", "template_terakhir", "catatan"],

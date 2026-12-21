@@ -71,6 +71,7 @@ try {
     JADWAL_TAYANG_TIDAK_VALID: "Waktu selesai tayang harus setelah waktu mulai.",
     JADWAL_SUDAH_LEWAT: "Jadwal selesai tayang sudah lewat. Ubah atau kosongkan jadwalnya.",
     TUJUAN_TIDAK_TERSEDIA: "Tujuan kartu tidak tersedia: belum terbit, nonaktif, atau dari program lain.",
+    JUDUL_IKLAN_WAJIB: "Iklan ke halaman Paket & Pembelian wajib punya judul.",
     TUJUAN_WAJIB: "Pilih tujuan kartu (materi atau paket) sebelum menerbitkan.",
     GAMBAR_TERLALU_KECIL: "Gambar lebih kecil dari ukuran minimum.", RASIO_GAMBAR_TIDAK_SESUAI: "Rasio gambar tidak sesuai slot. Atur crop lagi.",
     LOKASI_GAMBAR_TIDAK_VALID: "Gambar harus diunggah lewat form ini (WebP, PNG, atau JPG).",
@@ -895,6 +896,23 @@ try {
   const GAYA_PRODUK = { FULL_SKD: ["skd", "grad"], FULL_SKB: ["skb", "scale"], FULL_KOMBO: ["kombo", "layers"], PER_TO: ["satuan", "ticket"] };
   // Satu komponen kartu produk untuk halaman peserta, pratinjau admin, dan perbandingan.
   // h = harga dari daftar_harga; o: { tombol: html, hemat: angka rupiah (Paket Komplit), satuan: true untuk "/ Try Out" }
+  // Kartu iklan (Admin → Tampilan Dashboard, tujuan "Halaman pembelian"). Dipakai di dashboard dan beranda.
+  function urlIklan(k, prog) {
+    const q = new URLSearchParams();
+    if (prog) q.set("program", prog);
+    if (k.tujuan_paket && k.tujuan_paket !== "SEMUA") q.set("produk", k.tujuan_paket);
+    const s = q.toString(); return "paket.html" + (s ? "?" + s : "");
+  }
+  function kartuIklan(k, prog, o) {
+    o = o || {};
+    const g = k.gambar && k.gambar.path ? `<figure class="promo-gbr"><img src="${esc(urlGambarKartu(k.gambar.kecil || k.gambar.path))}" alt="" decoding="async" width="${k.gambar.w || 800}" height="${k.gambar.h || 800}" data-gbr-kartu></figure>` : "";
+    const href = o.href || urlIklan(k, prog);
+    return `<div class="promo-isi">${g}
+      <p class="promo-tag">${ico("gift")}${esc(k.label || "Promo")}</p>
+      <h2 id="${o.idJudul || "promoJudul"}">${esc(k.judul || "Paket & Pembelian")}</h2>
+      ${k.deskripsi ? `<p class="promo-desk">${esc(k.deskripsi)}</p>` : ""}</div>
+      <a class="btn promo-btn" href="${esc(href)}">${esc(k.tombol || "Lihat paket")}</a>`;
+  }
   function kartuProduk(kode, isi, h, o) {
     o = o || {}; isi = isi || kontenBawaan(kode);
     const [gaya, ik] = GAYA_PRODUK[kode] || ["skd", "ticket"];
@@ -1109,6 +1127,6 @@ try {
   window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
     const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
 
-  window.App = { kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { kartuIklan, urlIklan, kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

@@ -76,3 +76,6 @@ $P -d uji_cpns -f 23_uji_v3_22.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_23_konten_paket.sql
 $P -d uji_cpns -f ../v3_23_konten_paket.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 24_uji_v3_23.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_24_iklan_pengingat.sql
+$P -d uji_cpns -f ../v3_24_iklan_pengingat.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 25_uji_v3_24.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
