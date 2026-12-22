@@ -9,10 +9,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="config.js?v=55"></script>
+<script src="app.js?v=55"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -1092,7 +1092,7 @@
     try {
       const t = await App.rpc("admin_tg_status", {});
       lvTgAktif = !!(t && t.aktif);
-      $("lvTg").textContent = lvTgAktif ? `Notifikasi mendesak dikirim ke grup Telegram "${t.grup || "admin"}".` : "Notifikasi Telegram belum diaktifkan. Peringatan hanya tampil di sini.";
+      $("lvTg").textContent = lvTgAktif ? `Notifikasi dikirim ke grup Telegram "${t.grup || "admin"}": peringatan mendesak, laporan soal, dan aktivitas peserta (mulai/selesai Try Out, buka materi) bila v3_25 sudah dijalankan.` : "Notifikasi Telegram belum diaktifkan. Peringatan hanya tampil di sini.";
     } catch (_) { lvTgAktif = false; $("lvTg").textContent = "Notifikasi Telegram belum diaktifkan. Peringatan hanya tampil di sini."; }
   }
   function lvMulai() {
