@@ -9,11 +9,11 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=57"></script>
-<script src="app.js?v=57"></script>
-<script src="materi-otomatis.js?v=57" defer></script>
+<script src="config.js?v=58"></script>
+<script src="app.js?v=58"></script>
+<script src="materi-otomatis.js?v=58" defer></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -356,6 +356,29 @@
 
     <!-- ============ VOUCHER ============ -->
     <section id="tVoucher" class="hidden">
+      <div class="card" id="aktKartu">
+        <h2 style="margin:0 0 4px">Tautan aktivasi</h2>
+        <p class="small muted" style="margin:0 0 12px">Untuk pembeli yang sudah membayar tetapi belum punya akun. Pembeli membuka tautan, mendaftar, dan akses langsung terbuka. Satu tautan untuk satu akun.</p>
+        <form id="fAkt">
+          <div class="grid grid-3">
+            <div><label for="akProduk">Paket yang dibayar</label><select id="akProduk"><option value="FULL_SKD">Full Akses SKD</option><option value="FULL_SKB">Full Akses SKB Hukum</option><option value="FULL_KOMBO">Full Akses SKD + SKB Hukum</option><option value="PER_TO">Satu Try Out</option></select></div>
+            <div><label for="akNama">Nama pembeli</label><input id="akNama" maxlength="80" required autocomplete="off"></div>
+            <div><label for="akWa">Nomor WA</label><input id="akWa" type="tel" maxlength="25" placeholder="08…" autocomplete="off"></div>
+            <div id="akToBox" class="hidden"><label for="akTo">Try Out</label><select id="akTo"></select></div>
+          </div>
+          <details class="fu-ubah akt-lain"><summary>Masa aktif dan catatan</summary>
+            <div class="grid grid-3">
+              <div><label for="akHari">Masa aktif (hari)</label><input id="akHari" type="number" min="1" max="3650" value="365"></div>
+              <div><label for="akBatas">Tautan berlaku (hari)</label><input id="akBatas" type="number" min="1" max="365" value="30" required></div>
+              <div><label for="akCatatan">Catatan</label><input id="akCatatan" maxlength="200" placeholder="mis. transfer BCA 22 Des"></div>
+            </div>
+          </details>
+          <button class="btn btn-primary" type="submit" id="akBuat" style="margin-top:16px">Buat tautan</button>
+        </form>
+        <div id="akHasil" aria-live="polite"></div>
+        <div class="row akt-kepala"><h3 style="margin:0">Tautan yang dibuat</h3><input id="akCari" type="search" class="cari-kecil" placeholder="Cari nama, nomor, akun" aria-label="Cari tautan aktivasi"></div>
+        <ul class="akt-list" id="akList"></ul>
+      </div>
       <div class="card"><h2 style="margin:0 0 12px">Pilih paket</h2><select class="pilihTo hidden" id="vTo" aria-label="Paket"></select></div>
       <div class="card">
         <h2>Buat voucher</h2>
@@ -723,7 +746,7 @@
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
     ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
     if (b.dataset.tab !== "tLive") lvBerhenti();
-    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: muatVoucher, tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: () => { muatVoucher(); muatAktivasi(); }, tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -2466,6 +2489,64 @@
     }));
   }
   $("vTo").onchange = muatVoucher;
+
+  // ================= TAUTAN AKTIVASI (v3_27) =================
+  const AK_ST = { siap: ["b-info", "Belum dipakai"], dipakai: ["b-ok", "Sudah aktif"], kedaluwarsa: ["b-warn", "Kedaluwarsa"], batal: ["b-bad", "Dibatalkan"] };
+  let akData = [], akTmr;
+  const akTautan = (a) => location.origin + "/aktivasi.html?k=" + a.kode;
+  const akTgl = (d) => new Date(d).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" });
+  const akPesan = (a) => `Halo kak ${a.nama.split(/\s+/)[0]},\n\nPembayaran *${a.paket}* sudah kami terima. Terima kasih 🙏\n\nAktifkan aksesmu di sini:\n${akTautan(a)}\n\nDaftar atau masuk, lalu akses langsung terbuka${a.hari ? ` selama ${a.hari} hari` : ""}. Tautan hanya untuk satu akun dan berlaku sampai ${akTgl(a.berlaku_sampai)}, jadi jangan dibagikan ya.`;
+  const akTombol = (a) => `<a class="btn btn-blue btn-sm" target="_blank" rel="noopener" href="https://wa.me/${esc(normWa(a.no_wa) || "")}?text=${encodeURIComponent(akPesan(a))}">Kirim lewat WA</a><button type="button" class="btn btn-ghost btn-sm" data-ak-salin="${a.id}">Salin tautan</button>`;
+  async function akSalin(a) {
+    try { await navigator.clipboard.writeText(akTautan(a)); App.toast("Tautan disalin"); }
+    catch (e) { prompt("Salin tautan ini:", akTautan(a)); }
+  }
+  const akPasang = (el) => el.querySelectorAll("[data-ak-salin]").forEach((b) => (b.onclick = () => akSalin(akData.find((x) => x.id === b.dataset.akSalin))));
+  async function muatAktivasi() {
+    if (!$("akTo").options.length) $("akTo").innerHTML = tryouts.map((t) => `<option value="${t.id}">[${esc(namaKat(t))}] ${esc(t.judul)}</option>`).join("");
+    try { akData = (await App.rpc("admin_daftar_aktivasi", { p_cari: $("akCari").value.trim() || null })) || []; }
+    catch (e) {
+      const belum = (e && e.code === "PGRST202") || /could not find the function/i.test((e && e.message) || "");
+      $("akList").innerHTML = `<li><div class="alert alert-warn">${belum ? "Jalankan migrasi v3_27 di Supabase untuk memakai tautan aktivasi." : esc(App.pesanError(e))}</div></li>`; $("akBuat").disabled = belum; return;
+    }
+    $("akBuat").disabled = false;
+    $("akList").innerHTML = akData.length ? akData.map((a) => `<li><div class="akt-isi"><b>${esc(a.nama)}</b> <span class="badge ${AK_ST[a.status][0]}">${AK_ST[a.status][1]}</span>
+      <p class="small muted">${esc(a.paket)}${a.no_wa ? `<br>${esc(a.no_wa)}` : ""}<br>${a.status === "dipakai" ? `Diaktifkan ${App.fmtTgl(a.dipakai_at)}${a.akun_email ? " di akun " + esc(a.akun_email) : " (akun sudah dihapus)"}` : `Dibuat ${App.fmtTgl(a.created_at)}${a.status === "siap" ? ", berlaku sampai " + akTgl(a.berlaku_sampai) : ""}`}${a.catatan ? `<br>Catatan: ${esc(a.catatan)}` : ""}</p></div>
+      ${a.status === "siap" ? `<div class="akt-tombol">${akTombol(a)}<button type="button" class="btn btn-ghost btn-sm btn-hapus" data-ak-batal="${a.id}">Batalkan</button></div>` : ""}</li>`).join("")
+      : `<li class="small muted">${$("akCari").value.trim() ? "Tidak ada yang cocok." : "Belum ada tautan. Buat satu setelah pembayaran masuk."}</li>`;
+    akPasang($("akList"));
+    $("akList").querySelectorAll("[data-ak-batal]").forEach((b) => (b.onclick = async () => {
+      const a = akData.find((x) => x.id === b.dataset.akBatal);
+      if (!confirm(`Batalkan tautan ${a.paket} untuk ${a.nama}? Tautan yang sudah dikirim tidak bisa dipakai lagi.`)) return;
+      try { await App.rpc("admin_batal_aktivasi", { p_id: a.id }); App.toast("Tautan dibatalkan"); $("akHasil").innerHTML = ""; }
+      catch (e) { App.toast(App.pesanError(e)); }
+      muatAktivasi();
+    }));
+  }
+  $("akCari").oninput = () => { clearTimeout(akTmr); akTmr = setTimeout(muatAktivasi, 350); };
+  $("akProduk").onchange = () => {
+    const per = $("akProduk").value === "PER_TO";
+    $("akToBox").classList.toggle("hidden", !per);
+    $("akHari").value = per ? "" : 365; $("akHari").placeholder = per ? "Kosong = ikut masa Try Out" : "";
+  };
+  $("fAkt").onsubmit = async (e) => {
+    e.preventDefault();
+    const per = $("akProduk").value === "PER_TO", hari = $("akHari").value ? Math.round(+$("akHari").value) : null;
+    if (!$("akNama").value.trim()) return App.toast("Isi nama pembeli dulu");
+    if (!per && !hari) return App.toast("Isi masa aktif dulu");
+    if ($("akWa").value.trim() && !normWa($("akWa").value)) return App.toast("Nomor WA belum benar");
+    $("akBuat").disabled = true;
+    try {
+      const a = await App.rpc("admin_buat_aktivasi", { p_produk: $("akProduk").value, p_tryout: per ? $("akTo").value : null, p_hari: hari, p_berlaku_hari: Math.round(+$("akBatas").value) || 30,
+        p_nama: $("akNama").value.trim(), p_wa: $("akWa").value.trim() || null, p_catatan: $("akCatatan").value.trim() || null });
+      ["akNama", "akWa", "akCatatan"].forEach((x) => ($(x).value = "")); $("akCari").value = "";
+      await muatAktivasi();
+      if (!akData.some((x) => x.id === a.id)) akData.unshift(a);
+      $("akHasil").innerHTML = `<div class="akt-jadi"><b>Tautan untuk ${esc(a.nama)} siap dikirim</b><p class="small akt-url">${esc(akTautan(a))}</p><div class="akt-tombol">${akTombol(a)}</div></div>`;
+      akPasang($("akHasil"));
+    } catch (e2) { App.toast(App.pesanError(e2)); }
+    finally { $("akBuat").disabled = false; }
+  };
   const acak = () => { const h = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = "BC-"; crypto.getRandomValues(new Uint32Array(6)).forEach((x) => (s += h[x % h.length])); return s; };
   $("fV").onsubmit = async (e) => {
     e.preventDefault();
@@ -3823,7 +3904,7 @@
 
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", tangani_peringatan: "Tangani peringatan Live", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
+    buat_aktivasi: "Buat tautan aktivasi", batal_aktivasi: "Batalkan tautan aktivasi", pakai_aktivasi: "Tautan aktivasi dipakai", beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
     hapus_paket: "Hapus paket", hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
@@ -3847,7 +3928,7 @@
   document.querySelector(".adm-cari-ik").innerHTML = App.ico("search");
   const KATA_MENU = { tRingkas: "dashboard statistik hari ini", tLive: "pantau sesi berjalan peringatan", tLaporan: "lapor kunci salah koreksi", tTo: "paket tryout jadwal akses buat salin",
     tSoal: "import excel bank soal pembahasan", tMateri: "kategori pdf video artikel", tDash: "kartu rekomendasi promo banner", tHarga: "harga promo flash sale deskripsi fasilitas kartu produk",
-    tVoucher: "kode kuota", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
+    tVoucher: "kode kuota tautan aktivasi bayar belum daftar", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
   function aturLokasi(tab, ubahUrl = true) {
     const m = MENU_ADM.find((x) => x.tab === tab); if (!m) return;
     $("admGrup").textContent = m.grup; $("admJudul").textContent = m.nama;

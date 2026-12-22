@@ -52,6 +52,14 @@ try {
     VOUCHER_KEDALUWARSA: "Kode voucher sudah kedaluwarsa.",
     VOUCHER_HABIS: "Kuota voucher sudah habis.",
     KHUSUS_ADMIN: "Khusus admin.",
+    AKTIVASI_NAMA: "Isi nama pembeli dulu.",
+    AKTIVASI_TIDAK_ADA: "Tautan aktivasi tidak dikenali.",
+    AKTIVASI_TERPAKAI: "Tautan ini sudah dipakai akun lain. Hubungi admin bila ini keliru.",
+    AKTIVASI_BATAL: "Tautan ini sudah dibatalkan. Minta tautan baru ke admin.",
+    AKTIVASI_KEDALUWARSA: "Tautan ini sudah kedaluwarsa. Minta tautan baru ke admin.",
+    AKTIVASI_SUDAH_PUNYA: "Akunmu sudah punya akses yang sama atau lebih lama. Tautan ini belum terpakai.",
+    AKTIVASI_ADMIN: "Kamu masuk sebagai admin, jadi tautan tidak dipakai. Tautannya siap dikirim ke pembeli.",
+    AKTIVASI_TIDAK_BISA_BATAL: "Tautan ini sudah dipakai atau sudah dibatalkan.",
     KONTEN_BENTROK: "Konten ini baru saja diubah admin lain. Muat ulang untuk melihat versi terbaru; isianmu belum hilang.",
     KONTEN_NAMA_KOSONG: "Isi nama tampilan (minimal 3 karakter) sebelum menerbitkan.",
     KONTEN_DESKRIPSI_KOSONG: "Isi deskripsi singkat sebelum menerbitkan.",
@@ -160,7 +168,21 @@ try {
     return l && l.startsWith("/") && !l.startsWith("//") ? l : "/dashboard.html";
   }
 
+  // Tautan aktivasi: bila Google mengembalikan ke dashboard (bukan ke halaman aktivasi), lanjutkan dari sana.
+  async function lanjutkanAktivasi() {
+    if (!/(^|\/)(dashboard\.html|index\.html)?$/.test(location.pathname)) return;
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem("cb_aktivasi") || "null"); } catch (e) {}
+    if (!d || !/^\/aktivasi\.html\?/.test(d.l || "") || Date.now() - d.t > 36e5) return;
+    if (!(await sesi())) return;
+    localStorage.removeItem("cb_aktivasi");
+    location.replace(d.l);
+  }
+  lanjutkanAktivasi();
+
   async function masukGoogle() {
+    const l = tujuanSetelahLogin();
+    if (l.startsWith("/aktivasi.html?")) try { localStorage.setItem("cb_aktivasi", JSON.stringify({ l, t: Date.now() })); } catch (e) {}
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: location.origin + tujuanSetelahLogin() },

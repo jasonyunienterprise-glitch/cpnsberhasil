@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aktifkan akses — CPNS Berhasil</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="description" content="Buka akses paket CPNS Berhasil yang sudah dibeli.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Aktifkan akses — CPNS Berhasil"><meta property="og:description" content="Buka akses paket CPNS Berhasil yang sudah dibeli."><meta property="og:url" content="https://cpnsberhasil.com/aktivasi.html">
+<meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=58">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
+<script src="config.js?v=58"></script>
+<script src="app.js?v=58"></script>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main><div class="wrap"><div class="auth-wrap"><div class="card akt" id="akt" aria-live="polite"><div class="loading">Memeriksa tautan…</div></div></div></div></main>
+<script>
+(async () => {
+  const el = document.getElementById("akt"), esc = App.esc, kode = (App.param("k") || "").trim();
+  try { localStorage.removeItem("cb_aktivasi"); } catch (e) {}
+  let s = await App.sesi();
+  App.topbar(document.getElementById("top"), { sesi: s });
+  const bantuan = App.waLink("Halo admin, saya butuh bantuan mengaktifkan akses CPNS Berhasil.");
+  const tombolBantuan = bantuan ? `<a class="btn btn-ghost btn-block" href="${esc(bantuan)}" target="_blank" rel="noopener">Hubungi admin</a>` : "";
+  const isi = (judul, teks, aksi) => { el.innerHTML = `<h1 class="auth-judul" tabindex="-1">${judul}</h1><p>${teks}</p><div class="akt-aksi">${aksi || ""}</div>`; el.firstChild.focus({ preventScroll: true }); };
+  const masa = (c) => (c.hari ? `Aktif ${c.hari} hari sejak diaktifkan.` : "Aktif mengikuti masa Try Out ini.");
+  const tujuan = (c) => "dashboard.html?program=" + (c.program === "SKB" ? "skb" : "skd") + (c.tryout_id ? "&v=tryout&t=" + c.tryout_id : "");
+  const mulai = (c) => `<a class="btn btn-amber btn-block" href="${esc(tujuan(c))}">Mulai belajar</a>`;
+  const berhasil = (c, r) => {
+    history.replaceState(null, "", location.pathname);
+    isi("Akses sudah aktif", `<b>${esc(c.paket)}</b> terbuka di akun ${esc(s.user.email || "ini")}.${r && r.berakhir ? " Berlaku sampai " + App.fmtTgl(r.berakhir) + "." : ""}`, mulai(c));
+  };
+
+  async function aktifkan(c, b) {
+    if (b) { b.disabled = true; b.textContent = "Mengaktifkan…"; }
+    try { const r = await App.rpc("pakai_aktivasi", { p_kode: kode }); berhasil(c, r); }
+    catch (e) {
+      const k = App.kodeError(e);
+      if (k === "AKTIVASI_SUDAH_PUNYA") isi("Akses ini sudah kamu miliki", esc(App.pesanError(e)), mulai(c) + tombolBantuan);
+      else if (k) isi("Belum bisa diaktifkan", esc(App.pesanError(e)), (k === "AKTIVASI_ADMIN" ? "" : tombolBantuan));
+      else { isi("Belum bisa diaktifkan", esc(App.pesanError(e)), '<button class="btn btn-primary btn-block" type="button" id="aktUlang">Coba lagi</button>'); document.getElementById("aktUlang").onclick = (x) => aktifkan(c, x.target); }
+    }
+  }
+
+  async function muat() {
+    let c;
+    if (!kode) c = { status: "tidak_ada" };
+    else try { c = await App.rpc("cek_aktivasi", { p_kode: kode }); }
+    catch (e) { isi("Tautan belum bisa diperiksa", esc(App.pesanError(e)), '<button class="btn btn-primary btn-block" type="button" id="aktMuat">Coba lagi</button>' + tombolBantuan); document.getElementById("aktMuat").onclick = muat; return; }
+    if (c.status === "milik_saya") return berhasil(c);
+    if (c.status !== "siap") {
+      const t = { dipakai: ["Tautan sudah dipakai", "Satu tautan hanya untuk satu akun. Jika kamu yang memakainya, masuk dengan akun yang sama."],
+        kedaluwarsa: ["Tautan sudah kedaluwarsa", "Pembayaranmu tetap tercatat. Minta tautan baru ke admin."], batal: ["Tautan sudah dibatalkan", "Hubungi admin untuk mendapatkan tautan baru."] }[c.status]
+        || ["Tautan tidak dikenali", "Pastikan tautan dari admin disalin lengkap, lalu buka lagi."];
+      return isi(t[0], t[1], (c.status === "dipakai" && !s ? `<a class="btn btn-primary btn-block" href="masuk.html">Masuk</a>` : "") + tombolBantuan);
+    }
+    if (!s) {
+      const l = encodeURIComponent("/aktivasi.html?k=" + encodeURIComponent(kode) + "&langsung=1");
+      return isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> siap dibuka. ${masa(c)} Daftar atau masuk dulu, setelah itu akses langsung terbuka.`,
+        `<a class="btn btn-amber btn-block" href="masuk.html?daftar=1&lanjut=${l}">Daftar akun baru</a><a class="btn btn-ghost btn-block" href="masuk.html?lanjut=${l}">Saya sudah punya akun</a>`);
+    }
+    // baru saja mendaftar / masuk dari tautan ini: langsung aktif. Sudah masuk sebelumnya: pastikan akunnya benar.
+    if (App.param("langsung")) { el.innerHTML = '<div class="loading">Mengaktifkan akses…</div>'; return aktifkan(c); }
+    isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> akan dibuka di akun <b>${esc(s.user.email || "")}</b>. ${masa(c)} Tautan ini hanya bisa dipakai satu kali.`,
+      '<button class="btn btn-amber btn-block" type="button" id="aktYa">Aktifkan di akun ini</button><button class="btn btn-ghost btn-block" type="button" id="aktLain">Pakai akun lain</button>');
+    document.getElementById("aktYa").onclick = (e) => aktifkan(c, e.target);
+    document.getElementById("aktLain").onclick = async () => { await App.sb.auth.signOut(); s = null; App.topbar(document.getElementById("top"), { sesi: null }); muat(); };
+  }
+  muat();
+})();
+</script>
+</body>
+</html>
