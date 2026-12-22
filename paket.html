@@ -9,13 +9,14 @@
 <meta property="og:title" content="Paket &amp;amp; Pembelian — CPNS Berhasil"><meta property="og:description" content="Paket Try Out SKD dan SKB Hukum CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket."><meta property="og:url" content="https://cpnsberhasil.com/paket.html">
 <meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cpnsberhasil.com/paket.html">
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="config.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -55,7 +56,7 @@
 
     <section class="card faq" style="margin-top:22px">
       <h2>Pertanyaan umum</h2>
-      <details><summary>Cara bayarnya bagaimana?</summary><p>Pembayaran lewat Midtrans: QRIS (semua e-wallet &amp; m-banking), transfer virtual account, GoPay, dan ShopeePay. Akses terbuka otomatis begitu pembayaran berhasil.</p></details>
+      <details><summary>Cara bayarnya bagaimana?</summary><p>Saat ini pembelian dilayani lewat WhatsApp admin. Pilih paket, lalu tekan "Pesan lewat WhatsApp admin": nama paket, harga, dan email akunmu sudah terisi di pesan. Admin membuka akses ke akunmu setelah pembayaran diterima. Pembayaran otomatis lewat QRIS dan virtual account sedang disiapkan.</p></details>
       <details><summary>Apa maksud "TO Batch 1 sampai selesai"?</summary><p>Semua try out program tersebut terbuka, termasuk batch baru yang rilis selama masa aktif paket Anda.</p></details>
       <details><summary>Kapan masa aktif dihitung?</summary><p id="faqMasa"></p></details>
       <details><summary>Sudah beli satuan Try Out, lalu ingin upgrade ke Full Akses?</summary><p>Bisa. Hubungi admin lewat WhatsApp untuk dibantu.</p></details>
@@ -103,7 +104,9 @@
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id), esc = App.esc, I = App.ico, K = App.K, rp = App.rupiah;
-  const s = await App.wajibLogin();
+  // Harga dan isi paket bisa dilihat tanpa akun; membeli dan memakai voucher tetap perlu masuk.
+  const s = await App.sesi();
+  const keMasuk = (lanjut) => (location.href = "masuk.html?daftar=1&lanjut=" + encodeURIComponent(lanjut));
   const p = await App.profil();
   const prog = App.pasangTema(App.programAktif(p));
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: false });
@@ -134,10 +137,12 @@
   };
 
   // ----- data akses peserta -----
-  let tryouts = [], full = [];
+  let tryouts = [], full = [], gagalMuat = false;
   const progTo = (t) => App.programDariKode(t.program);
   async function muatAkses() {
-    try { tryouts = await App.rpc("daftar_tryout"); } catch (e) { tryouts = []; }
+    gagalMuat = false;
+    try { tryouts = (await App.rpc(s ? "daftar_tryout" : "tryout_publik")) || []; } catch (e) { tryouts = []; gagalMuat = true; }
+    if (!s) { full = []; return; }
     try { full = (await App.rpc("akses_saya")).filter((x) => x.program_akses && x.status === "aktif"); } catch (e) { full = []; }
   }
   const progPunya = () => new Set(full.map((x) => App.programDariKode(x.program_akses)));
@@ -186,6 +191,7 @@
         <span class="badge ${progTo(t) === "skb" ? "b-skb" : "b-skd"}">${App.PROGRAM[progTo(t)].nama}</span>
         <span class="grow"><b>${esc(App.namaTO(t.judul))}</b><span class="small muted">${t.jumlah_soal} soal · ${t.durasi_menit} menit</span></span>
         <button class="btn btn-ghost btn-sm" type="button" data-beli-to="${t.id}">Beli ${rp(PER_TO.harga)}</button></div>`).join("")
+      : gagalMuat ? `<div class="empty" style="padding:14px 0" role="alert"><b>Daftar Try Out belum bisa dimuat</b>Periksa koneksi internetmu, lalu muat ulang halaman ini.</div>`
       : `<div class="empty" style="padding:14px 0"><b>Semua Try Out sudah terbuka</b>Tidak ada Try Out yang perlu dibeli.</div>`;
   }
   $("btnPilihTo").onclick = () => {
@@ -198,10 +204,10 @@
   function gambarSorot() {
     const toId = App.param("to"), t = tryouts.find((x) => x.id === toId);
     if (!t) { $("sorotTo").innerHTML = ""; return; }
-    const pg = progTo(t), kf = pg === "skb" ? "FULL_SKB" : "FULL_SKD", f = H[kf] && !dimiliki(kf) ? kf : null;
+    const pg = progTo(t), kf = pg === "skb" ? "FULL_SKB" : "FULL_SKD", f = H[kf] && !dimiliki(kf) ? kf : null, satuan = PER_TO && t.tipe !== "MINI";
     $("sorotTo").innerHTML = `<section class="card sorot"><div class="grow"><span class="small muted">Kamu memilih</span><h2 style="margin:2px 0 4px">${esc(App.namaTO(t.judul))}</h2>
-      <p class="small muted" style="margin:0">${PER_TO ? `Beli satuan ${rp(PER_TO.harga)}` : ""}${PER_TO && f ? ", atau ambil " : ""}${f ? `<b>${esc(nama(f))}</b> ${rp(H[f].harga)} untuk semua Try Out, Mini Try Out, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : "."}</p></div>
-      <div class="row">${PER_TO && !t.punya_akses ? `<button class="btn btn-ghost" type="button" data-beli-to="${t.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${f ? `<button class="btn btn-amber" type="button" data-rinci="${f}" aria-haspopup="dialog">Ambil ${esc(nama(f))}</button>` : ""}</div></section>`;
+      <p class="small muted" style="margin:0">${satuan ? `Beli satuan ${rp(PER_TO.harga)}, atau ambil ` : f ? "Terbuka dengan " : ""}${f ? `<b>${esc(nama(f))}</b> ${rp(H[f].harga)} untuk semua Try Out, Mini Try Out, dan materi ${App.PROGRAM[pg].nama} selama ${BLN} bulan.` : ""}</p></div>
+      <div class="row">${satuan && !t.punya_akses ? `<button class="btn btn-ghost" type="button" data-beli-to="${t.id}">Beli Try Out ini ${rp(PER_TO.harga)}</button>` : ""}${f ? `<button class="btn btn-amber" type="button" data-rinci="${f}" aria-haspopup="dialog">Ambil ${esc(nama(f))}</button>` : ""}</div></section>`;
   }
 
   // Sejajarkan baris harga/masa aktif dan deskripsi antar-kartu bila kartu berdampingan
@@ -233,7 +239,7 @@
   })();
 
   // ----- Rincian: kartu yang sama + semua fasilitas + ketentuan, lalu beli -----
-  const email = (s.user && s.user.email) || "";
+  const email = (s && s.user && s.user.email) || "";
   let tutupRinci = null;
   function bukaRinci(k, pembuka) {
     const sudah = dimiliki(k), bag = sebagian(k);
@@ -244,7 +250,7 @@
       : `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-beli="${k}">Beli ${esc(nama(k))}</button>`;
     $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + catatan +
       `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `Berlaku untuk seluruh Try Out ${(PROG_PRODUK[k] || []).map((g) => App.PROGRAM[g].nama).join(" dan ")}, termasuk batch baru selama masa aktif.`}
-        Masa aktif ${BLN} bulan sejak pembayaran berhasil. Akses dibuka ke akun ${esc(email)}.</p>`;
+        Masa aktif ${BLN} bulan sejak pembayaran berhasil. ${email ? `Akses dibuka ke akun ${esc(email)}.` : "Akses dibuka ke akun yang kamu pakai saat membeli."}</p>`;
     $("mRinciJudul").textContent = "Rincian " + nama(k);
     const d = $("mRinciIsi").querySelector("details"); if (d) d.open = true;
     tutupRinci = App.bukaDialog($("mRinci"), { pembuka, awal: () => $("mRinciIsi").querySelector("[data-beli],[data-pilih-to]") || $("mRinci").querySelector("[data-tutup]") });
@@ -275,7 +281,7 @@
 
   // ----- Voucher -----
   let tutupVoucher = null;
-  $("btnVoucher").onclick = (e) => { $("vPesan").textContent = ""; tutupVoucher = App.bukaDialog($("mVoucher"), { pembuka: e.currentTarget, awal: () => $("vKode") }); };
+  $("btnVoucher").onclick = (e) => { if (!s) return keMasuk(location.pathname + location.search); $("vPesan").textContent = ""; tutupVoucher = App.bukaDialog($("mVoucher"), { pembuka: e.currentTarget, awal: () => $("vKode") }); };
   $("fVoucher").onsubmit = async (e) => {
     e.preventDefault();
     const kode = $("vKode").value.trim();
@@ -308,10 +314,9 @@
       <div class="ck-baris"><span>${esc(namaP)}</span><span>${h && h.promo_aktif && h.harga < h.harga_dasar ? `<s class="coret-kecil">${rp(h.harga_dasar)}</s> ` : ""}<b>${rp(harga)}</b></span></div>
       <div class="small muted" style="margin:4px 0 14px">${esc(rincian)}</div>
       <div class="ck-baris ck-total"><span>Total</span><b>${rp(harga)}</b></div>
-      <div class="ck-cara">${["QRIS", "Virtual Account", "GoPay", "ShopeePay"].map((x) => `<span>${x}</span>`).join("")}</div>
-      <button class="btn btn-primary" style="width:100%" disabled>Bayar sekarang (segera tersedia)</button>
-      ${wa ? `<a class="btn btn-ghost" style="width:100%;margin-top:8px" href="${esc(wa)}" target="_blank" rel="noopener">Pesan lewat WhatsApp admin</a>` : ""}
-      <p class="small muted" style="margin:12px 0 0">Akun: ${esc(email)}. Akses dibuka ke akun ini.</p>
+      ${wa ? `<a class="btn btn-primary" style="width:100%" href="${esc(wa)}" target="_blank" rel="noopener">Pesan lewat WhatsApp admin</a>` : ""}
+      <p class="small muted" style="margin:12px 0 0">Admin mengirim cara pembayaran lewat WhatsApp. Pembayaran otomatis (QRIS, virtual account) sedang disiapkan.</p>
+      <p class="small muted" style="margin:8px 0 0">Akun: ${esc(email)}. Akses dibuka ke akun ini.</p>
       <button class="btn btn-ghost btn-sm" id="ckTutup" style="margin-top:6px">Batal</button></div>`;
     document.body.appendChild(bg);
     const tutup = App.bukaDialog(bg, { saatTutup: () => setTimeout(() => bg.remove(), 0), awal: () => bg.querySelector("a.btn") || bg.querySelector("#ckTutup") });
@@ -328,6 +333,7 @@
       return;
     }
     const b = e.target.closest("[data-beli],[data-beli-to]"); if (!b) return;
+    if (!s) return keMasuk("/paket.html?program=" + prog + (b.dataset.beli ? "&produk=" + b.dataset.beli : "&to=" + b.dataset.beliTo));
     if (b.dataset.beli) {
       const k = b.dataset.beli; if (tutupRinci) tutupRinci();
       checkout(nama(k), H[k].harga, fasAktif(k).join(" · "), H[k]);

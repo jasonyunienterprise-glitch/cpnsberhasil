@@ -9,17 +9,19 @@
 <meta property="og:title" content="CPNS Berhasil — Latihan &amp; Try Out SKD dan SKB Hukum"><meta property="og:description" content="Belajar CPNS lebih terarah: Try Out SKD dan SKB Hukum dengan sistem CAT, pembahasan, dan ranking per paket."><meta property="og:url" content="https://cpnsberhasil.com/">
 <meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cpnsberhasil.com/">
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="config.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 
+<main style="padding-top:0">
 <section class="hero">
   <div class="wrap hero-grid"><div>
     <span class="hero-kicker"><i></i>Try Out CPNS 2026/2027: SKD dan SKB Hukum</span>
@@ -43,7 +45,6 @@
   </div>
 </section>
 
-<main style="padding-top:0">
   <div class="wrap">
     <section class="section" id="program">
       <div class="section-title"><h2>Program</h2></div>
@@ -117,16 +118,22 @@
   if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; }
 
   const BATAS = 4;
-  let semua = [], filter = "", semuaTampil = false;
+  let semua = [], filter = "", semuaTampil = false, gagalMuat = false;
   function render() {
     const box = document.getElementById("listTo");
     const progT = (t) => t.program || (t.jenis === "SKB" ? "SKB" : "SKD"), tipeT = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
     // "Try Out aktif" hanya memuat paket yang masih bisa dikerjakan (belum ditutup) dan sudah berisi soal.
-    // Urutan: paket unggulan, lalu yang sedang dibuka, Try Out lengkap sebelum Mini, lalu sesuai urutan dibuat admin.
+    // Urutan (sama untuk Semua, SKD, SKB, dan Mini): sesi berjalan, gratis atau sudah punya akses, gratis dengan voucher,
+    // berbayar, belum dibuka, lalu yang sudah dikerjakan. Dalam satu kelompok: Try Out lengkap sebelum Mini, lalu SKD sebelum SKB.
     const list = semua.filter((t) => !filter || (filter === "MINI" ? tipeT(t) === "MINI" : progT(t) === filter));
     const boxSemua = document.getElementById("boxSemua");
     boxSemua.classList.toggle("hidden", semuaTampil || list.length <= BATAS);
     document.getElementById("btnSemua").textContent = "Lihat semua Try Out (" + list.length + ")";
+    if (gagalMuat) {
+      box.innerHTML = `<div class="card empty" style="grid-column:1/-1" role="alert"><b>Daftar Try Out belum bisa dimuat</b><p>Periksa koneksi internetmu, lalu coba lagi.</p><button type="button" class="btn btn-primary btn-sm" id="btnUlang">Coba lagi</button></div>`;
+      document.getElementById("btnUlang").onclick = () => location.reload();
+      return;
+    }
     if (!list.length) { box.innerHTML = '<div class="card muted">Belum ada Try Out aktif' + (filter ? " untuk " + filter : "") + ". Pantau info di grup ya.</div>"; return; }
     const now = Date.now();
     box.innerHTML = (semuaTampil ? list : list.slice(0, BATAS)).map(kartuEvent).join("");
@@ -136,6 +143,8 @@
   const progKey = (t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD"));
   const tujuanPaket = (t) => `/dashboard.html?program=${progKey(t)}&v=tryout&t=${t.id}`;
   const lewatLogin = (t) => "masuk.html?daftar=1&lanjut=" + encodeURIComponent(tujuanPaket(t));
+  // Try Out lengkap bisa dibeli satuan; Mini Try Out hanya terbuka lewat Full Akses
+  const lihatHarga = (t) => `paket.html?program=${progKey(t)}&to=${t.id}`;
   function kartuEvent(t) {
     const now = Date.now(), jadwal = t.pakai_jadwal !== false, mini = (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI";
     const belum = jadwal && new Date(t.mulai) > now, tutup = jadwal && new Date(t.selesai) < now;
@@ -151,14 +160,15 @@
     else if (saya.attempt_id) tombol = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${saya.attempt_id}">Lanjutkan</a>`;
     else if (tutup) tombol = `<button class="btn btn-ghost btn-sm" disabled>Ditutup</button>`;
     else if (belum) tombol = `<a class="btn btn-ghost btn-sm" href="${s ? tujuanPaket(t).slice(1) : lewatLogin(t)}">Lihat jadwal</a>`;
+    else if (!s && akses.k === "ak-bayar") tombol = `<a class="btn btn-ghost btn-sm" href="${lihatHarga(t)}">Lihat harga</a>`;
     else if (!s) tombol = `<a class="btn btn-primary btn-sm" href="${lewatLogin(t)}">Daftar &amp; kerjakan</a>`;
     else if (saya.punya_akses === false && akses.k === "ak-voucher") tombol = `<a class="btn btn-primary btn-sm" href="${tujuanPaket(t).slice(1)}">Pakai voucher</a>`;
-    else if (saya.punya_akses === false) tombol = `<a class="btn btn-primary btn-sm" href="paket.html?program=${progKey(t)}">Lihat paket</a>`;
+    else if (saya.punya_akses === false) tombol = `<a class="btn btn-primary btn-sm" href="${lihatHarga(t)}">Lihat harga</a>`;
     else tombol = `<a class="btn btn-primary btn-sm" href="${tujuanPaket(t).slice(1)}">Kerjakan</a>`;
     const wa = App.waLink("Halo admin CPNS Berhasil, saya ingin kode voucher untuk " + t.judul + ".");
     const catatanVoucher = akses.k === "ak-voucher" && !saya.attempt_id && !tutup
       ? `<p class="to-catatan">${App.ico("ticket")}<span>Kode voucher dibagikan gratis di <a href="${App.esc(App.K.LINK_GRUP)}" target="_blank" rel="noopener">grup komunitas</a>${wa ? ` atau lewat <a href="${App.esc(wa)}" target="_blank" rel="noopener">WhatsApp admin</a>` : ""}. Masukkan kodenya di dashboard setelah masuk.</span></p>`
-      : akses.k === "ak-bayar" && !saya.attempt_id && !tutup ? `<p class="to-catatan">${App.ico("lock")}<span>Terbuka setelah membeli Try Out ini atau paket Full Akses ${prog}.</span></p>` : "";
+      : akses.k === "ak-bayar" && !saya.attempt_id && !tutup ? `<p class="to-catatan">${App.ico("lock")}<span>${mini ? `Terbuka dengan paket Full Akses ${prog}.` : `Terbuka setelah membeli Try Out ini atau paket Full Akses ${prog}.`}</span></p>` : "";
     return `<article class="card to-item to-event">
       <div class="to-ev-top"><div class="to-ev-label"><span class="to-jenis">${jenis}</span><span class="to-akses ${akses.k}">${App.ico(akses.ic)}${akses.t}</span></div>${st}</div>
       <h3 style="margin:0">${App.esc(App.namaTO(t.judul))}</h3>
@@ -191,7 +201,7 @@
   }).catch(() => {});
   // peserta yang sudah masuk: ambil keadaan masing-masing paket (sudah dikerjakan, sedang berjalan, punya akses)
   let milik = {};
-  const [pub, dt] = await Promise.all([App.rpc("tryout_publik").catch(() => []), s ? App.rpc("daftar_tryout").catch(() => []) : Promise.resolve([])]);
+  const [pub, dt] = await Promise.all([App.rpc("tryout_publik").catch(() => { gagalMuat = true; return []; }), s ? App.rpc("daftar_tryout").catch(() => []) : Promise.resolve([])]);
   const nowL = Date.now();
   const tutupT = (t) => t.pakai_jadwal !== false && t.selesai && new Date(t.selesai) < nowL;
   const belumT = (t) => t.pakai_jadwal !== false && t.mulai && new Date(t.mulai) > nowL;
@@ -200,14 +210,25 @@
   // paket unggulan = Try Out lengkap yang sedang dibuka dan gratis (langsung atau dengan voucher); SKD didahulukan
   const unggulan = (pub || []).filter((t) => !miniT(t) && !tutupT(t) && !belumT(t) && Number(t.jumlah_soal) > 0 && (t.mode_akses === "gratis" || t.mode_akses === "voucher" || t.perlu_voucher))
     .sort((a, b) => ((b.program || b.jenis) === "SKD") - ((a.program || a.jenis) === "SKD") || new Date(b.mulai || 0) - new Date(a.mulai || 0))[0] || null;
-  const skor = (t) => (unggulan && t.id === unggulan.id ? 0 : 1) * 4 + (belumT(t) ? 2 : 0) + (miniT(t) ? 1 : 0);
+  const vouc = (t) => t.mode_akses === "voucher" || t.perlu_voucher;
+  const gratisT = (t) => t.mode_akses === "gratis" && !t.perlu_voucher;
+  const kelompok = (t) => {
+    const m = milik[t.id] || {};
+    if (m.attempt_id && !m.attempt_selesai) return 0;
+    if (m.attempt_selesai) return 5;
+    if (belumT(t)) return 4;
+    return gratisT(t) || m.punya_akses === true ? 1 : vouc(t) ? 2 : 3;
+  };
+  const skor = (t) => kelompok(t) * 4 + (unggulan && t.id === unggulan.id ? 0 : 2) + (miniT(t) ? 1 : 0) + (progKey(t) === "skd" ? 0 : 0.5);
   semua = (pub || []).filter((t) => !tutupT(t) && Number(t.jumlah_soal) > 0 || (milik[t.id] || {}).attempt_id)
     .sort((a, b) => skor(a) - skor(b) || new Date(a.mulai || 0) - new Date(b.mulai || 0));
   render();
   // CTA utama: lanjutkan ujian yang berjalan / lanjutkan latihan / coba Try Out gratis yang sedang dibuka
   const btnMulai = document.getElementById("btnMulai"), now = Date.now();
   const jalan = (dt || []).find((t) => t.attempt_id && !t.attempt_selesai);
-  const gratisBuka = unggulan || semua.find((t) => t.mode_akses === "gratis" && !t.perlu_voucher && !tutupT(t) && !belumT(t));
+  // "Coba Try Out gratis" harus bisa langsung dikerjakan setelah daftar: dahulukan paket tanpa voucher, SKD lebih dulu
+  const bebas = semua.filter((t) => gratisT(t) && !tutupT(t) && !belumT(t) && !(milik[t.id] || {}).attempt_id);
+  const gratisBuka = bebas.find((t) => progKey(t) === "skd") || bebas[0] || unggulan;
   if (jalan) { btnMulai.textContent = "Lanjutkan Try Out"; btnMulai.href = "ujian.html?a=" + jalan.attempt_id; }
   else if (s) { btnMulai.textContent = "Lanjutkan latihan"; btnMulai.href = gratisBuka && !(milik[gratisBuka.id] || {}).attempt_id ? tujuanPaket(gratisBuka).slice(1) : "dashboard.html"; }
   else if (gratisBuka) btnMulai.href = lewatLogin(gratisBuka);

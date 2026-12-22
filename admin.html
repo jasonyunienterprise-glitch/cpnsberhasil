@@ -9,10 +9,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="config.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -680,7 +680,7 @@
     adminKiri: adm ? `<button type="button" class="adm-burger" id="admBurger" aria-controls="admRail" aria-expanded="false" aria-label="Buka menu admin">${App.ico("menu")}</button>
       <nav class="adm-jejak" aria-label="Lokasi"><span id="admGrup">Pantau</span><span aria-hidden="true">›</span><b id="admJudul" aria-current="page">Ringkasan</b></nav>` : "",
     adminKanan: adm ? `<button type="button" class="adm-cari-btn" data-adm-cari aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${App.ico("search")}<span class="adm-cari-teks">Cari apa saja…</span><kbd>Ctrl K</kbd><span class="sr-only">Cari di admin</span></button>
-      <a class="btn btn-ghost btn-sm adm-ke-peserta" href="dashboard.html">${App.ico("eye")}<span>Peserta</span></a>` : "" });
+      <a class="btn btn-ghost btn-sm adm-ke-peserta" href="dashboard.html" aria-label="Buka tampilan peserta">${App.ico("eye")}<span>Peserta</span></a>` : "" });
   if (!prof || !prof.is_admin) { document.getElementById("noAdmin").classList.remove("hidden"); return; }
   document.body.classList.add("adm-shell");
   if (/Mac|iPhone|iPad/.test(navigator.platform || "")) document.querySelectorAll(".adm-cari-btn kbd").forEach((k) => (k.textContent = "⌘ K"));

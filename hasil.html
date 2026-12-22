@@ -12,10 +12,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="config.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -64,14 +64,14 @@
       <div class="kpi kpi-3" style="margin-top:16px"><div><b>${sk.benar ?? "-"}</b><span>Benar</span></div><div><b>${sk.salah ?? "-"}</b><span>Salah</span></div><div><b>${sk.kosong ?? "-"}</b><span>Kosong</span></div></div>
       ${(sk.benar || 0) + (sk.salah || 0) > 0 ? `<p style="margin:10px 0 0"><b>Akurasi ${Math.round(100 * sk.benar / (sk.benar + sk.salah))}%</b> <span class="small muted">dari soal yang dijawab</span></p>` : ""}
       ${rinci.TKP != null ? `<p class="small muted" style="margin:8px 0 0">Benar/salah tidak termasuk TKP, karena TKP dinilai 1–5 per pilihan.</p>` : ""}
-      ${h.ranking ? `<p style="margin:12px 0 0;font-size:18px"><b>Peringkat #${h.ranking.rnk}</b> <span class="muted small">dari ${h.ranking.dari} peserta</span></p>` : ""}
+      ${h.ranking ? `<p style="margin:12px 0 0;font-size:18px"><b>Peringkat #${h.ranking.rnk}</b> <span class="muted small">dari ${h.ranking.dari} peserta paket ini</span></p>` : ""}
       <div class="row" style="justify-content:center;margin-top:14px">
         ${h.ranking_dibuka && h.status === "selesai" ? `<a class="btn btn-amber" href="ranking.html?t=${h.tryout_id}">Lihat ranking</a>` : ""}
       </div>
       ${!h.ranking_dibuka ? `<p class="small muted">${h.mode_ranking === "setelah_tutup" && h.selesai_tryout ? "Ranking dibuka setelah try out ditutup, " + App.fmtTgl(h.selesai_tryout) : h.pengumuman ? "Ranking dibuka " + App.fmtTgl(h.pengumuman) : "Jadwal ranking menyusul"}</p>` : ""}
       ${h.status === "diarsipkan" ? `<div class="alert alert-warn" style="margin-top:12px;text-align:left">Hasil ini sudah di-reset admin dan tidak masuk ranking.</div>` : ""}
     </div>
-    <div class="card"><h3>Skor per kategori</h3>${subtes.map(bar).join("")}${h.pg_total != null ? `<p class="small muted">Nilai minimal total: ${h.pg_total}</p>` : ""}</div>
+    <div class="card"><h2 class="jdl-kartu">Skor per kategori</h2>${subtes.map(bar).join("")}${h.pg_total != null ? `<p class="small muted">Nilai minimal total: ${h.pg_total}</p>` : ""}</div>
   </div>
   ${langkahBerikut()}
   ${analisisTopik()}
@@ -100,7 +100,7 @@
       return `<div class="tp-kol${i === 0 ? " on" : ""}" data-kol="${esc(s)}" role="tabpanel" aria-label="${esc(s)}"><h4>${esc(s)}<span>${isi.length} topik</span></h4>${isi.map(baris).join("")}</div>`;
     }).join("");
     const fokus = semuaT.filter((t) => t.p < 80).sort((a, b) => a.p - b.p).slice(0, 3);
-    return `<div class="card tp-card"><h3 style="margin-bottom:2px">Penguasaan sub-materi</h3>
+    return `<div class="card tp-card"><h2 class="jdl-kartu" style="margin-bottom:2px">Penguasaan sub-materi</h2>
       <p class="small muted" style="margin:0">Persentase benar per sub-materi, dari ${tp.reduce((a, t) => a + (t.jumlah || 0), 0)} soal. Angka kecil: benar/jumlah soal (TKP: poin/maksimal)${h.pembahasan_dibuka ? ". Klik sub-materi untuk melihat soalnya." : "."}</p>
       <div class="tp-ring"><span class="tp-chip tp-w">${hit("w")} perlu latihan</span><span class="tp-chip tp-m">${hit("m")} cukup</span><span class="tp-chip tp-k">${hit("k")} kuat</span></div>
       ${fokus.length ? `<div class="tp-fokus"><p class="tp-fokus-j">Fokus latihan berikutnya</p>${fokus.map((t) => `<button type="button" class="tp-baris tp-fokus-b" data-topik="${esc(t.topik)}" data-sub="${esc(t.subtes)}"><span class="tp-nama">${esc(t.topik)} <small>${esc(t.subtes)}</small></span><span class="tp-p">${t.p}%</span></button>`).join("")}</div>`

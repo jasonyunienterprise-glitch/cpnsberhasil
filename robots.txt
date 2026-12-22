@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin.html
+Disallow: /ujian.html
+Disallow: /hasil.html
+Disallow: /latihan.html
+Disallow: /migrations/
+
+Sitemap: https://cpnsberhasil.com/sitemap.xml

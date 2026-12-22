@@ -622,6 +622,7 @@ try {
           ["index.html#program", "book", "Program", false],
           ["index.html#tryout", "file", "Try Out", false],
           ["ranking.html", "trophy", "Ranking", path === "ranking.html"],
+          ["paket.html", "ticket", "Harga", path === "paket.html"],
         ];
     el.innerHTML =
       '<div class="wrap"><a class="brand" href="' + (s ? "dashboard.html" : "index.html") + '" aria-label="' + esc(K.NAMA_SITUS) + '"><img class="brand-logo" src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
@@ -718,7 +719,7 @@ try {
     el.classList.remove("site-foot-ringkas");
     const tautan = diApp
       ? `<a href="dashboard.html">Dashboard</a><br><a href="materi.html">Materi</a><br><a href="dashboard.html?v=tryout">Try Out</a><br><a href="dashboard.html?v=riwayat">Riwayat</a><br><a href="ranking.html">Ranking</a><br><a href="paket.html">Paket &amp; Pembelian</a><br><a href="index.html#faq">FAQ</a>`
-      : `<a href="index.html#tryout">Try Out</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a>`;
+      : `<a href="index.html#tryout">Try Out</a><br><a href="paket.html">Harga paket</a><br><a href="ranking.html">Ranking</a><br><a href="index.html#faq">FAQ</a>`;
     el.innerHTML = `<div class="wrap">
       <div class="foot-grid">
         <div><div class="brand" style="color:#fff"><img class="brand-logo" src="logo-sm.png" alt="${esc(K.NAMA_SITUS)}" width="75" height="40"></div>
@@ -863,7 +864,7 @@ try {
   const BLN_AKTIF = () => K.MASA_AKTIF_BULAN || 12;
   function kontenBawaan(kode, nama) {
     const b = BLN_AKTIF(), f = (l) => l.map((teks) => ({ teks, tampil: true }));
-    const umum = ["Pembahasan lengkap dan ranking nasional", `Akses aktif selama ${b} bulan`];
+    const umum = ["Pembahasan lengkap dan ranking sesama peserta paket", `Akses aktif selama ${b} bulan`];
     const D = {
       FULL_SKD: { nama: "Full Akses SKD", label: "Fokus SKD",
         deskripsi: "Latihan SKD dengan soal-soal pilihan hasil kurasi, mengacu pada referensi FR (Field Report) dan kisi-kisi materi terbaru. Dirancang untuk mengasah kemampuan, mengukur kesiapan, dan meningkatkan strategi menghadapi seleksi CPNS.",

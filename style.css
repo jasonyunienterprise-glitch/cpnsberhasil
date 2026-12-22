@@ -2379,3 +2379,22 @@ html.gelap .adm-rail .adm-menu button.on{background:#2459cd;color:#fff}
 .ingat-isi{flex:1 1 320px;min-width:0}
 .ingat-aksi{display:flex;flex-wrap:wrap;gap:8px}
 html.gelap .rk-hari-seg button.on{background:var(--card);border-color:var(--aksen);color:var(--aksen);box-shadow:inset 0 0 0 1px var(--aksen)}
+
+/* ---- Audit Des 2026 ---- */
+/* ruang ujian di HP kecil: kepala soal turun baris, kartu tidak melebar keluar layar */
+.exam>*{min-width:0}
+@media(max-width:400px){
+  .qhead{flex-wrap:wrap;gap:10px}
+  .qhead-aksi{margin-left:auto}
+}
+.navpanel #npJudul{font-size:18px;margin:0}
+.jdl-kartu{font-size:18px;margin:0 0 12px}
+/* kontras label di mode malam */
+html.gelap .ds-to.ds-kunci .st-lock,html.gelap .pp-satuan .pk2-label-k{color:var(--aksen)}
+/* tautan pendek mudah disentuh (minimal 24px) */
+#lnkLupa,.auth-wrap p a,.site-foot .foot-grid .small a{display:inline-block;min-height:24px;line-height:24px}
+.site-foot .foot-grid .small a{padding:2px 0}
+@media(max-width:340px){
+  .exam-top [data-tema-btn]{display:none}
+  .savestat{white-space:nowrap}
+}
