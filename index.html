@@ -13,10 +13,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=56"></script>
-<script src="app.js?v=56"></script>
+<script src="config.js?v=57"></script>
+<script src="app.js?v=57"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -116,6 +116,13 @@
   document.getElementById("lnkIG").href = App.K.INSTAGRAM;
   document.getElementById("lnkGrup").href = App.K.LINK_GRUP;
   if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; }
+
+  // jam di lembar jawaban ikut berjalan; berhenti saat tidak terlihat atau peserta memilih "kurangi gerakan"
+  const jam = document.querySelector(".ljk-head span");
+  if (jam && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let d = 58 * 60 + 42;
+    setInterval(() => { if (document.hidden || scrollY > innerHeight) return; d = d > 0 ? d - 1 : 3522; jam.textContent = String(Math.floor(d / 60)).padStart(2, "0") + ":" + String(d % 60).padStart(2, "0"); }, 1000);
+  }
 
   const BATAS = 4;
   let semua = [], filter = "", semuaTampil = false, gagalMuat = false;
