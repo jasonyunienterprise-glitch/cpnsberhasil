@@ -194,6 +194,8 @@
   // ----- Bundling Try Out (Admin → Harga Paket → Bundling, v3_29) -----
   let BDL = [];
   try { BDL = (await App.rpc("bundling_publik")) || []; } catch (e) { /* v3_29 belum dijalankan */ }
+  let KET = {};   // keterangan memilih per Try Out, dihitung dari topik soal (v3_30)
+  try { KET = (await App.rpc("keterangan_to_publik")) || {}; } catch (e) { /* v3_30 belum dijalankan */ }
   const noBatch = (t) => +((t.judul.match(/\d+/) || [999])[0]);
   const isiBdl = (b) => (b.tryout_ids || []).map((id) => tryouts.find((t) => t.id === id)).filter(Boolean);
   const bisaBdl = (b) => isiBdl(b).filter((t) => !t.punya_akses).sort((x, y) => progTo(x).localeCompare(progTo(y)) * -1 || noBatch(x) - noBatch(y) || x.judul.localeCompare(y.judul));
@@ -210,16 +212,24 @@
       const aksi = bdlSiap(b) ? `<button class="btn btn-primary" type="button" data-bdl="${b.id}" aria-haspopup="dialog">${b.jenis === "racik" ? `Pilih ${b.jumlah} Try Out` : "Lihat isi paket"}<span class="sr-only">, ${esc(b.nama)}</span></button>`
         : `<p class="small muted">${punya === isiBdl(b).length ? "Semua Try Out di paket ini sudah terbuka di akunmu." : b.jenis === "racik" ? `Try Out yang belum kamu miliki kurang dari ${b.jumlah}.` : `${punya} Try Out di paket ini sudah kamu miliki.`}</p>`;
       return `<article class="bdl" id="bdl-${b.id}">
-        <div class="bdl-isi">${b.label ? `<span class="bdl-label">${esc(b.label)}</span>` : ""}<h3>${esc(b.nama)}</h3><p class="bdl-desk">${esc(b.deskripsi)}</p>
+        <header class="bdl-atas">${lembarBdl(b)}<div>${b.label ? `<span class="bdl-label">${esc(b.label)}</span>` : ""}<h3>${esc(b.nama)}</h3></div></header>
+        <div class="bdl-isi"><p class="bdl-desk">${esc(b.deskripsi)}</p>
           <ul class="pk2-fas">${(b.poin || []).map((x) => `<li>${I("check")}<span>${esc(x)}</span></li>`).join("")}</ul></div>
         <div class="bdl-harga">${n ? `<s aria-label="Harga beli satuan">${rp(n)}</s>` : ""}<b>${rp(b.harga)}</b>
           <p>${rp(Math.round(b.harga / b.jumlah))} per Try Out${n ? `<br><strong>Hemat ${rp(n - b.harga)}</strong> dari beli satuan` : ""}</p>${aksi}</div></article>`;
     }).join("");
   }
+  // Lembar jawaban di kepala kartu: kosong bila peserta memilih sendiri, bernomor batch bila isinya sudah ditentukan
+  function lembarBdl(b) {
+    const isi = b.jenis === "tetap" ? isiBdl(b) : [], n = Math.min(b.jumlah, 3);
+    return `<div class="bdl-lembar" aria-hidden="true">${[...Array(n)].map((_, i) => { const no = isi[i] && (isi[i].judul.match(/\d+/) || [""])[0];
+      return `<span class="lj${isi[i] ? " lj-isi" : ""}"><b>${no || ""}</b>${[1, 3, 0, 2].map((k) => `<i>${[0, 1, 2, 3].map((x) => `<u${isi[i] && x === (k + i) % 4 ? ' class="on"' : ""}></u>`).join("")}</i>`).join("")}</span>`; }).join("")}</div>`;
+  }
   let bdlKini = null, bdlPilih = new Set(), tutupBdl = null;
   function bdlHitung() {
     const b = bdlKini, n = bdlPilih.size, penuh = n >= b.jumlah;
-    $("bdlHitung").innerHTML = `<b>${rp(b.harga)}</b><span>${b.jenis === "tetap" ? `${b.jumlah} Try Out` : penuh ? `${n} Try Out dipilih` : `${n} dari ${b.jumlah} dipilih`}</span>`;
+    const bulat = b.jenis === "tetap" ? "" : `<i class="bdl-bulat" aria-hidden="true">${[...Array(b.jumlah)].map((_, i) => `<u${i < n ? ' class="on"' : ""}></u>`).join("")}</i>`;
+    $("bdlHitung").innerHTML = `<b>${rp(b.harga)}</b><span>${bulat}${b.jenis === "tetap" ? `${b.jumlah} Try Out` : `${n} dari ${b.jumlah} dipilih`}</span>`;
     $("bdlLanjut").disabled = !penuh; $("bdlLanjut").textContent = penuh ? "Lanjut" : `Pilih ${b.jumlah - n} lagi`;
     $("bdlDaftar").querySelectorAll("input").forEach((x) => { x.disabled = penuh && !x.checked; x.closest("label").classList.toggle("redup", x.disabled); });
   }
@@ -227,12 +237,16 @@
     bdlKini = b; const l = bisaBdl(b), punya = isiBdl(b).length - l.length, racik = b.jenis === "racik";
     bdlPilih = new Set(racik ? (pilihan || []).filter((id) => l.some((t) => t.id === id)).slice(0, b.jumlah) : l.map((t) => t.id));
     $("mBdlJudul").textContent = racik ? `Pilih ${b.jumlah} Try Out` : b.nama;
-    $("mBdlKet").textContent = racik ? (punya ? `${punya} Try Out yang sudah kamu miliki tidak ditampilkan.` : "Bebas pilih batch mana saja.") : `${b.jumlah} Try Out ini terbuka sekaligus.`;
-    const ket = (t) => `<span><b>${esc(App.namaTO(t.judul))}</b><small>${t.jumlah_soal} soal, ${t.durasi_menit} menit</small></span>`;
+    // jumlah soal dan durasi yang sama cukup disebut sekali di atas
+    const ukuran = (t) => `${t.jumlah_soal} soal, ${t.durasi_menit} menit`, sama = l.every((t) => ukuran(t) === ukuran(l[0])), adaKet = l.some((t) => KET[t.id]);
+    $("mBdlKet").textContent = [sama && l[0] ? `Masing-masing ${ukuran(l[0])}.` : "", adaKet ? "Keterangannya berisi topik yang lebih banyak dibanding Try Out lain." : racik ? "Bebas pilih yang mana saja." : `${b.jumlah} Try Out ini terbuka sekaligus.`,
+      racik && punya ? `${punya} yang sudah kamu miliki tidak ditampilkan.` : ""].filter(Boolean).join(" ");
+    const ket = (t) => { const k = [sama ? "" : ukuran(t), KET[t.id] || ""].filter(Boolean); return `<span class="bdl-teks"><b>${esc(App.namaTO(t.judul))}</b>${k.map((x) => `<small>${esc(x)}</small>`).join("")}</span>`; };
+    const no = (t) => `<span class="bdl-no" aria-hidden="true">${(t.judul.match(/\d+/) || [""])[0] || I("check")}</span>`;
     let g = "";
     $("bdlDaftar").innerHTML = l.map((t) => {
       const kepala = b.program === "CAMPUR" && progTo(t) !== g ? `<h3>${App.PROGRAM[(g = progTo(t))].nama}</h3>` : "";
-      return kepala + (racik ? `<label class="bdl-to"><input type="checkbox" value="${t.id}"${bdlPilih.has(t.id) ? " checked" : ""}>${ket(t)}</label>` : `<div class="bdl-to">${I("check")}${ket(t)}</div>`);
+      return kepala + (racik ? `<label class="bdl-to"><input type="checkbox" value="${t.id}"${bdlPilih.has(t.id) ? " checked" : ""}>${no(t)}${ket(t)}</label>` : `<div class="bdl-to bdl-pasti">${no(t)}${ket(t)}</div>`);
     }).join("");
     $("bdlGalat").textContent = ""; bdlHitung();
     tutupBdl = App.bukaDialog($("mBdl"), { pembuka, awal: () => $("bdlDaftar").querySelector("input:not([disabled])") || $("bdlLanjut") });

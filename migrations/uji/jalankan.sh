@@ -95,3 +95,6 @@ $P -d uji_cpns -f 29_uji_v3_28.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_29_bundling_try_out.sql
 $P -d uji_cpns -f ../v3_29_bundling_try_out.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 30_uji_v3_29.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_30_keterangan_to.sql > /dev/null
+$P -d uji_cpns -f ../v3_30_keterangan_to.sql > /dev/null   # harus aman dijalankan ulang
+$P -d uji_cpns -f 31_uji_v3_30.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

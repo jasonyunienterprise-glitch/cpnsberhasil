@@ -2511,10 +2511,23 @@ html.gelap .btn-blue{color:#0B1730}
 
 /* ---------- Bundling Try Out (v3_29) ---------- */
 .bdl-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-.bdl{display:grid;gap:18px;align-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
-.bdl-satu .bdl{grid-template-columns:minmax(0,1fr) 250px;gap:18px 32px;align-items:center}
-.bdl h3{margin:0 0 6px;font-size:21px}
-.bdl-label{display:inline-block;margin:0 0 8px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--yellow-50);color:var(--ink)}
+.bdl{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0;box-shadow:0 1px 2px rgba(16,37,69,.05)}
+.bdl-atas{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:20px 22px;background:#FFC53A;color:#061A44}
+.bdl-atas h3,html.gelap .bdl-atas h3{margin:0;font-size:23px;line-height:1.2;letter-spacing:-.02em;color:#061A44}
+.bdl-label{display:inline-block;margin:0 0 8px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#061A44;color:#fff}
+.bdl-isi{padding:20px 22px 0;flex:1}
+.bdl-harga{padding:18px 22px 22px}
+/* tiga lembar jawaban, ciri kartu bundling */
+.bdl-lembar{display:flex;padding:2px 0 0 4px}
+.lj{flex:none;display:grid;gap:5px;width:74px;padding:9px 9px 11px;border-radius:7px;background:#fff;border:1.5px solid #061A44;transform:rotate(-7deg)}
+.lj+.lj{margin-left:-14px;transform:rotate(1deg) translateY(-3px)}.lj+.lj+.lj{transform:rotate(8deg) translateY(1px)}
+.lj b{height:17px;font-size:15px;line-height:17px;font-weight:800;color:#061A44;border-bottom:1.5px solid #C5D0E2}
+.lj i{display:flex;justify-content:space-between}
+.lj u{width:10px;height:10px;border-radius:50%;border:1.5px solid #8A99B5;box-sizing:border-box}
+.lj u.on,.bdl-bulat u.on{background:#0A2A66;border-color:#0A2A66}
+.bdl-satu .bdl{display:grid;grid-template-columns:280px minmax(0,1fr) 250px}
+.bdl-satu .bdl-isi{padding:24px 28px;align-self:center}
+.bdl-satu .bdl-harga{align-self:center;padding:24px 24px 24px 0}
 .bdl-desk{margin:0 0 12px;max-width:60ch}
 .bdl-harga b{display:block;font-size:30px;line-height:1.15;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .bdl-harga s{color:var(--muted);font-size:15px}
@@ -2524,16 +2537,25 @@ html.gelap .btn-blue{color:#0B1730}
 .bdl-modal{display:flex;flex-direction:column;max-width:520px;max-height:min(720px,calc(100dvh - 32px));padding:22px}
 .bdl-kepala{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .bdl-kepala h2{margin:0;font-size:21px}.bdl-kepala p{margin:4px 0 12px}
-.bdl-daftar{flex:1;min-height:0;overflow-y:auto;display:grid;gap:8px;align-content:start;padding:3px;margin:0 -3px}
+.bdl-daftar{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:3px;margin:0 -3px}
 .bdl-daftar h3{margin:8px 0 0;font-size:15px}
-.bdl-to{display:flex;align-items:center;gap:12px;margin:0;padding:10px 14px;min-height:56px;border:1px solid var(--line-2);border-radius:12px;font-weight:400}
+.bdl-to{position:relative;flex:none;display:flex;align-items:center;gap:14px;margin:0;padding:10px 14px;min-height:60px;border:1px solid var(--line-2);border-radius:14px;font-weight:400;transition:background .15s,border-color .15s}
 label.bdl-to{cursor:pointer}
-.bdl-to input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--navy)}
-.bdl-to svg{flex:none;width:20px;height:20px;color:var(--ok)}
-.bdl-to span{display:grid;min-width:0;line-height:1.35}.bdl-to b{font-size:15px;color:var(--ink)}.bdl-to small{font-size:13px;color:var(--muted)}
+.bdl-to input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+/* nomor batch sebagai bulatan lembar jawaban: terisi saat dipilih */
+.bdl-no{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--muted);font-weight:800;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
+.bdl-no svg{width:18px;height:18px}
+.bdl-teks{display:grid;gap:1px;min-width:0;line-height:1.35}.bdl-teks b{font-size:15px;color:var(--ink)}.bdl-teks small{font-size:13.5px;color:var(--muted)}
 .bdl-to:has(input:checked){border-color:var(--navy);background:var(--sky);box-shadow:inset 0 0 0 1px var(--navy)}
+.bdl-to:has(input:checked) .bdl-no,.bdl-pasti .bdl-no{background:var(--navy);border-color:var(--navy);color:#fff}
 .bdl-to:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:1px}
-.bdl-to.redup{cursor:not-allowed}.bdl-to.redup b{color:var(--muted);font-weight:600}
+.bdl-to.redup{cursor:not-allowed;background:var(--bg)}.bdl-to.redup b,.bdl-to.redup .bdl-no{color:var(--muted);font-weight:600}
+.bdl-to.redup .bdl-no{border-color:var(--line-2)}
+.bdl-bulat{display:inline-flex;gap:4px;margin-right:8px;vertical-align:-1px}
+.bdl-bulat u{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+html.gelap .bdl-bulat u.on{background:var(--yellow);border-color:var(--yellow)}
+.ket-baris{margin-top:10px}.ket-baris label{margin:0 0 4px}
+@media (prefers-reduced-motion:reduce){.bdl-to,.bdl-no{transition:none}}
 .bdl-kaki{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .bdl-kaki p{margin:0;display:grid;line-height:1.3}.bdl-kaki b{font-size:19px;color:var(--ink)}.bdl-kaki span{font-size:14px;color:var(--muted)}
 .bdl-galat{margin:8px 0 0;color:var(--bad)}.bdl-galat:empty{display:none}
@@ -2541,5 +2563,6 @@ label.bdl-to{cursor:pointer}
 .bd-pilih{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding:6px 16px 10px;min-width:0}
 .bd-pilih legend{font-weight:700;font-size:14px;padding:0 6px}
 .bd-pilih>div{max-height:280px;overflow-y:auto}
-@media (max-width:760px){.bdl-satu .bdl{grid-template-columns:1fr}.bdl{padding:18px}}
+@media (max-width:1180px){.bdl-satu .bdl{grid-template-columns:230px minmax(0,1fr)}.bdl-satu .bdl-atas{grid-row:1/3}.bdl-satu .bdl-isi{padding-bottom:0}.bdl-satu .bdl-harga{padding:16px 28px 24px}}
+@media (max-width:760px){.bdl-satu .bdl{display:flex}.bdl-satu .bdl-isi{padding:18px 20px 0;align-self:auto}.bdl-satu .bdl-harga{align-self:stretch;padding:16px 20px 20px}}
 #bdlWrap.pp-sorot{outline:0}#bdlWrap.pp-sorot .bdl{box-shadow:0 0 0 5px color-mix(in srgb,var(--yellow) 35%,transparent)}

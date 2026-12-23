@@ -311,6 +311,12 @@
           <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Paket bundling</h3><button type="button" class="btn btn-ghost btn-sm" id="bdBaru">Tambah paket</button></div>
           <ul class="akt-list" id="bdList"></ul>
         </div>
+        <form class="card" id="fKet">
+          <h3 style="margin:0 0 4px">Keterangan memilih Try Out</h3>
+          <p class="small muted" style="margin:0 0 6px">Dihitung otomatis dari topik soal yang diupload. Isi kolomnya hanya bila ingin mengganti kalimatnya.</p>
+          <details class="fu-ubah" id="ketBuka"><summary id="ketRingkas">Lihat dan ubah keterangan</summary><div id="ketList"></div>
+            <button class="btn btn-primary" type="submit" id="ketSimpan" style="margin-top:12px">Simpan keterangan</button></details>
+        </form>
         <form class="card hidden" id="fBd">
           <h3 id="bdJudul" style="margin:0 0 4px"></h3>
           <label for="bdJenis">Siapa yang menentukan isi paket</label><select id="bdJenis"><option value="tetap">Admin menentukan Try Out-nya</option><option value="racik">Peserta memilih sendiri</option></select>
@@ -3562,7 +3568,7 @@
       poin: [`${n} Try Out Lengkap${p}`, "Pembahasan tiap soal dan ranking peserta", tahun] };
   }
   async function muatBundling() {
-    muatPesananBd();
+    muatPesananBd(); if (!ketData.length) muatKeterangan();
     try { bdData = (await App.rpc("admin_daftar_bundling")) || []; $("bdBaru").disabled = false; }
     catch (e) { $("bdList").innerHTML = bdGalat(e); $("bdBaru").disabled = true; return; }
     $("bdList").innerHTML = bdData.length ? bdData.map((b) => `<li><div class="akt-isi"><b>${esc(b.nama)}</b> <span class="badge ${b.tayang ? "b-ok" : b.aktif ? "b-warn" : ""}">${b.tayang ? "Tampil" : b.aktif ? "Tidak tampil: ada isi yang tidak bisa dijual" : "Disembunyikan"}</span>
@@ -3571,6 +3577,25 @@
     $("bdList").querySelectorAll("[data-bd-isi]").forEach((x) => (x.onclick = () => { bdForm(bdData.find((b) => b.id === x.dataset.bdIsi)); if ($("bdJenis").value !== "tetap") { $("bdJenis").value = "tetap"; $("bdJenis").onchange(); } }));
     $("bdList").querySelectorAll("[data-bd-ubah]").forEach((x) => (x.onclick = () => bdForm(bdData.find((b) => b.id === x.dataset.bdUbah))));
   }
+  let ketData = [];
+  async function muatKeterangan() {
+    try { ketData = (await App.rpc("admin_keterangan_to")) || []; }
+    catch (e) { ketData = []; $("ketSimpan").hidden = true; $("ketList").innerHTML = `<div class="alert alert-warn">${bdBelum(e) ? "Jalankan migrations/v3_30_keterangan_to.sql di Supabase untuk memakai keterangan." : esc(App.pesanError(e))}</div>`; return; }
+    const no = (x) => +((x.judul.match(/\d+/) || [999])[0]);
+    ketData.sort((a, b) => b.program.localeCompare(a.program) || no(a) - no(b) || a.judul.localeCompare(b.judul));
+    const kosong = ketData.filter((x) => !x.teks && !x.otomatis).length;
+    $("ketRingkas").textContent = kosong ? `Lihat dan ubah (${kosong} belum punya keterangan)` : "Lihat dan ubah keterangan"; $("ketSimpan").hidden = !ketData.length;
+    $("ketList").innerHTML = ketData.map((x) => `<div class="ket-baris"><label for="ket-${x.id}">${esc(x.judul)}</label><input id="ket-${x.id}" data-ket="${x.id}" maxlength="110" value="${esc(x.teks || "")}" placeholder="${esc(x.otomatis || `Belum ada: ${x.soal - x.bertopik} dari ${x.soal} soal belum bertopik`)}"></div>`).join("") || '<p class="small muted">Belum ada Try Out lengkap berbayar yang aktif.</p>';
+  }
+  $("fKet").onsubmit = async (e) => {
+    e.preventDefault();
+    const ubah = [...$("ketList").querySelectorAll("[data-ket]")].filter((x) => x.value.trim() !== (ketData.find((y) => y.id === x.dataset.ket).teks || ""));
+    if (!ubah.length) return App.toast("Belum ada yang diubah.");
+    $("ketSimpan").disabled = true;
+    try { for (const x of ubah) await App.rpc("admin_simpan_keterangan_to", { p_tryout: x.dataset.ket, p_teks: x.value.trim() }); App.toast("Keterangan tersimpan dan langsung tampil"); await muatKeterangan(); }
+    catch (e2) { App.toast(App.pesanError(e2), 6000); }
+    finally { $("ketSimpan").disabled = false; }
+  };
   async function muatPesananBd() {
     try { bpData = (await App.rpc("admin_pesanan_bundling", { p_cari: $("bpCari").value.trim() || null })) || []; }
     catch (e) { $("bpList").innerHTML = bdGalat(e); return; }
@@ -4114,7 +4139,7 @@
 
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", tangani_peringatan: "Tangani peringatan Live", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    buat_bundling: "Buat paket bundling", ubah_bundling: "Ubah paket bundling", aktifkan_bundling: "Buka akses bundling", batal_bundling: "Batalkan pesanan bundling", buat_aktivasi: "Buat tautan aktivasi", batal_aktivasi: "Batalkan tautan aktivasi", pakai_aktivasi: "Tautan aktivasi dipakai", beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
+    ubah_keterangan_to: "Ubah keterangan Try Out", buat_bundling: "Buat paket bundling", ubah_bundling: "Ubah paket bundling", aktifkan_bundling: "Buka akses bundling", batal_bundling: "Batalkan pesanan bundling", buat_aktivasi: "Buat tautan aktivasi", batal_aktivasi: "Batalkan tautan aktivasi", pakai_aktivasi: "Tautan aktivasi dipakai", beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
     hapus_paket: "Hapus paket", hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);

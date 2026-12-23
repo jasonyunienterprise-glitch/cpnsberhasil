@@ -60,6 +60,7 @@ try {
     AKTIVASI_SUDAH_PUNYA: "Akunmu sudah punya akses yang sama atau lebih lama. Tautan ini belum terpakai.",
     AKTIVASI_ADMIN: "Kamu masuk sebagai admin, jadi tautan tidak dipakai. Tautannya siap dikirim ke pembeli.",
     AKTIVASI_TIDAK_BISA_BATAL: "Tautan ini sudah dipakai atau sudah dibatalkan.",
+    KETERANGAN_PANJANG: "Keterangan harus 3 sampai 110 huruf.",
     BUNDLING_JUMLAH: "Jumlah Try Out yang dipilih belum sesuai isi paket.",
     BUNDLING_ISI: "Ada Try Out yang tidak bisa masuk paket ini. Muat ulang halaman, lalu pilih lagi.",
     BUNDLING_SUDAH_PUNYA: "Salah satu Try Out di paket ini sudah kamu miliki. Pilih Try Out lain.",
