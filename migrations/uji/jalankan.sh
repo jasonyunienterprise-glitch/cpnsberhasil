@@ -89,3 +89,6 @@ $P -d uji_cpns -f 27_uji_v3_26.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_27_tautan_aktivasi.sql
 $P -d uji_cpns -f ../v3_27_tautan_aktivasi.sql   # harus aman dijalankan ulang
 $P -d uji_cpns -f 28_uji_v3_27.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_28_followup_sesuai_program.sql
+$P -d uji_cpns -f ../v3_28_followup_sesuai_program.sql   # harus aman dijalankan ulang
+$P -d uji_cpns -f 29_uji_v3_28.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
