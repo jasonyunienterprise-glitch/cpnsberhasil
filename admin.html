@@ -604,7 +604,7 @@
         <div id="fuList"></div>
         <div class="fu-lagi hidden" id="fuLagi"><button class="btn btn-ghost btn-sm" type="button">Tampilkan lebih banyak</button></div>
       </div>
-      <div class="fu-bar"><p id="fuBerikut" aria-live="polite"></p><div class="fu-tanya hidden" id="fuTanya"><button class="btn btn-ghost" id="fuBelum">Belum</button><button class="btn btn-ghost" id="fuSudah">Sudah</button></div><button class="btn btn-amber" id="fuNext">Kirim ke berikutnya</button></div>
+      <div class="fu-bar"><p id="fuBerikut" aria-live="polite"></p><button class="btn btn-amber" id="fuNext">Kirim ke berikutnya</button></div>
     </section>
 
     <section id="tAudit" class="hidden">
@@ -3651,7 +3651,7 @@
     if (!p) return "";
     const t = fuPaket(), judul = String((t ? p.to_mulai && t.judul : p.akhir_judul) || "").replace(/\s+/g, " ").trim(); if (!judul) return "";
     const selesai = t ? p.to_selesai : p.akhir_selesai, skor = t ? p.to_total : p.akhir_skor;
-    return selesai ? `Terima kasih sudah mengerjakan *${judul}*.${skor != null ? ` Skormu ${skor}.` : ""}` : `Kamu sudah mulai mengerjakan *${judul}*.`;
+    return selesai ? `Terima kasih sudah mengerjakan *${judul}*.${skor != null ? ` Skor kakak ${skor}.` : ""}` : `Kakak sudah mulai mengerjakan *${judul}*.`;
   }
   // ---- harga dari Harga Paket (Admin). Diambil ulang tiap menu dibuka, dimuat ulang, atau kembali dari WhatsApp.
   const HARGA_FU = { skd: "FULL_SKD", skb: "FULL_SKB", kombo: "FULL_KOMBO" };
@@ -3717,12 +3717,9 @@
     const list = fuSaring(), sisa = fuBerikut(list), p = sisa[0] || list.find((x) => normWa(x.no_wa)) || { nama: "Budi Santoso", to_total: 420 };
     $("fuPreview").innerHTML = gayaWa(isiPesan(p));
     const beda = list.filter((x) => normWa(x.no_wa) && tidakCocok(x));
-    $("fuTanya").classList.toggle("hidden", !fuTunda); document.querySelector(".fu-bar").classList.toggle("tanya", !!fuTunda);
-    $("fuBerikut").innerHTML = fuTunda ? `<b>Pesan ke ${esc(fuTunda.nama)} sudah terkirim?</b><span>Dicatat setelah kamu menjawab</span>`
-      : sisa.length ? `<b>${esc(sisa[0].nama || sisa[0].email || "Peserta")}</b><span>${sisa.length} orang lagi</span>`
+    $("fuBerikut").innerHTML = sisa.length ? `<b>${esc(sisa[0].nama || sisa[0].email || "Peserta")}</b><span>${sisa.length} orang lagi</span>`
       : beda.length ? "<b>Tidak ada penerima</b><span>yang cocok dengan pesan ini</span>" : list.length ? "<b>Semua sudah dikirimi</b><span>di kelompok ini</span>" : "<b>Tidak ada penerima</b><span>di kelompok ini</span>";
-    $("fuNext").textContent = fuTunda ? (sisa.some((x) => x.id !== fuTunda.id) ? "Sudah, kirim berikutnya" : "Sudah, selesai") : "Kirim ke berikutnya";
-    $("fuNext").disabled = !fuTunda && !sisa.length; $("fuSudah").classList.toggle("hidden", !(fuTunda && sisa.some((x) => x.id !== fuTunda.id)));
+    $("fuNext").disabled = !sisa.length;
     const ganti = fuTpls.find((x) => x.nama === PROMO.promo_sesuai && x.id !== fuTplId);
     $("fuBeda").classList.toggle("hidden", !beda.length);
     if (beda.length) {
@@ -3863,44 +3860,27 @@
       if (args.p_status) p.fu_status = args.p_status;
       if (args.p_catatan != null) p.fu_catatan = args.p_catatan;
       if (args.p_kirim) { p.fu_jumlah = +p.fu_jumlah + 1; p.fu_terakhir = new Date().toISOString(); p.fu_template = args.p_template; if (p.fu_status === "baru") p.fu_status = "dihubungi"; }
-      renderFu(); return true;
-    } catch (e) { App.toast(App.pesanError(e)); return false; }
+      renderFu();
+    } catch (e) { App.toast(App.pesanError(e)); }
   }
-  // Pesan baru dicatat setelah admin menyatakan terkirim: membuka WhatsApp belum berarti terkirim.
-  // Disimpan di perangkat, karena browser HP bisa memuat ulang halaman saat kembali dari WhatsApp.
-  let fuTunda = null;
-  try { fuTunda = JSON.parse(localStorage.getItem("cb_fu_tunda") || "null"); if (fuTunda && Date.now() - fuTunda.t > HARI) fuTunda = null; } catch (e) {}
-  const simpanTunda = (x) => { fuTunda = x; try { x ? localStorage.setItem("cb_fu_tunda", JSON.stringify(x)) : localStorage.removeItem("cb_fu_tunda"); } catch (e) {} };
-  function catatTerkirim() {
-    const x = fuTunda; if (!x) return;
-    simpanTunda(null); fuTerkirim.add(x.id); fuTerkirim.add(x.kunci + "|" + x.id);
-    tandaiFu(x.id, { p_kirim: true, p_template: x.tpl || null, p_pesan: x.pesan }).then((ok) => {
-      if (ok) return;
-      fuTerkirim.delete(x.id); fuTerkirim.delete(x.kunci + "|" + x.id); if (!fuTunda) simpanTunda(x); previewFu();
-    });
-  }
-  function kirimWa(p, sudahCek) {
+  function kirimWa(p) {
     const wa = normWa(p && p.no_wa);
     if (!wa) return App.toast("Nomor WA tidak valid");
     const perluPaket = /\{(tryout|skor)\}/.test($("fuPesan").value) || ($("fuPesan").value.includes("{link}") && $("fuLinkTipe").value === "peserta");
     if (perluPaket && !fuPaket()) return App.toast("Template ini butuh paket tryout. Pilih paketnya dulu di atas.");
     if ($("fuLinkTipe").value === "lain" && $("fuPesan").value.includes("{link}") && !$("fuLinkUrl").value.trim()) return App.toast("Isi dulu link lain untuk {link}");
     if (PERLU_HARGA.test($("fuPesan").value) && !hargaSegar()) { muatHargaFu(); return App.toast("Harga sedang diperbarui. Periksa pesannya, lalu tekan Kirim lagi."); }
-    if (fuTunda && !sudahCek) { App.toast(`Jawab dulu: pesan ke ${fuTunda.nama} sudah terkirim?`); $("fuNext").focus(); return; }
     const alasan = tidakCocok(p); if (alasan && !confirm(alasan + "\n\nTetap kirim?")) return;
     const pesan = isiPesan(p), namaPesan = $("fuTplNama").value.trim(), kunci = kunciPesan();
-    if (fuTunda) catatTerkirim();
     window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(pesan), "_blank", "noopener");
-    simpanTunda({ id: p.id, nama: p.nama || p.email || "peserta", tpl: namaPesan, kunci, pesan, t: Date.now() });
-    previewFu();
+    fuTerkirim.add(p.id); fuTerkirim.add(kunci + "|" + p.id);
+    tandaiFu(p.id, { p_kirim: true, p_template: namaPesan || null, p_pesan: pesan });
   }
   $("fuNext").onclick = () => {
-    const p = fuBerikut().find((x) => !fuTunda || x.id !== fuTunda.id);
-    if (!p) return fuTunda ? catatTerkirim() : App.toast("Semua peserta di daftar ini sudah dikirimi");
-    kirimWa(p, true);
+    const p = fuBerikut()[0];
+    if (!p) return App.toast("Semua peserta di daftar ini sudah dikirimi");
+    kirimWa(p);
   };
-  $("fuSudah").onclick = catatTerkirim;
-  $("fuBelum").onclick = () => { const n = fuTunda && fuTunda.nama; simpanTunda(null); previewFu(); App.toast(`${n} tetap di antrean. Kalau nomornya tidak terdaftar di WhatsApp, ubah statusnya jadi Tidak aktif.`, 6000); };
 
   // ---- riwayat per peserta
   async function bukaRiwayat(p) {

@@ -32,5 +32,9 @@ end $$;
 do $$ begin
   assert (select count(*) from public.followup_template where nama = 'Penawaran sesuai program' and link_tipe = 'paket_sesuai') = 1;
   assert (select isi from public.followup_template where nama = 'Uji diubah admin') = 'milik admin';
+  assert (select isi from public.followup_template where nama = 'Ajak ikut tryout') = 'diubah admin', 'ubahan admin utuh';
+  assert (select isi from public.followup_template where nama = 'Ajak ikut tryout (ringkas)') like '%sudah kuat%', 'versi bawaan diperbarui';
+  assert (select count(*) from public.followup_template where nama like 'Promo Full Akses %' and isi like '%Mau saya bantu aktifkan%') = 3, 'promo baru';
+  assert not exists (select 1 from public.followup_template where oleh is null and isi ~ 'Rp ?[0-9]'), 'tidak ada harga mati';
 end $$;
 \echo 'SEMUA UJI v3.28 LULUS'

@@ -2505,14 +2505,6 @@ html.gelap .btn-blue{color:#0B1730}
 .akt-url{margin:6px 0 12px;overflow-wrap:anywhere}
 @media (max-width:760px){.akt-list li{display:block}.akt-list .akt-tombol{margin-top:10px}}
 
-/* ---------- Follow Up: konfirmasi terkirim + pesan tidak cocok (v3_28) ---------- */
-.fu-bar.tanya p b{white-space:normal}
-.fu-tanya{display:flex;gap:8px;margin-left:auto}
+/* ---------- Follow Up: pesan tidak cocok (v3_28) ---------- */
 #fuBeda{margin:12px 0}
 #fuBeda button{display:block;min-height:40px;margin-top:4px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-@media (max-width:600px){
-  .fu-bar.tanya{flex-wrap:wrap;gap:10px}
-  .fu-bar.tanya>p{flex:1 1 100%}
-  .fu-bar.tanya .fu-tanya{margin-left:0;flex:1}
-  .fu-bar.tanya .btn{flex:1 1 auto;padding-inline:12px}
-}
