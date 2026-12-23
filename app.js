@@ -60,6 +60,13 @@ try {
     AKTIVASI_SUDAH_PUNYA: "Akunmu sudah punya akses yang sama atau lebih lama. Tautan ini belum terpakai.",
     AKTIVASI_ADMIN: "Kamu masuk sebagai admin, jadi tautan tidak dipakai. Tautannya siap dikirim ke pembeli.",
     AKTIVASI_TIDAK_BISA_BATAL: "Tautan ini sudah dipakai atau sudah dibatalkan.",
+    BUNDLING_JUMLAH: "Jumlah Try Out yang dipilih belum sesuai isi paket.",
+    BUNDLING_ISI: "Ada Try Out yang tidak bisa masuk paket ini. Muat ulang halaman, lalu pilih lagi.",
+    BUNDLING_SUDAH_PUNYA: "Salah satu Try Out di paket ini sudah kamu miliki. Pilih Try Out lain.",
+    BUNDLING_TIDAK_ADA: "Paket ini sudah tidak dijual. Muat ulang halaman untuk melihat paket terbaru.",
+    BUNDLING_TEKS: "Periksa teks paket: nama 3–60, label maks. 24, deskripsi 10–240, dan maks. 6 poin berisi 85 karakter.",
+    BUNDLING_ANGKA: "Periksa harga, jumlah Try Out, dan masa aktif.",
+    PESANAN_SUDAH_DIPROSES: "Pesanan ini sudah diproses atau digantikan pesanan baru. Muat ulang daftarnya.",
     KONTEN_BENTROK: "Konten ini baru saja diubah admin lain. Muat ulang untuk melihat versi terbaru; isianmu belum hilang.",
     KONTEN_NAMA_KOSONG: "Isi nama tampilan (minimal 3 karakter) sebelum menerbitkan.",
     KONTEN_DESKRIPSI_KOSONG: "Isi deskripsi singkat sebelum menerbitkan.",
@@ -1075,7 +1082,8 @@ try {
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     };
-    const latar = (e) => { if (e.target === bg) tutup(); };
+    const dibuka = Date.now();   // ketukan kedua dari ketuk dua kali tidak menutup dialog yang baru muncul
+    const latar = (e) => { if (e.target === bg && Date.now() - dibuka > 350) tutup(); };
     bg.addEventListener("keydown", tombol); bg.addEventListener("mousedown", latar);
     function tutup() {
       if (bg.classList.contains("hidden")) return;

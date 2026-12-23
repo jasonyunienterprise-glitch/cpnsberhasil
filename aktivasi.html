@@ -13,10 +13,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=59">
+<link rel="stylesheet" href="style.css?v=60">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=59"></script>
-<script src="app.js?v=59"></script>
+<script src="config.js?v=60"></script>
+<script src="app.js?v=60"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -31,7 +31,8 @@
   const tombolBantuan = bantuan ? `<a class="btn btn-ghost btn-block" href="${esc(bantuan)}" target="_blank" rel="noopener">Hubungi admin</a>` : "";
   const isi = (judul, teks, aksi) => { el.innerHTML = `<h1 class="auth-judul" tabindex="-1">${judul}</h1><p>${teks}</p><div class="akt-aksi">${aksi || ""}</div>`; el.firstChild.focus({ preventScroll: true }); };
   const masa = (c) => (c.hari ? `Aktif ${c.hari} hari sejak diaktifkan.` : "Aktif mengikuti masa Try Out ini.");
-  const tujuan = (c) => "dashboard.html?program=" + (c.program === "SKB" ? "skb" : "skd") + (c.tryout_id ? "&v=tryout&t=" + c.tryout_id : "");
+  const isiPaket = (c) => (c.isi && c.isi.length ? ` Isinya: ${c.isi.map((x) => esc(App.namaTO(x))).join(", ")}.` : "");
+  const tujuan = (c) => "dashboard.html?program=" + (c.program === "SKB" ? "skb" : "skd") + (c.produk === "BUNDLING" ? "&v=tryout&tipe=FULL" : "") + (c.tryout_id ? "&v=tryout&t=" + c.tryout_id : "");
   const mulai = (c) => `<a class="btn btn-amber btn-block" href="${esc(tujuan(c))}">Mulai belajar</a>`;
   const berhasil = (c, r) => {
     history.replaceState(null, "", location.pathname);
@@ -63,12 +64,12 @@
     }
     if (!s) {
       const l = encodeURIComponent("/aktivasi.html?k=" + encodeURIComponent(kode) + "&langsung=1");
-      return isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> siap dibuka. ${masa(c)} Daftar atau masuk dulu, setelah itu akses langsung terbuka.`,
+      return isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> siap dibuka.${isiPaket(c)} ${masa(c)} Daftar atau masuk dulu, setelah itu akses langsung terbuka.`,
         `<a class="btn btn-amber btn-block" href="masuk.html?daftar=1&lanjut=${l}">Daftar akun baru</a><a class="btn btn-ghost btn-block" href="masuk.html?lanjut=${l}">Saya sudah punya akun</a>`);
     }
     // baru saja mendaftar / masuk dari tautan ini: langsung aktif. Sudah masuk sebelumnya: pastikan akunnya benar.
     if (App.param("langsung")) { el.innerHTML = '<div class="loading">Mengaktifkan akses…</div>'; return aktifkan(c); }
-    isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> akan dibuka di akun <b>${esc(s.user.email || "")}</b>. ${masa(c)} Tautan ini hanya bisa dipakai satu kali.`,
+    isi("Aktifkan aksesmu", `<b>${esc(c.paket)}</b> akan dibuka di akun <b>${esc(s.user.email || "")}</b>.${isiPaket(c)} ${masa(c)} Tautan ini hanya bisa dipakai satu kali.`,
       '<button class="btn btn-amber btn-block" type="button" id="aktYa">Aktifkan di akun ini</button><button class="btn btn-ghost btn-block" type="button" id="aktLain">Pakai akun lain</button>');
     document.getElementById("aktYa").onclick = (e) => aktifkan(c, e.target);
     document.getElementById("aktLain").onclick = async () => { await App.sb.auth.signOut(); s = null; App.topbar(document.getElementById("top"), { sesi: null }); muat(); };
