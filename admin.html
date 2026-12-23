@@ -313,15 +313,15 @@
         </div>
         <form class="card hidden" id="fBd">
           <h3 id="bdJudul" style="margin:0 0 4px"></h3>
+          <label for="bdJenis">Siapa yang menentukan isi paket</label><select id="bdJenis"><option value="tetap">Admin menentukan Try Out-nya</option><option value="racik">Peserta memilih sendiri</option></select>
+          <fieldset class="bd-pilih hidden" id="bdPilihBox"><legend>Isi paket <span id="bdPilihJml" role="status"></span></legend><div id="bdPilih"></div></fieldset>
           <div class="grid grid-2">
-            <div><label for="bdJenis">Siapa yang memilih isinya</label><select id="bdJenis"><option value="racik">Peserta memilih sendiri</option><option value="tetap">Ditentukan admin</option></select></div>
             <div><label for="bdProgram">Program</label><select id="bdProgram"><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option><option value="CAMPUR">SKD dan SKB Hukum, boleh campur</option></select></div>
             <div><label for="bdJumlah">Jumlah Try Out</label><input id="bdJumlah" type="number" min="2" max="10" required></div>
             <div><label for="bdHarga">Harga (Rp)</label><input id="bdHarga" type="number" min="1000" max="10000000" step="1000" required></div>
             <div><label for="bdHari">Masa aktif (hari)</label><input id="bdHari" type="number" min="1" max="3650" required></div>
             <div><label for="bdUrutan">Urutan tampil</label><input id="bdUrutan" type="number" min="1" max="99" required></div>
           </div>
-          <fieldset class="bd-pilih hidden" id="bdPilihBox"><legend>Isi paket <span id="bdPilihJml" role="status"></span></legend><div id="bdPilih"></div></fieldset>
           <div class="grid grid-2">
             <div><label for="bdNama">Nama paket</label><input id="bdNama" maxlength="60" required></div>
             <div><label for="bdLabel">Label (opsional)</label><input id="bdLabel" maxlength="24"></div>
@@ -3567,7 +3567,8 @@
     catch (e) { $("bdList").innerHTML = bdGalat(e); $("bdBaru").disabled = true; return; }
     $("bdList").innerHTML = bdData.length ? bdData.map((b) => `<li><div class="akt-isi"><b>${esc(b.nama)}</b> <span class="badge ${b.tayang ? "b-ok" : b.aktif ? "b-warn" : ""}">${b.tayang ? "Tampil" : b.aktif ? "Tidak tampil: ada isi yang tidak bisa dijual" : "Disembunyikan"}</span>
       <p class="small muted">${rpA(b.harga)}, ${b.jumlah} Try Out ${BD_PROG[b.program]}, ${b.hari} hari, terjual ${b.terjual}<br>${b.jenis === "racik" ? "Peserta memilih sendiri" : esc(b.isi.join(", "))}</p></div>
-      <div class="akt-tombol"><button type="button" class="btn btn-ghost btn-sm" data-bd-ubah="${b.id}" aria-label="Ubah ${esc(b.nama)}">Ubah</button></div></li>`).join("") : '<li class="small muted">Belum ada paket bundling.</li>';
+      <div class="akt-tombol"><button type="button" class="btn btn-primary btn-sm" data-bd-isi="${b.id}" aria-label="${b.jenis === "tetap" ? "Ganti" : "Tentukan"} isi ${esc(b.nama)}">${b.jenis === "tetap" ? "Ganti isi" : "Tentukan isi"}</button><button type="button" class="btn btn-ghost btn-sm" data-bd-ubah="${b.id}" aria-label="Ubah ${esc(b.nama)}">Ubah</button></div></li>`).join("") : '<li class="small muted">Belum ada paket bundling.</li>';
+    $("bdList").querySelectorAll("[data-bd-isi]").forEach((x) => (x.onclick = () => { bdForm(bdData.find((b) => b.id === x.dataset.bdIsi)); if ($("bdJenis").value !== "tetap") { $("bdJenis").value = "tetap"; $("bdJenis").onchange(); } }));
     $("bdList").querySelectorAll("[data-bd-ubah]").forEach((x) => (x.onclick = () => bdForm(bdData.find((b) => b.id === x.dataset.bdUbah))));
   }
   async function muatPesananBd() {
@@ -3604,14 +3605,22 @@
   const bdTeksKini = () => ["bdNama", "bdLabel", "bdDesk", "bdPoin"].map((x) => $(x).value).join("|");
   // selama teks belum diubah admin, teks awal mengikuti jenis, program, dan jumlah
   const bdSegarTeks = () => { if (bdUbah || bdTeksKini() !== bdTeksAwal) return; bdIsiTeks(bdTeks($("bdJenis").value, $("bdProgram").value, +$("bdJumlah").value || 3)); bdTeksAwal = bdTeksKini(); };
+  // paket lama yang diganti jenisnya: label dan deskripsi ikut, kecuali sudah diketik ulang admin
+  let bdOtomatis = "";
+  const bdLabelDesk = () => $("bdLabel").value + "|" + $("bdDesk").value;
+  const bdGantiJenis = () => {
+    if (!bdUbah || bdLabelDesk() !== bdOtomatis) return;
+    const j = $("bdJenis").value, t = j === bdUbah.jenis ? bdUbah : bdTeks(j, $("bdProgram").value, +$("bdJumlah").value || 3);
+    $("bdLabel").value = t.label || ""; $("bdDesk").value = t.deskripsi; bdOtomatis = bdLabelDesk();
+  };
   function bdForm(b) {
     bdUbah = b || null; $("bdJudul").textContent = b ? "Ubah " + b.nama : "Paket bundling baru";
     const d = b || { jenis: "tetap", program: "SKD", jumlah: 3, harga: 39000, hari: 365, urutan: bdData.length + 1, aktif: true, tryout_ids: [], ...bdTeks("tetap", "SKD", 3) };
     $("bdJenis").value = d.jenis; $("bdProgram").value = d.program; $("bdJumlah").value = d.jumlah; $("bdHarga").value = d.harga; $("bdHari").value = d.hari; $("bdUrutan").value = d.urutan; $("bdAktif").checked = d.aktif;
-    bdIsiTeks(d); bdTeksAwal = bdTeksKini(); bdIsiPilih(d.tryout_ids || []);
+    bdIsiTeks(d); bdTeksAwal = bdTeksKini(); bdOtomatis = bdLabelDesk(); bdIsiPilih(d.tryout_ids || []);
     $("fBd").classList.remove("hidden"); $("fBd").scrollIntoView({ block: "start" }); $("bdJenis").focus({ preventScroll: true });
   }
-  ["bdJenis", "bdProgram"].forEach((x) => ($(x).onchange = () => { bdIsiPilih(bdTerpilih()); bdSegarTeks(); }));
+  ["bdJenis", "bdProgram"].forEach((x) => ($(x).onchange = () => { bdIsiPilih(bdTerpilih()); bdSegarTeks(); if (x === "bdJenis") bdGantiJenis(); }));
   $("bdJumlah").oninput = () => { bdHitung(); bdSegarTeks(); };
   $("bdBaru").onclick = () => bdForm(null);
   $("bdBatal").onclick = () => { $("fBd").classList.add("hidden"); $("bdBaru").focus(); };

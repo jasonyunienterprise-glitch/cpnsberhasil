@@ -38,13 +38,13 @@
       <div id="paketSaya"></div>
     </section>
 
+    <h2 style="margin:22px 0 12px">Full akses</h2>
+    <div class="pk2-grid" id="paketGrid"><div class="loading small">Memuat…</div></div>
+
     <section class="hidden" id="bdlWrap" aria-labelledby="judulBdl">
       <h2 id="judulBdl" style="margin:22px 0 12px">Bundling Try Out</h2>
       <div class="bdl-grid" id="bdlGrid"></div>
     </section>
-
-    <h2 style="margin:22px 0 12px">Full akses</h2>
-    <div class="pk2-grid" id="paketGrid"><div class="loading small">Memuat…</div></div>
 
     <section class="pp-satuan hidden" id="kartuPerTo" aria-labelledby="judulPerTo">
       <div>
@@ -207,7 +207,7 @@
     $("bdlGrid").classList.toggle("bdl-satu", l.length === 1);
     $("bdlGrid").innerHTML = l.map((b) => {
       const n = normalBdl(b), punya = isiBdl(b).length - bisaBdl(b).length;
-      const aksi = bdlSiap(b) ? `<button class="btn btn-amber" type="button" data-bdl="${b.id}" aria-haspopup="dialog">${b.jenis === "racik" ? `Pilih ${b.jumlah} Try Out` : "Lihat isi paket"}<span class="sr-only">, ${esc(b.nama)}</span></button>`
+      const aksi = bdlSiap(b) ? `<button class="btn btn-primary" type="button" data-bdl="${b.id}" aria-haspopup="dialog">${b.jenis === "racik" ? `Pilih ${b.jumlah} Try Out` : "Lihat isi paket"}<span class="sr-only">, ${esc(b.nama)}</span></button>`
         : `<p class="small muted">${punya === isiBdl(b).length ? "Semua Try Out di paket ini sudah terbuka di akunmu." : b.jenis === "racik" ? `Try Out yang belum kamu miliki kurang dari ${b.jumlah}.` : `${punya} Try Out di paket ini sudah kamu miliki.`}</p>`;
       return `<article class="bdl" id="bdl-${b.id}">
         <div class="bdl-isi">${b.label ? `<span class="bdl-label">${esc(b.label)}</span>` : ""}<h3>${esc(b.nama)}</h3><p class="bdl-desk">${esc(b.deskripsi)}</p>

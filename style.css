@@ -2511,7 +2511,7 @@ html.gelap .btn-blue{color:#0B1730}
 
 /* ---------- Bundling Try Out (v3_29) ---------- */
 .bdl-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-.bdl{display:grid;gap:18px;align-content:space-between;background:var(--card);border:2px solid var(--yellow);border-radius:18px;padding:22px}
+.bdl{display:grid;gap:18px;align-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
 .bdl-satu .bdl{grid-template-columns:minmax(0,1fr) 250px;gap:18px 32px;align-items:center}
 .bdl h3{margin:0 0 6px;font-size:21px}
 .bdl-label{display:inline-block;margin:0 0 8px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--yellow-50);color:var(--ink)}
