@@ -13,10 +13,11 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=61">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=60"></script>
-<script src="app.js?v=60"></script>
+<script src="config.js?v=61"></script>
+<script src="app.js?v=61"></script>
+<script src="ulasan.js?v=61"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -33,6 +34,7 @@
 
     <div id="sorotTo"></div>
 
+    <div class="pot-saya hidden" id="potSaya"></div>
     <section class="pp-saya hidden" id="paketSayaWrap" aria-labelledby="judulSaya">
       <h2 class="sr-only" id="judulSaya">Paket saya</h2>
       <div id="paketSaya"></div>
@@ -190,6 +192,16 @@
     $("paketGrid").innerHTML = FULL.length ? FULL.map((k) => App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), tombol: tombolKartu(k) })).join("")
       : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
   }
+
+  // ----- Potongan dari review (v3_31) -----
+  let POT = null;
+  async function muatPotongan() {
+    if (s) try { POT = await App.rpc("potongan_saya"); } catch (e) { /* v3_31 belum dijalankan */ }
+    $("potSaya").classList.toggle("hidden", !POT);
+    if (POT) $("potSaya").innerHTML = POT.status === "aktif" ? Ulasan.tiket(POT) + '<p class="small muted" style="margin:8px 0 0">Terpasang sendiri saat memesan Full Akses. Tanpa kode, sekali pakai.</p>'
+      : `<p class="small muted" style="margin:0">Potongan review ${rp(POT.nominal)} ${POT.status === "dipakai" ? "sudah dipakai pada " + App.fmtTgl(POT.dipakai_at) : "berakhir pada " + App.fmtTgl(POT.berakhir)}.</p>`;
+  }
+  await muatPotongan();
 
   // ----- Bundling Try Out (Admin → Harga Paket → Bundling, v3_29) -----
   let BDL = [];
@@ -402,8 +414,11 @@
 
   // ----- checkout -----
   // Sementara Midtrans belum aktif: ringkasan pesanan + pesan lewat WhatsApp admin.
-  function checkout(namaP, harga, rincian, h, bd) {
-    const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${namaP} (${rp(harga)})${bd ? "\n" + bd.isi.map((x, i) => `${i + 1}. ${x}`).join("\n") + `\nKode pesanan: ${bd.kode}` : ""}\nEmail akun: ${email}`;
+  function checkout(namaP, harga, rincian, h, bd, pt) {
+    const total = pt ? pt.total : harga;
+    const ketPot = pt || !POT || POT.status === "dipakai" ? "" : POT.status === "lewat" ? "Masa berlaku potongan review sudah lewat, jadi tidak dipakai di pesanan ini."
+      : "Potongan review hanya untuk Full Akses, jadi tidak dipakai di pesanan ini.";
+    const pesan = `Halo admin CPNS Berhasil, saya ingin membeli:\n${namaP} (${rp(harga)})${bd ? "\n" + bd.isi.map((x, i) => `${i + 1}. ${x}`).join("\n") + `\nKode pesanan: ${bd.kode}` : ""}${pt ? `\nPotongan review: -${rp(pt.potongan)}\nTotal: ${rp(total)}\nKode pesanan: ${pt.kode}` : ""}\nEmail akun: ${email}`;
     const wa = App.waLink(pesan);
     const bg = document.createElement("div");
     bg.className = "modal-bg"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "ckJudul");
@@ -411,7 +426,8 @@
       <h2 id="ckJudul" style="margin:0 0 14px">Ringkasan pesanan</h2>
       <div class="ck-baris"><span>${esc(namaP)}</span><span>${h && h.promo_aktif && h.harga < h.harga_dasar ? `<s class="coret-kecil">${rp(h.harga_dasar)}</s> ` : ""}<b>${rp(harga)}</b></span></div>
       ${bd ? `<ol class="bdl-ck">${bd.isi.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="small" style="margin:0 0 4px">Kode pesanan: <b>${esc(bd.kode)}</b></p>` : ""}<div class="small muted" style="margin:4px 0 14px">${esc(rincian)}</div>
-      <div class="ck-baris ck-total"><span>Total</span><b>${rp(harga)}</b></div>
+      ${pt ? `<div class="pot-ck">${Ulasan.tiket({ nominal: pt.potongan, berakhir: pt.berakhir }, true)}<p class="small" style="margin:8px 0 0">Kode pesanan: <b>${esc(pt.kode)}</b></p></div>` : ketPot ? `<p class="small muted" style="margin:0 0 12px">${ketPot}</p>` : ""}
+      <div class="ck-baris ck-total"><span>Total</span><b>${rp(total)}</b></div>
       ${wa ? `<a class="btn btn-primary" style="width:100%" href="${esc(wa)}" target="_blank" rel="noopener">Pesan lewat WhatsApp admin</a>` : ""}
       <p class="small muted" style="margin:12px 0 0">Admin mengirim cara pembayaran lewat WhatsApp. Pembayaran otomatis (QRIS, virtual account) sedang disiapkan.</p>
       <p class="small muted" style="margin:8px 0 0">Akun: ${esc(email)}. Akses dibuka ke akun ini.</p>
@@ -420,7 +436,7 @@
     const tutup = App.bukaDialog(bg, { saatTutup: () => setTimeout(() => bg.remove(), 0), awal: () => bg.querySelector("a.btn") || bg.querySelector("#ckTutup") });
     bg.querySelector("#ckTutup").onclick = tutup;
   }
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const r = e.target.closest("[data-rinci]");
     if (r) { if (r.hasAttribute("data-dari-banding") && tutupBanding) tutupBanding(); bukaRinci(r.dataset.rinci, r.hasAttribute("data-dari-banding") ? $("btnBanding") : r); return; }
     const bt = e.target.closest("[data-bdl]");
@@ -435,8 +451,17 @@
     const b = e.target.closest("[data-beli],[data-beli-to]"); if (!b) return;
     if (!s) return keMasuk("/paket.html?program=" + prog + (b.dataset.beli ? "&produk=" + b.dataset.beli : "&to=" + b.dataset.beliTo));
     if (b.dataset.beli) {
-      const k = b.dataset.beli; if (tutupRinci) tutupRinci();
-      checkout(nama(k), H[k].harga, fasAktif(k).join(" · "), H[k]);
+      const k = b.dataset.beli; let pt = null;
+      if (POT && POT.status === "aktif") {   // harga dan potongan dihitung server
+        if (b.disabled) return; b.disabled = true;
+        try { pt = await App.rpc("pesan_dengan_potongan", { p_produk: k }); }
+        catch (err) {
+          if (!/^POTONGAN_/.test(App.kodeError(err) || "")) { App.toast(App.pesanError(err)); return; }
+          App.toast(App.pesanError(err)); await muatPotongan();
+        } finally { b.disabled = false; }
+      }
+      if (tutupRinci) tutupRinci();
+      checkout(nama(k), pt ? pt.harga : H[k].harga, fasAktif(k).join(" · "), H[k], null, pt);
     } else {
       const t = tryouts.find((x) => x.id === b.dataset.beliTo); if (!t) return;
       checkout(t.judul, PER_TO.harga, `1 Try Out ${App.PROGRAM[progTo(t)].nama}, termasuk pembahasan & ranking. Aktif ${BLN} bulan.`, PER_TO);

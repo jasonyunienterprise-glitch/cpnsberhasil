@@ -9,11 +9,12 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=61">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=60"></script>
-<script src="app.js?v=60"></script>
-<script src="materi-otomatis.js?v=60" defer></script>
+<script src="config.js?v=61"></script>
+<script src="app.js?v=61"></script>
+<script src="ulasan.js?v=61"></script>
+<script src="materi-otomatis.js?v=61" defer></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -46,6 +47,7 @@
         </div>
         <div class="adm-grup" role="group" aria-labelledby="agPeserta"><span class="adm-grup-l" id="agPeserta">Peserta</span>
           <button data-tab="tPeserta" data-ik="trophy">Peserta &amp; Hasil</button>
+          <button data-tab="tUlasan" data-ik="star">Review &amp; Feedback <span class="badge b-warn hidden" id="ulBadge"></span></button>
           <button data-tab="tUser" data-ik="user">Pengguna</button>
         </div>
         <div class="adm-grup" role="group" aria-labelledby="agSistem"><span class="adm-grup-l" id="agSistem">Sistem</span>
@@ -396,6 +398,8 @@
 
     <!-- ============ VOUCHER ============ -->
     <section id="tVoucher" class="hidden">
+      <div class="card" id="rpKartu"><div class="row akt-kepala" style="margin-top:0"><h2 style="margin:0">Pesanan dengan potongan review</h2><input id="rpCari" type="search" class="cari-kecil" placeholder="Cari kode atau nama" aria-label="Cari pesanan dengan potongan"></div>
+        <p class="small muted" style="margin:0">Setelah pembayaran masuk, tekan Buka akses di sini supaya potongannya tercatat terpakai.</p><ul class="akt-list" id="rpList" aria-live="polite"></ul></div>
       <div class="card" id="aktKartu">
         <h2 style="margin:0 0 4px">Tautan aktivasi</h2>
         <p class="small muted" style="margin:0 0 12px">Untuk pembeli yang sudah membayar tetapi belum punya akun. Pembeli membuka tautan, mendaftar, dan akses langsung terbuka. Satu tautan untuk satu akun.</p>
@@ -524,6 +528,15 @@
     </section>
 
     <!-- ============ PENGGUNA ============ -->
+    <section id="tUlasan" class="hidden">
+      <h2 class="sr-only">Review &amp; Feedback</h2>
+      <div class="card ua-atas" id="uaAtas"></div>
+      <div class="card"><div class="ua-tab" id="uaTab" role="group" aria-label="Status review"></div>
+        <div class="ua-sar"><select id="uaProg" aria-label="Program"><option value="">Semua program</option><option value="SKD">SKD</option><option value="SKB">SKB Hukum</option></select>
+          <select id="uaTipe" aria-label="Jenis"><option value="">Semua jenis</option><option value="FULL">Full Try Out</option><option value="MINI">Mini TO</option></select>
+          <select id="uaHari" aria-label="Tanggal"><option value="">Semua tanggal</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select></div>
+        <div id="uaList" aria-live="polite"></div><button type="button" class="btn btn-ghost hidden" id="uaLagi">Muat lagi</button></div>
+    </section>
     <section id="tUser" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pengguna</h2><input id="uCari" type="search" placeholder="Cari nama/email…" aria-label="Cari pengguna" class="cari-kecil"></div>
@@ -789,9 +802,9 @@
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUlasan", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
     if (b.dataset.tab !== "tLive") lvBerhenti();
-    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: () => { muatVoucher(); muatAktivasi(); }, tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: () => { muatVoucher(); muatAktivasi(); muatPesananPot(); }, tUlasan: () => muatUlasan(), tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -4137,9 +4150,66 @@
   $("fuCsv").onclick = () => unduh("follow-up-wa.csv", [["nama", "email", "no_wa", "wa_internasional", "provinsi", "instansi", "daftar", "jumlah_tryout", "skor_paket", "status_follow_up", "dikirim", "terakhir_dikirim", "template_terakhir", "catatan", "full_akses", "setuju_info_wa"],
     ...fuSaring().map((p) => [p.nama, p.email, p.no_wa, normWa(p.no_wa), p.provinsi, p.instansi, p.created_at, p.jumlah_to, p.to_total, FU_STATUS[p.fu_status][0], p.fu_jumlah, p.fu_terakhir, p.fu_template, p.fu_catatan, punyaFull(p), fuSetujuWa.get(p.id) ? "Ya" : "Tidak"])]);
 
+  // ================= REVIEW & FEEDBACK (v3_31) =================
+  let uaData = [], uaStatus = "", uaBintang = "", uaUrut = 0; const uaLihat = new Set();
+  const UA_ST = { pending: ["b-warn", "Menunggu"], approved: ["b-ok", "Tayang"], internal_only: ["b-info", "Internal"], rejected: ["b-bad", "Ditolak"], hidden: ["b-info", "Disembunyikan"] };
+  const uaBadge = (n) => { $("ulBadge").textContent = n || ""; $("ulBadge").classList.toggle("hidden", !n); };
+  const uaGalat = (e) => `<div class="alert alert-warn">${Ulasan.belum(e) ? "Jalankan migrations/v3_31_review_peserta.sql di Supabase untuk memakai review." : esc(App.pesanError(e))}</div>`;
+  async function muatBadgeUlasan() { try { uaBadge((await App.rpc("admin_ulasan", { p: {}, p_lewati: 0 })).status.pending); } catch (e) {} }
+  async function muatUlasan(tambah) {
+    const no = ++uaUrut; let r;
+    try { r = await App.rpc("admin_ulasan", { p: { status: uaStatus, bintang: uaBintang, program: $("uaProg").value, tipe: $("uaTipe").value, hari: $("uaHari").value }, p_lewati: tambah ? uaData.length : 0 }); }
+    catch (e) { $("uaAtas").classList.add("hidden"); $("uaList").innerHTML = uaGalat(e); return; }
+    if (no !== uaUrut) return;
+    uaData = tambah ? uaData.concat(r.daftar) : r.daftar; if (!$("uaProg").value && !$("uaTipe").value && !$("uaHari").value) uaBadge(r.status.pending);
+    const persen = (n) => (r.jumlah ? (100 * n) / r.jumlah : 0);
+    $("uaAtas").classList.remove("hidden");
+    $("uaAtas").innerHTML = `<div class="ua-rata"><b>${r.jumlah ? String(Number(r.rata).toFixed(1)).replace(".", ",") : "–"}</b>${Ulasan.bintang(Math.round(r.rata || 0))}<p class="small muted" style="margin:6px 0 0">dari ${r.jumlah} review, termasuk yang tidak tayang</p></div>
+      <div><h3>Sebaran bintang</h3><div class="ua-sebar">${[5, 4, 3, 2, 1].map((k) => `<button type="button" data-b="${k}" aria-pressed="${uaBintang === String(k)}" aria-label="Saring ${k} bintang, ${r.bintang[k]} review"><span>${k}</span><i style="--w:${persen(r.bintang[k])}%"></i><span>${r.bintang[k]}</span></button>`).join("")}</div></div>
+      <div><h3>Penilaian per bagian</h3><div class="ua-aspek">${[["soal", "Kualitas soal"], ["bahas", "Kejelasan pembahasan"], ["web", "Kemudahan website"]].map(([k, l]) => { const c = r.aspek[k]; return `<div><span>${l}<b>${c[2]} dari ${r.jumlah} Baik</b></span><p role="img" aria-label="Baik ${c[2]}, Cukup ${c[1]}, Kurang ${c[0]}">${[2, 1, 0].map((i) => (c[i] ? `<i class="ua-${i + 1}" style="--w:${c[i]}"></i>` : "")).join("")}</p></div>`; }).join("")}</div>
+      <p class="ua-leg muted"><span><i class="ua-3"></i>Baik</span><span><i class="ua-2"></i>Cukup</span><span><i class="ua-1"></i>Kurang</span></p></div>`;
+    $("uaTab").innerHTML = [["", "Semua", r.jumlah], ...Object.keys(UA_ST).map((k) => [k, UA_ST[k][1], r.status[k]])].map(([k, l, n]) => `<button type="button" data-s="${k}" aria-pressed="${uaStatus === k}">${l} ${n}</button>`).join("");
+    $("uaList").innerHTML = uaData.map((x) => {
+      const b = (a, t, c) => `<button type="button" class="btn ${c || "btn-ghost"} btn-sm" data-ua="${x.id}" data-a="${a}">${t}</button>`, bisa = x.izin && x.komentar;
+      return `<article class="ua-item"><header><b>${esc(x.nama || x.nama_publik)}</b>${Ulasan.bintang(x.bintang)}<span class="badge ${UA_ST[x.status][0]}">${UA_ST[x.status][1]}</span>${x.ditindak_at ? '<span class="badge b-ok">Sudah ditindaklanjuti</span>' : ""}</header>
+        <p class="ua-isi">${x.komentar ? esc(x.komentar) : '<span class="muted">Tanpa komentar.</span>'}</p>
+        <p class="small muted">Soal <b>${Ulasan.NILAI[x.nilai_soal]}</b>, pembahasan <b>${Ulasan.NILAI[x.nilai_bahas]}</b>, website <b>${Ulasan.NILAI[x.nilai_web]}</b><br>${esc(x.judul)}, ${App.fmtTgl(x.created_at)}. ${x.izin ? "Boleh ditampilkan." : "Tidak mengizinkan tampil."}${x.dimoderasi_at ? `<br>Diproses ${esc(x.moderator_nama || "admin")}, ${App.fmtTgl(x.dimoderasi_at)}` : ""}</p>
+        ${uaLihat.has(x.id) ? Ulasan.kartu({ ...x, nama: x.nama_publik }) : ""}
+        <div class="ua-aksi">${x.status === "approved" ? b("hidden", "Sembunyikan") : bisa ? b("approved", "Setujui Publikasi", "btn-primary") : ""}${bisa ? b("lihat", uaLihat.has(x.id) ? "Tutup tampilan publik" : "Lihat tampilan publik") : ""}${x.status === "pending" ? b("rejected", "Tolak Publikasi") + b("internal_only", "Simpan Internal") : ""}${x.ditindak_at ? "" : b("tindak", "Tandai Ditindaklanjuti")}</div>
+        <details${x.catatan_admin ? " open" : ""}><summary>Catatan admin</summary><div class="ua-cat"><input maxlength="500" value="${esc(x.catatan_admin || "")}" placeholder="Tidak terlihat peserta" aria-label="Catatan admin untuk review ${esc(x.nama_publik)}">${b("catatan", "Simpan")}</div></details></article>`;
+    }).join("") || `<p class="muted" style="margin:16px 0 0">${r.jumlah ? "Tidak ada review dengan saringan ini." : "Belum ada review. Review masuk setelah peserta menyelesaikan Try Out."}</p>`;
+    $("uaLagi").classList.toggle("hidden", uaData.length >= r.total);
+  }
+  $("uaTab").onclick = (e) => { const b = e.target.closest("button"); if (b) { uaStatus = b.dataset.s; muatUlasan(); } };
+  $("uaAtas").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) { uaBintang = uaBintang === b.dataset.b ? "" : b.dataset.b; muatUlasan(); } };
+  ["uaProg", "uaTipe", "uaHari"].forEach((id) => ($(id).onchange = () => muatUlasan())); $("uaLagi").onclick = () => muatUlasan(true);
+  $("uaList").onclick = async (e) => {
+    const b = e.target.closest("[data-ua]"); if (!b) return; const id = b.dataset.ua, a = b.dataset.a;
+    if (a === "lihat") { uaLihat.has(id) ? uaLihat.delete(id) : uaLihat.add(id); return muatUlasan(); }
+    b.disabled = true;
+    try { await App.rpc("admin_ubah_ulasan", { p_id: id, p_aksi: a, p_catatan: a === "catatan" ? b.parentNode.querySelector("input").value : null });
+      App.toast({ approved: "Review tayang di beranda", hidden: "Review disembunyikan", rejected: "Review ditolak", internal_only: "Disimpan internal", tindak: "Ditandai ditindaklanjuti", catatan: "Catatan tersimpan" }[a]); await muatUlasan(); }
+    catch (err) { App.toast(App.pesanError(err)); b.disabled = false; }
+  };
+  let rpTmr = null;
+  async function muatPesananPot() {
+    let l; try { l = (await App.rpc("admin_pesanan_potongan", { p_cari: $("rpCari").value.trim() || null })) || []; } catch (e) { $("rpList").innerHTML = `<li>${uaGalat(e)}</li>`; return; }
+    const ST = { menunggu: ["b-warn", "Menunggu pembayaran"], aktif: ["b-ok", "Akses dibuka"], batal: ["b-bad", "Batal"] };
+    $("rpList").innerHTML = l.map((o) => `<li><div class="akt-isi"><b>${esc(o.kode)}</b> <span class="badge ${ST[o.status][0]}">${ST[o.status][1]}</span><p class="small muted">${esc(o.nama || "-")}, ${esc(o.email || "")}${o.no_wa ? ", " + esc(o.no_wa) : ""}<br>${esc(o.nama_paket)}: ${rpA(o.harga)} − ${rpA(o.potongan)} = <b>${rpA(o.total)}</b><br>Dipesan ${App.fmtTgl(o.created_at)}</p></div>
+      ${o.status === "menunggu" ? `<div class="akt-tombol"><button type="button" class="btn btn-primary btn-sm" data-rp="${o.id}" data-a="aktifkan">Buka akses</button><button type="button" class="btn btn-ghost btn-sm btn-hapus" data-rp="${o.id}" data-a="batal">Batalkan</button></div>` : ""}</li>`).join("") || `<li class="small muted">${$("rpCari").value.trim() ? "Tidak ada yang cocok." : "Belum ada pesanan dengan potongan."}</li>`;
+    $("rpList").querySelectorAll("[data-rp]").forEach((x) => (x.onclick = async () => {
+      const o = l.find((y) => y.id === x.dataset.rp), buka = x.dataset.a === "aktifkan";
+      if (!confirm(buka ? `Pembayaran ${rpA(o.total)} dari ${o.nama || o.email} sudah masuk?\n\n${o.nama_paket} akan terbuka 365 hari.` : `Batalkan pesanan ${o.kode}? Potongannya tidak hangus.`)) return;
+      x.disabled = true;
+      try { await App.rpc("admin_proses_pesanan_potongan", { p_id: o.id, p_aksi: x.dataset.a }); App.toast(buka ? "Akses dibuka" : "Pesanan dibatalkan"); } catch (e) { App.toast(App.pesanError(e), 6000); }
+      muatPesananPot();
+    }));
+  }
+  $("rpCari").oninput = () => { clearTimeout(rpTmr); rpTmr = setTimeout(muatPesananPot, 350); };
+
   // ================= AUDIT =================
   const AKSI = { hapus_hasil: "Hapus hasil", reset_attempt: "Reset hasil", perpanjang_waktu: "Tambah waktu", import_soal: "Import soal", salin_paket: "Salin paket", tambah_soal: "Tambah soal", tangani_peringatan: "Tangani peringatan Live", jadikan_admin: "Jadikan admin", cabut_admin: "Cabut admin",
-    ubah_keterangan_to: "Ubah keterangan Try Out", buat_bundling: "Buat paket bundling", ubah_bundling: "Ubah paket bundling", aktifkan_bundling: "Buka akses bundling", batal_bundling: "Batalkan pesanan bundling", buat_aktivasi: "Buat tautan aktivasi", batal_aktivasi: "Batalkan tautan aktivasi", pakai_aktivasi: "Tautan aktivasi dipakai", beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
+    ubah_ulasan: "Proses review", aktifkan_potongan: "Buka akses dengan potongan review", batal_potongan: "Batalkan pesanan potongan", ubah_keterangan_to: "Ubah keterangan Try Out", buat_bundling: "Buat paket bundling", ubah_bundling: "Ubah paket bundling", aktifkan_bundling: "Buka akses bundling", batal_bundling: "Batalkan pesanan bundling", buat_aktivasi: "Buat tautan aktivasi", batal_aktivasi: "Batalkan tautan aktivasi", pakai_aktivasi: "Tautan aktivasi dipakai", beri_akses: "Beri akses", cabut_akses: "Cabut akses", refund: "Refund", order_lunas: "Pembayaran lunas", ubah_harga: "Ubah harga", koreksi_soal: "Koreksi soal", ubah_laporan: "Proses laporan soal", nilai_ulang: "Nilai ulang skor", batal_nilai_ulang: "Batalkan nilai ulang",
     hapus_paket: "Hapus paket", hapus_soal: "Hapus soal", kosongkan_paket: "Hapus semua soal", hapus_pengguna: "Hapus akun" };
   async function muatAudit() {
     const { data, error } = await sb.from("audit_log").select("*").order("waktu", { ascending: false }).limit(200);
@@ -4163,7 +4233,7 @@
   document.querySelector(".adm-cari-ik").innerHTML = App.ico("search");
   const KATA_MENU = { tRingkas: "dashboard statistik hari ini", tLive: "pantau sesi berjalan peringatan", tLaporan: "lapor kunci salah koreksi", tTo: "paket tryout jadwal akses buat salin",
     tSoal: "import excel bank soal pembahasan", tMateri: "kategori pdf video artikel", tDash: "kartu rekomendasi promo banner", tHarga: "harga promo flash sale deskripsi fasilitas kartu produk",
-    tVoucher: "kode kuota tautan aktivasi bayar belum daftar", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
+    tVoucher: "kode kuota tautan aktivasi bayar belum daftar", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUlasan: "ulasan testimoni bintang masukan", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
   function aturLokasi(tab, ubahUrl = true) {
     const m = MENU_ADM.find((x) => x.tab === tab); if (!m) return;
     $("admGrup").textContent = m.grup; $("admJudul").textContent = m.nama;
@@ -4275,7 +4345,7 @@
   if (App.param("live")) keTab("tLive");
   else if (tabAwal && /^t[A-Z]\w+$/.test(tabAwal) && $("tabs").querySelector(`[data-tab="${tabAwal}"]`)) keTab(tabAwal);
   else muatRingkas();
-  lvCekBadge();
+  lvCekBadge(); muatBadgeUlasan();
 })();
 </script>
 </body>

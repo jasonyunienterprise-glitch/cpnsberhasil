@@ -84,3 +84,9 @@ Satu set ikon garis (`App.ico`, gaya stroke 1.8, 18px di tombol). Tanpa emoji se
 ## Yang dihindari
 
 Gradasi ungu-biru, efek kaca, semua elemen di tengah, kartu kembar tiga, teks bergradasi, warna sebagai satu-satunya pembeda status.
+
+## Review peserta (`ulasan.js`, prefiks `ul-`)
+- Kepala bergradasi seperti kartu Full Akses: biru untuk SKD Mini TO, ungu untuk SKD Full Try Out, hijau untuk SKB Hukum. Bintang kuning `#FFC53A` di atas gradasi, `#E0A000` di atas latar terang.
+- `Ulasan.kartu(x)` dipakai di beranda dan tampilan publik di admin. `Ulasan.tiket(p)` satu-satunya bentuk potongan: halaman hasil, Paket & Pembelian, dan ringkasan pesanan.
+- Pilihan memakai radio asli di dalam pil `.ul-pil` (tinggi 44px), jadi bisa dioperasikan lewat keyboard.
+- Komponen admin memakai prefiks `ua-`.

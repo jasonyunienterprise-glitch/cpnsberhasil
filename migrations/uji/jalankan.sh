@@ -98,3 +98,14 @@ $P -d uji_cpns -f 30_uji_v3_29.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
 $P -d uji_cpns -f ../v3_30_keterangan_to.sql > /dev/null
 $P -d uji_cpns -f ../v3_30_keterangan_to.sql > /dev/null   # harus aman dijalankan ulang
 $P -d uji_cpns -f 31_uji_v3_30.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+$P -d uji_cpns -f ../v3_31_review_peserta.sql > /dev/null
+$P -d uji_cpns -f ../v3_31_review_peserta.sql > /dev/null   # harus aman dijalankan ulang
+$P -d uji_cpns -f 32_uji_v3_31.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# 976. Dua kiriman dan dua pembukaan akses pada saat bersamaan: satu review, satu potongan, satu akses
+B="set uji.uid = '31000000-0000-0000-0000-000000000004'; begin; select public.kirim_ulasan('31000000-0000-0000-0000-00000000004X', 5,3,3,3, 'Serentak', true); select pg_sleep(0.6); commit;"
+for a in 1 1 2 3; do $P -d uji_cpns -c "${B/4X/4$a}" > /dev/null & done; wait
+R=$($P -d uji_cpns -tA -c "select (select count(*) from public.ulasan where user_id = '31000000-0000-0000-0000-000000000004') || '/' || (select count(*) from public.potongan_ulasan where user_id = '31000000-0000-0000-0000-000000000004')")
+$P -d uji_cpns -c "set uji.uid = '31000000-0000-0000-0000-000000000004'; select public.pesan_dengan_potongan('FULL_SKD')" > /dev/null
+for i in 1 2; do $P -d uji_cpns -c "set uji.uid = '00000000-0000-0000-0000-0000000000ad'; begin; select public.admin_proses_pesanan_potongan((select id from public.pesanan_potongan where user_id = '31000000-0000-0000-0000-000000000004'), 'aktifkan'); select pg_sleep(0.6); commit;" > /dev/null 2>&1 & done; wait
+R="$R/$($P -d uji_cpns -tA -c "select count(*) from public.entitlements where user_id = '31000000-0000-0000-0000-000000000004'")"
+[ "$R" = "3/1/1" ] && echo '976. SEMUA kiriman bersamaan aman' || { echo "GAGAL 976: $R"; exit 1; }
