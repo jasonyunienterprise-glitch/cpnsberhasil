@@ -12,10 +12,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="config.js?v=62"></script>
+<script src="app.js?v=62"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -280,7 +280,7 @@
       ${t.lulus === true ? '<span class="badge b-ok">Memenuhi nilai minimal</span>' : t.lulus === false ? '<span class="badge b-bad">Belum memenuhi nilai minimal</span>' : ""}`;
   };
 
-  let semua = [], semuaProgram = [], katMateri = [], chip = "", cari = App.param("q") || "";
+  let semua = [], semuaProgram = [], katMateri = [], TX = null, chip = "", cari = App.param("q") || "";
   const tipeTO = (t) => t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL");
   // aturan akses ditampilkan terpisah dari jenis paket
   const aksesTO = (t) => t.mode_akses === "berbayar" ? { k: "bayar", ic: "lock", t: "Berbayar" }
@@ -361,7 +361,7 @@
       : t.akses_berakhir ? "Akses s.d. " + tglPendek(t.akses_berakhir) : "Tanpa batas waktu";
     const akses = `<span class="ds-akses ds-${ak.k}"${ak.k === "aktif" ? ` title="${App.esc(aksesTO(t).t)}, akses sudah terbuka untukmu"` : ""}>${ak.k === "gratis" ? "" : I(ak.ic)}${ak.t}</span>`;
     // jenis/topik: Mini memakai topiknya (TWK, TIU, …), Try Out Lengkap memakai nama program, tanpa label "Campuran" berulang
-    const jenisL = `<span class="ds-tipe">${mini ? App.esc(topik(t) === "Campuran" ? "Campuran" : App.namaTopik(topik(t), katMateri)) : "Try Out Lengkap"}</span>`;
+    const jenisL = `<span class="ds-tipe">${mini ? App.esc(TX && TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : namaTopikL(topik(t))) : "Try Out Lengkap"}</span>`;
     const catatan = k === "kunci" ? (aksesTO(t).k === "voucher" ? `<p class="ds-catatan">Masukkan kode voucher dari grup komunitas untuk membuka Try Out ini.</p>`
         : `<p class="ds-catatan">${mini ? `Terbuka untuk pemilik paket Full Akses ${nm}.` : hargaTo ? `Beli satuan ${App.rupiah(hargaTo.harga)}, atau buka semua Try Out ${nm} dengan paket Full Akses.` : `Buka semua Try Out ${nm} dengan paket Full Akses.`}</p>`)
       : k === "berakhir" ? `<p class="ds-catatan">Masa aksesmu sudah berakhir. Riwayat dan hasilmu tetap tersimpan.</p>`
@@ -418,9 +418,12 @@
   const pctMini = (t) => { const maks = (Number(t.jumlah_soal) || 0) * (nilaiBenar[t.id] || 5); return maks ? Math.max(0, Math.min(100, Math.round(100 * (Number(t.total) || 0) / maks))) : null; };
   // ----- Topik Mini Try Out. Database belum punya kolom topik paket, jadi topik dibaca dari judul:
   // SKD: TWK / TIU / TKP (selain itu Campuran). SKB: nama kategori materi yang disebut di judul.
-  const topik = (t) => App.topikMini(t, katMateri);
+  // SKB: rumpun dari taksonomi (TX). Paket yang belum dikelompokkan masuk "Lainnya", bukan ditebak dari judul.
+  const topik = (t) => TX ? TX.rumpun(TX.paket[t.id]) || "lain" : App.topikMini(t, katMateri);
+  const cocokTopik = (t) => !chip || topik(t) === chip || (!!TX && TX.paket[t.id] === chip);
   function daftarTopik(list) {
     const ada = [...new Set(list.map(topik))];
+    if (TX) return ada.sort((a, b) => TX.urut(a) - TX.urut(b));
     // SKD: TWK, TIU, TKP dulu; topik lain yang ditulis admin di judul (format "Topik | Nama paket") menyusul; Campuran paling akhir
     const awal = prog === "skd" ? ["TWK", "TIU", "TKP"].filter((k) => ada.includes(k)) : [];
     return [...awal, ...ada.filter((k) => !awal.includes(k)).sort((a, b) => (a === "Campuran") - (b === "Campuran") || a.localeCompare(b, "id"))];
@@ -441,19 +444,19 @@
     const u = new URL(location.href);
     u.searchParams.set("v", "tryout"); if (TAB) u.searchParams.set("tipe", TAB);
     ["topik", "akses", "jenis", "status"].forEach((k) => u.searchParams.delete(k));
-    if (chip && TAB === "MINI") u.searchParams.set("topik", chip);
+    if (chip && (TX || TAB === "MINI")) u.searchParams.set("topik", chip);
     if (akses) u.searchParams.set("akses", akses);
     if (stat) u.searchParams.set("status", stat);
     if (urutPilih) u.searchParams.set("urut", TAB === "MINI" ? "topik" : "paket"); else u.searchParams.delete("urut");
     if (cari.trim()) u.searchParams.set("q", cari.trim()); else u.searchParams.delete("q");
     history.replaceState(null, "", u); App.segarkanPemilihProgram();
   }
-  const namaTopikL = (k) => k === "Campuran" ? "Campuran" : App.namaTopik(k, katMateri);
+  const namaTopikL = (k) => TX ? TX.nama(k) : k === "Campuran" ? "Campuran" : App.namaTopik(k, katMateri);
   // daftar paket tab aktif setelah cari + filter (tanpa/ dengan pengecualian satu filter, untuk hitungan di panel filter)
   function saring(list, kecuali) {
     const MINI = TAB === "MINI", q = cari.trim().toLowerCase();
-    const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : PG.nama + " lengkap"].join(" ").toLowerCase().includes(q);
-    return list.filter((t) => cocokCari(t) && (!MINI || kecuali === "topik" || !chip || topik(t) === chip)
+    const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), TX ? namaTopikL(topik(t)) + " " + (TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : "") : MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : PG.nama + " lengkap"].join(" ").toLowerCase().includes(q);
+    return list.filter((t) => cocokCari(t) && (!(MINI || TX) || kecuali === "topik" || cocokTopik(t))
       && (kecuali === "akses" || !akses || aksesTO(t).k === akses) && (kecuali === "stat" || !stat || kunciSt(t) === stat));
   }
   const grupHtml = (id, judul, ic, n, isi, ekstra = "") => `<section class="to-grup" aria-labelledby="${id}"><div class="to-grup-head"><h2 id="${id}"><span class="kt-gic" aria-hidden="true">${I(ic)}</span>${App.esc(judul)} <span class="n">${n} paket</span></h2>${ekstra}</div>${isi}</section>`;
@@ -478,13 +481,19 @@
     const SKD_TOPIK = ["TWK", "TIU", "TKP", "Campuran"];
     let opsi = MINI ? daftarTopik(list) : [];
     if (MINI && prog === "skd") opsi = [...SKD_TOPIK, ...opsi.filter((k) => !SKD_TOPIK.includes(k))];
+    // pilihan berjenjang rumpun → topik; tautan lama memakai nama topik, bukan id
+    if (TX) {
+      const pakai = list.map((t) => TX.paket[t.id] || "lain"), P = TX.pilihan(pakai);
+      if (chip && !P.some((x) => x.k === chip)) chip = (P.find((x) => x.label.toLowerCase() === chip.toLowerCase()) || { k: "" }).k;
+      opsi = P.map((x) => x.k);
+    }
     if (chip && !opsi.includes(chip)) chip = "";
     const box = $("fTopik");
-    box.innerHTML = MINI && list.length ? App.tombolTopik("btnTopik", chip ? namaTopikL(chip) : "") : "";
+    box.innerHTML = (MINI || TX) && list.length ? App.tombolTopik("btnTopik", chip ? namaTopikL(chip) : "") : "";
     if ($("btnTopik")) $("btnTopik").onclick = (e) => {
       const dasar = saring(list, "topik");
-      App.pemilihTopik({ judul: "Pilih topik", aktif: chip, pembuka: e.currentTarget, kembali: () => $("btnTopik"), total: dasar.length,
-        opsi: opsi.map((k) => ({ k, label: namaTopikL(k), n: dasar.filter((t) => topik(t) === k).length })),
+      App.pemilihTopik({ judul: TX ? "Pilih rumpun atau topik" : "Pilih topik", urut: !!TX, aktif: chip, pembuka: e.currentTarget, kembali: () => $("btnTopik"), total: dasar.length,
+        opsi: opsi.map((k) => ({ k, label: namaTopikL(k), n: dasar.filter((t) => topik(t) === k || (TX && TX.paket[t.id] === k)).length, anak: !!TX && k.includes("/") })),
         onPilih: (k) => { chip = k; setURL(); render(); } });
     };
     if (akses && !list.some((t) => aksesTO(t).k === akses)) akses = "";
@@ -496,7 +505,7 @@
     const cocok = saring(list);
     const jenis = MINI ? "Mini Try Out" : "Try Out lengkap";
     // ----- baris hasil: jumlah, filter aktif, Hapus filter -----
-    const aktif = [chip && MINI ? ["topik", "Topik: " + namaTopikL(chip)] : null, akses ? ["akses", (AKSES.find(([k]) => k === akses) || [, ""])[1]] : null,
+    const aktif = [chip && (MINI || TX) ? ["topik", "Topik: " + namaTopikL(chip)] : null, akses ? ["akses", (AKSES.find(([k]) => k === akses) || [, ""])[1]] : null,
       stat ? ["stat", (KEADAAN.find(([k]) => k === stat) || [, ""])[1]] : null, cari.trim() ? ["cari", `“${cari.trim()}”`] : null].filter(Boolean);
     $("fHasil").innerHTML = !list.length ? "" : `<span class="kt-jml">${cocok.length} paket</span>${aktif.map(([k, l]) => `<button type="button" class="kt-chip" data-hapus="${k}" aria-label="Hapus filter ${App.esc(l)}">${App.esc(l)}${App.X_SVG}</button>`).join("")}${aktif.length ? `<button type="button" class="kt-reset" id="btnResetF">Hapus filter</button>` : ""}`;
     $("fHasil").querySelectorAll("[data-hapus]").forEach((b) => (b.onclick = () => {
@@ -585,7 +594,7 @@
       const b = $("btnUlang"); if (b) b.onclick = () => location.reload();
       return;
     }
-    if (prog === "skb" || VIEW === "beranda") katMateri = (await ambilMateri()) || [];
+    if (prog === "skb" || VIEW === "beranda") { const [km, tx] = await Promise.all([ambilMateri(), prog === "skb" ? App.taksonomi(PG.kode) : null]); katMateri = km || []; TX = tx; }
     const idMini = semua.filter((t) => tipeTO(t) === "MINI" && t.attempt_selesai).map((t) => t.id);
     if (idMini.length) try {
       const { data } = await App.sb.from("tryouts").select("id,nilai_benar").in("id", idMini);

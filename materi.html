@@ -12,10 +12,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="config.js?v=62"></script>
+<script src="app.js?v=62"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -37,14 +37,35 @@
   const LABEL = { artikel: "Artikel", pdf: "PDF", video: "Video" };
   const meta = (m) => [LABEL[m.tipe], m.durasi_menit ? m.durasi_menit + " menit" : ""].filter(Boolean).join(" · ");
 
-  let kategori = [];
-  try { kategori = await App.rpc("daftar_materi", { p_program: PG.kode }); }
+  let kategori = [], TX = null;
+  try { [kategori, TX] = await Promise.all([App.rpc("daftar_materi", { p_program: PG.kode }), prog === "skb" ? App.taksonomi(PG.kode) : null]); }
   catch (e) { box.innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; return; }
 
   // Tab filter: SKD selalu Semua, TWK, TIU, TKP. Program lain: Semua + nama tiap kategori.
   const SINGKAT = [[/wawasan kebangsaan|\bTWK\b/i, "TWK"], [/intelegensi|inteligensi|\bTIU\b/i, "TIU"], [/karakteristik pribadi|\bTKP\b/i, "TKP"]];
   const singkatan = (c) => { const x = SINGKAT.find(([re]) => re.test(c.nama)); return x ? x[1] : ""; };
-  const TAB = [{ key: "", label: "Semua", kats: kategori }].concat(prog === "skd"
+  // urutan dalam satu topik: pengantar dulu, lalu materi, cheatsheet/ringkasan di akhir
+  const jenisMateri = (m) => /cheat ?sheet|ringkasan|rangkuman/i.test(m.judul) ? "cheat" : /pengantar|pendahuluan|mengenal/i.test(m.judul) ? "intro" : "isi";
+  const URUT_J = { intro: 0, isi: 1, cheat: 2 };
+  // SKB: materi disusun per rumpun. Akses tetap mengikuti kategori aslinya (m.berhak), jadi satu rumpun bisa berisi materi terbuka dan terkunci.
+  // Materi yang belum punya rumpun tetap tampil di bawah nama kategori lamanya.
+  const kelompok = !TX ? kategori : (() => {
+    const g = new Map();
+    kategori.forEach((c) => c.materi.forEach((m) => {
+      const t = TX.ada(TX.materi[m.id]) ? TX.materi[m.id] : "", id = t ? TX.rumpun(t) : "kat-" + c.id;
+      if (!g.has(id)) g.set(id, { id, nama: t ? TX.nama(id) : c.nama, rumpun: !!t, materi: [] });
+      g.get(id).materi.push({ ...m, topik: t.includes("/") ? t : "", asal: c.id, berhak: !!c.terbuka });
+    }));
+    return [...g.values()].sort((a, b) => TX.urut(a.id) - TX.urut(b.id)).map((c) => ({ ...c, terbuka: c.materi.every((m) => m.berhak),
+      materi: c.materi.map((m, i) => [m, i]).sort(([a, i], [b, j]) => (b.berhak || b.gratis) - (a.berhak || a.gratis) || URUT_J[jenisMateri(a)] - URUT_J[jenisMateri(b)] || TX.urut(a.topik) - TX.urut(b.topik) || i - j).map((x) => x[0]) }));
+  })();
+  const bagi = (f) => kelompok.map((c) => ({ ...c, materi: c.materi.filter(f) })).filter((c) => c.materi.length);
+  const TAB = TX ? [{ key: "", label: "Semua", kats: kelompok }].concat(
+    kelompok.flatMap((c) => [{ key: c.id, label: c.nama, kats: [c] }].concat(!c.rumpun ? [] : [...new Set(c.materi.map((m) => m.topik).filter(Boolean))].sort((a, b) => TX.urut(a) - TX.urut(b))
+      .map((t) => ({ key: t, label: TX.nama(t), anak: true, kats: bagi((m) => m.topik === t) })))),
+    // tautan lama ?k=<id kategori> tetap membuka isi kategori itu, tetapi tidak muncul sebagai pilihan
+    kategori.filter((c) => c.materi.length).map((c) => ({ key: c.id, label: c.nama, lama: true, kats: bagi((m) => m.asal === c.id) })))
+  : [{ key: "", label: "Semua", kats: kategori }].concat(prog === "skd"
     ? ["TWK", "TIU", "TKP"].map((k) => ({ key: k, label: k, kats: kategori.filter((c) => singkatan(c) === k) }))
     : kategori.filter((c) => c.materi.length).map((c) => ({ key: c.id, label: c.nama, kats: [c] })));
 
@@ -75,11 +96,8 @@
   try {
     const to = await App.rpc("daftar_tryout");
     to.filter((t) => (t.tipe || (t.jenis === "MINI" ? "MINI" : "FULL")) === "MINI" && App.programDariKode(t.program || t.jenis) === prog)
-      .forEach((t) => topikLatihan.add(App.topikMini(t, kategori)));
+      .forEach((t) => topikLatihan.add(TX ? TX.rumpun(TX.paket[t.id]) : App.topikMini(t, kategori)));
   } catch (e) {}
-  // urutan dalam satu topik: pengantar dulu, lalu materi, cheatsheet/ringkasan di akhir
-  const jenisMateri = (m) => /cheat ?sheet|ringkasan|rangkuman/i.test(m.judul) ? "cheat" : /pengantar|pendahuluan|mengenal/i.test(m.judul) ? "intro" : "isi";
-  const URUT_J = { intro: 0, isi: 1, cheat: 2 };
   let tabAktif = "";
   if (adaIsi) {
     if (!PILIH) document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
@@ -95,14 +113,14 @@
     const tab = TAB.find((t) => t.key === key) || TAB[0];
     if (PILIH) {
       $("matFilter").innerHTML = App.tombolTopik("matTopik", key ? tab.label : "");
-      $("matTopik").onclick = (e) => App.pemilihTopik({ judul: "Pilih topik", aktif: key, pembuka: e.currentTarget, kembali: () => $("matTopik"), satuan: "materi",
+      $("matTopik").onclick = (e) => App.pemilihTopik({ judul: TX ? "Pilih rumpun atau topik" : "Pilih topik", urut: !!TX, aktif: key, pembuka: e.currentTarget, kembali: () => $("matTopik"), satuan: "materi",
         total: TAB[0].kats.reduce((a, c) => a + c.materi.length, 0),
-        opsi: TAB.slice(1).map((t) => ({ k: t.key, label: t.label, n: t.kats.reduce((a, c) => a + c.materi.length, 0) })),
+        opsi: TAB.slice(1).filter((t) => !t.lama).map((t) => ({ k: t.key, label: t.label, anak: t.anak, n: t.kats.reduce((a, c) => a + c.materi.length, 0) })),
         onPilih: (k) => pilihTab(k, true) });
     } else document.querySelectorAll("#matFilter button").forEach((b) => { const on = b.dataset.k === key; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     const q = (($("cariMateri") && $("cariMateri").value) || "").trim().toLowerCase();
-    const kats = tab.kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !q || (m.judul + " " + (m.ringkasan || "")).toLowerCase().includes(q))
-      .map((m, i) => [m, i]).sort((a, b) => URUT_J[jenisMateri(a[0])] - URUT_J[jenisMateri(b[0])] || a[1] - b[1]).map((x) => x[0]) })).filter((c) => c.materi.length);
+    const kats = tab.kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !q || (m.judul + " " + (m.ringkasan || "") + (TX ? " " + c.nama + " " + (m.topik ? TX.nama(m.topik) : "") : "")).toLowerCase().includes(q))
+      .map((m, i) => [m, i]).sort((a, b) => TX ? a[1] - b[1] : URUT_J[jenisMateri(a[0])] - URUT_J[jenisMateri(b[0])] || a[1] - b[1]).map((x) => x[0]) })).filter((c) => c.materi.length);
     $("matIsi").innerHTML = kats.length ? kats.map((c) => kartuKategori(c, key)).join("")
       : q ? `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada materi yang cocok</b>Coba kata kunci lain atau pilih ${PILIH ? "Semua topik" : "topik Semua"}.</div>`
       : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di ${PILIH ? "Semua topik" : "tab Semua"}.</div>`;
@@ -110,26 +128,26 @@
   }
 
   function kartuKategori(c, key) {
-    const n = c.materi.length, d = c.materi.filter((m) => m.selesai).length;
+    const n = c.materi.length, d = c.materi.filter((m) => m.selesai).length, berhak = c.materi.some((m) => (TX ? m.berhak : c.terbuka));
     return `<section class="mat-cat">
       <div class="mat-cat-head">
-        <div><h2>${esc(c.nama)}</h2>${c.deskripsi ? `<p class="small muted">${esc(c.deskripsi)}</p>` : ""}${(() => { const tp = prog === "skd" ? singkatan(c) : c.nama;
-          return tp && topikLatihan.has(tp) ? `<a class="textlink" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(tp)}">${I("bolt")}Latihan Mini Try Out ${esc(tp)}</a>` : ""; })()}</div>
-        ${c.terbuka ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n} selesai</span></div>`
+        <div><h2>${esc(c.nama)}</h2>${c.deskripsi ? `<p class="small muted">${esc(c.deskripsi)}</p>` : ""}${(() => { const tp = prog === "skd" ? singkatan(c) : TX ? (c.rumpun ? c.id : "") : c.nama;
+          return tp && topikLatihan.has(tp) ? `<a class="textlink" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(tp)}">${I("bolt")}Latihan Mini Try Out ${esc(TX ? c.nama : tp)}</a>` : ""; })()}</div>
+        ${berhak ? `<div class="mat-progress"><div class="progress"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></div><span class="small muted">${d}/${n} selesai</span></div>`
           : `<span class="status st-lock">${I("lock")}Khusus pembeli paket</span>`}
       </div>
       <div class="mat-grid">${c.materi.map((m) => {
-        const buka = c.terbuka || m.gratis;
+        const buka = (TX ? m.berhak : c.terbuka) || m.gratis;
         const status = m.selesai ? "Sudah dipelajari" : buka ? "Belum dipelajari" : "Terkunci";
         const jm = jenisMateri(m);
         const isi = `<span class="mk-top"><span class="mk-tipe">${I(IKON[m.tipe])}${LABEL[m.tipe]}</span>${jm !== "isi" ? `<span class="mk-jenis">${jm === "cheat" ? "Cheatsheet" : "Pengantar"}</span>` : ""}${m.durasi_menit ? `<span class="mk-durasi">${I("clock")}${m.durasi_menit} menit</span>` : ""}</span>
-          <b class="mk-judul">${esc(m.judul)}</b>
+          ${TX && m.topik && !(key === m.topik) ? `<span class="mk-topik">${esc(TX.nama(m.topik))}</span>` : ""}<b class="mk-judul">${esc(m.judul)}</b>
           ${m.ringkasan ? `<span class="mk-ring">${esc(m.ringkasan)}</span>` : ""}
-          <span class="mk-bawah"><span class="mk-status"><i class="mk-bulat" aria-hidden="true">${m.selesai ? I("centang") : buka ? "" : I("lock")}</i>${status}</span>${m.gratis && !c.terbuka ? '<span class="badge b-ok">Gratis</span>' : ""}</span>`;
+          <span class="mk-bawah"><span class="mk-status"><i class="mk-bulat" aria-hidden="true">${m.selesai ? I("centang") : buka ? "" : I("lock")}</i>${status}</span>${m.gratis && !(TX ? m.berhak : c.terbuka) ? '<span class="badge b-ok">Gratis</span>' : ""}</span>`;
         return buka ? `<a class="mat-kartu${m.selesai ? " done" : ""}" href="materi.html?program=${prog}${key ? "&k=" + encodeURIComponent(key) : ""}&m=${m.id}">${isi}</a>`
                     : `<div class="mat-kartu locked" aria-disabled="true">${isi}</div>`;
       }).join("")}</div>
-      ${!c.terbuka ? `<p class="small muted mat-catatan">Materi ini terbuka untuk peserta yang membeli paket yang mencakup ${esc(c.nama)}. Materi bertanda <b>Gratis</b> bisa dibaca semua peserta.</p>` : ""}
+      ${!c.terbuka ? `<p class="small muted mat-catatan">${TX && berhak ? "Materi yang terkunci" : "Materi ini"} terbuka untuk peserta yang membeli paket yang mencakup ${TX ? "materi tersebut" : esc(c.nama)}. Materi bertanda <b>Gratis</b> bisa dibaca semua peserta.</p>` : ""}
     </section>`;
   }
 
@@ -157,8 +175,8 @@
     }
     document.title = m.judul + " — Materi " + PG.nama;
     liveMulai(m.id);
-    const kat = kategori.find((c) => c.id === m.category_id);
-    const urut = kat ? kat.materi.filter((x) => kat.terbuka || x.gratis) : [];
+    const kat = TX ? kelompok.find((c) => c.materi.some((x) => x.id === m.id)) : kategori.find((c) => c.id === m.category_id);
+    const urut = kat ? kat.materi.filter((x) => (TX ? x.berhak : kat.terbuka) || x.gratis) : [];
     const i = urut.findIndex((x) => x.id === m.id), sebelum = urut[i - 1], sesudah = urut[i + 1];
     const kq = App.param("k") ? "&k=" + encodeURIComponent(App.param("k")) : "";
     let isi = "";

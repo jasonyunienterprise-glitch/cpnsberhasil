@@ -90,3 +90,8 @@ Gradasi ungu-biru, efek kaca, semua elemen di tengah, kartu kembar tiga, teks be
 - `Ulasan.kartu(x)` dipakai di beranda dan tampilan publik di admin. `Ulasan.tiket(p)` satu-satunya bentuk potongan: halaman hasil, Paket & Pembelian, dan ringkasan pesanan.
 - Pilihan memakai radio asli di dalam pil `.ul-pil` (tinggi 44px), jadi bisa dioperasikan lewat keyboard.
 - Komponen admin memakai prefiks `ua-`.
+
+## Rumpun SKB (admin, prefiks `rp-`)
+- `rpTinjau()` satu-satunya daftar tinjauan rumpun: import, daftar soal, dan materi. Yang perlu dicek tampil di atas, sisanya di dalam rincian.
+- `.rp-isi` = pilihan rumpun + kotak "Sudah benar". Usulan otomatis tidak pernah mengganti pilihan admin.
+- Peserta: topik menjorok di bawah rumpunnya (`.tp-anak`) dan nama topik kecil di kartu materi (`.mk-topik`).

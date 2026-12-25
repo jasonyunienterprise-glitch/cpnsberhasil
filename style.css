@@ -2640,3 +2640,21 @@ html.gelap .bdl-bulat u.on{background:var(--yellow);border-color:var(--yellow)}
 @media(max-width:640px){.ul-grid,.ua-sar{grid-template-columns:minmax(0,1fr)}.ul-ajak{padding:20px}.ul-ajak .btn,.ul-ajak .ul-tiket{width:100%}}
 @media(max-width:420px){.ul-atas{padding:18px 18px 12px}.ul-badan{padding:14px 18px 12px;gap:11px}.ul-kaki{padding:10px 18px 14px}.ul-pil span{padding:0 10px}.ul-pilih svg{width:40px;height:40px}}
 @media(max-width:350px){.ul-aspek{display:block}.ul-aspek legend{float:none;margin-bottom:5px}.ul-aspek .ul-pil{display:grid;grid-template-columns:repeat(3,1fr)}.ul-pilih svg{width:36px;height:36px}.ul-kaki .btn{padding:0 12px}}
+
+/* ===== Rumpun & topik SKB: topik menjorok di bawah rumpunnya pada pemilih; nama topik kecil di kartu materi ===== */
+.tp-modal .tp-cari{order:0}
+.tp-item.tp-anak{padding-left:30px;min-height:44px;font-size:14px}
+.tp-item:not(.tp-anak):has(.tp-n){font-weight:600}
+.mk-topik{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:-4px}
+html.gelap .mk-topik{color:var(--aksen)}
+
+/* Admin: tinjauan rumpun SKB (import, daftar soal, materi) dan pilihan rumpun di form */
+.rp-isi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.rp-isi .check{margin:0;white-space:nowrap}
+.rp-kotak{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#matRumpunCek .rp-kotak{margin-top:0;padding-top:0;border-top:0}
+.rp-kotak h3{margin:0 0 4px}.rp-kotak>p{margin:0 0 8px}
+.rp-jumlah{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;padding:0;list-style:none;font-size:14px;color:var(--muted)}.rp-jumlah b{color:var(--ink)}
+.rp-baris{padding:12px 0;border-top:1px solid var(--line)}.rp-baris p{margin:0 0 8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.rp-lain{max-height:420px;overflow:auto}
+@media (max-width:560px){.rp-isi{grid-template-columns:minmax(0,1fr)}}

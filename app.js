@@ -1051,6 +1051,21 @@ try {
     });
   }
 
+  // Rumpun dan topik SKB (v3_32). null = belum ada di server atau gagal dimuat: halaman kembali ke pengelompokan lama.
+  let taksonomiMuat = {};
+  function taksonomi(kode) {
+    return (taksonomiMuat[kode] = taksonomiMuat[kode] || rpc("taksonomi_publik", { p_program: kode }).then((d) => {
+      if (!d || !d.pohon || !d.pohon.length) return null;
+      const no = new Map(d.pohon.map((x, i) => [x.id, i])), rumpun = (id) => (id || "").split("/")[0];
+      return { ...d, paket: d.paket || {}, materi: d.materi || {}, rumpun, ada: (id) => no.has(id), urut: (id) => (no.has(id) ? no.get(id) : 1e6), nama: (id) => (no.has(id) ? d.pohon[no.get(id)].nama : "Lainnya"),
+        // daftar pilihan berjenjang dari id yang dipakai: rumpun, lalu topiknya. Rumpun menghitung semua isinya.
+        pilihan(ids) {
+          const n = {}; ids.forEach((id) => { const r = rumpun(id); n[r] = (n[r] || 0) + 1; if (id !== r) n[id] = (n[id] || 0) + 1; });
+          return Object.keys(n).sort((a, b) => this.urut(a) - this.urut(b)).map((k) => ({ k, label: this.nama(k), n: n[k], anak: k.includes("/") }));
+        } };
+    }).catch(() => null));
+  }
+
   // Topik Mini Try Out. Tabel paket belum punya kolom topik, jadi topik dibaca dari judul paket:
   // SKD → TWK / TIU / TKP (lebih dari satu atau tidak ada → Campuran);
   // SKB → nama kategori materi yang katanya muncul di judul (tidak ada → Campuran).
@@ -1112,17 +1127,17 @@ try {
   }
 
   // ----- Pemilih topik (SKB Hukum): satu tombol "Semua topik" → dialog dengan Cari topik dan daftar yang bisa digulir -----
-  // opsi: [{ k, label, n }], disusun menurut abjad; k "" = Semua topik.
+  // opsi: [{ k, label, n, anak }], disusun menurut abjad (urut: true = urutan apa adanya); k "" = Semua topik; anak = topik di bawah rumpun.
   function pemilihTopik(o) {
     let bg = document.getElementById("tpDialog");
     if (!bg) { bg = document.createElement("div"); bg.id = "tpDialog"; bg.className = "modal-bg tp-bg hidden"; document.body.appendChild(bg); }
-    const opsi = o.opsi.slice().sort((a, b) => String(a.label).localeCompare(String(b.label), "id", { sensitivity: "base" }));
+    const opsi = o.urut ? o.opsi : o.opsi.slice().sort((a, b) => String(a.label).localeCompare(String(b.label), "id", { sensitivity: "base" }));
     const total = o.total != null ? o.total : opsi.reduce((a, x) => a + (x.n || 0), 0);
-    const item = (k, label, n) => `<li><button type="button" class="tp-item" data-k="${esc(k)}" aria-pressed="${k === (o.aktif || "")}"><span class="tp-teks">${esc(label)}</span>${n != null ? `<span class="tp-n" aria-label="${n} ${esc(o.satuan || "paket")}">${n}</span>` : ""}</button></li>`;
+    const item = (k, label, n, anak) => `<li><button type="button" class="tp-item${anak ? " tp-anak" : ""}" data-k="${esc(k)}" aria-pressed="${k === (o.aktif || "")}"><span class="tp-teks">${esc(label)}</span>${n != null ? `<span class="tp-n" aria-label="${n} ${esc(o.satuan || "paket")}">${n}</span>` : ""}</button></li>`;
     bg.innerHTML = `<div class="modal tp-modal" role="dialog" aria-modal="true" aria-labelledby="tpJudul">
       <div class="dlg-kepala"><h2 id="tpJudul">${esc(o.judul || "Pilih topik")}</h2><button type="button" class="dlg-tutup" aria-label="Tutup">${X_SVG}</button></div>
       <label class="cari tp-cari"><span class="sr-only">Cari topik</span>${ico("search")}<input type="search" placeholder="Cari topik" autocomplete="off"></label>
-      <ul class="tp-list">${item("", "Semua topik", total)}${opsi.map((x) => item(x.k, x.label, x.n)).join("")}</ul>
+      <ul class="tp-list">${item("", "Semua topik", total)}${opsi.map((x) => item(x.k, x.label, x.n, x.anak)).join("")}</ul>
       <p class="tp-kosong small muted hidden" role="status">Topik tidak ditemukan. Coba kata lain.</p></div>`;
     const inp = bg.querySelector("input"), list = bg.querySelector(".tp-list");
     const terlihat = () => [...list.querySelectorAll(".tp-item")].filter((b) => !b.parentElement.hidden);
@@ -1171,6 +1186,6 @@ try {
   window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
     const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
 
-  window.App = { kartuIklan, urlIklan, kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { taksonomi, kartuIklan, urlIklan, kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

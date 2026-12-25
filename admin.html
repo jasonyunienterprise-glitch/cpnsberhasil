@@ -9,12 +9,13 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=61"></script>
-<script src="app.js?v=61"></script>
-<script src="ulasan.js?v=61"></script>
-<script src="materi-otomatis.js?v=61" defer></script>
+<script src="config.js?v=62"></script>
+<script src="app.js?v=62"></script>
+<script src="ulasan.js?v=62"></script>
+<script src="materi-otomatis.js?v=62" defer></script>
+<script src="taksonomi-otomatis.js?v=62"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -140,10 +141,14 @@
               <div><label>Tipe *</label><select id="toTipe"><option value="FULL">Try Out</option><option value="MINI">Mini Try Out (20–30 soal)</option></select></div>
             </div>
             <div><label for="toJudul">Judul *</label><input id="toJudul" required placeholder="Tryout SKD Gratis Batch 1" aria-describedby="toJudulBantu">
-              <p class="small muted" id="toJudulBantu" style="margin:4px 0 0">Mini Try Out: tulis topik di depan, dipisah garis tegak, mis. <b>TWK | Pancasila &amp; UUD 1945</b> atau <b>Kekuasaan Kehakiman &amp; Badan Peradilan | UU Mahkamah Agung</b>. Peserta hanya melihat nama paketnya; topik dipakai untuk mengelompokkan paket.</p></div>
+              <p class="small muted" id="toJudulBantu" style="margin:4px 0 0">Mini Try Out: tulis topik di depan, dipisah garis tegak, mis. <b>TWK | Pancasila &amp; UUD 1945</b> atau <b>Kekuasaan Kehakiman &amp; Badan Peradilan | UU Mahkamah Agung</b>. Peserta hanya melihat nama paketnya; topik dipakai untuk mengelompokkan paket. Paket SKB Hukum dikelompokkan lewat pilihan Rumpun di bawah.</p></div>
           </div>
-          <label>Deskripsi singkat</label><input id="toDesk" placeholder="Opsional, tampil di kartu tryout">
-          <label>Instruksi (tampil sebelum peserta mulai)</label><textarea id="toInstruksi" style="min-height:80px;font-family:inherit;font-size:14px" placeholder="Opsional"></textarea>
+          <div id="toRumpunBox" class="hidden"><label for="toRumpun">Rumpun atau topik</label>
+            <div class="rp-isi"><select id="toRumpun"></select><label class="check"><input type="checkbox" id="toRumpunOk"> Sudah benar</label></div>
+            <p class="small muted" id="toRumpunKet" style="margin:4px 0 0"></p></div>
+          <div class="mat-oto"><button class="btn btn-ghost btn-sm" type="button" id="toOto">Isi otomatis dari soal</button><span class="small muted" id="toOtoInfo" role="status">Menyiapkan deskripsi dan instruksi dari isi soal. Tulisan yang sudah ada tidak diubah.</span></div>
+          <label for="toDesk">Deskripsi singkat</label><input id="toDesk" placeholder="Opsional, tampil di kartu tryout">
+          <label for="toInstruksi">Instruksi (tampil sebelum peserta mulai)</label><textarea id="toInstruksi" style="min-height:80px;font-family:inherit;font-size:14px" placeholder="Opsional"></textarea>
           <div class="grid grid-3">
             <div><label>Akses</label><select id="toAkses"><option value="voucher">Wajib kode voucher</option><option value="gratis">Gratis terbuka (semua yang login)</option><option value="berbayar">Berbayar (lewat pembelian)</option></select></div>
             <div><label>Jadwal</label><select id="toJadwal"><option value="false">Tanpa jadwal (kapan saja)</option><option value="true">Pakai jadwal buka–tutup</option></select></div>
@@ -220,6 +225,7 @@
           <h2 style="margin:0">Daftar soal</h2>
           <div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" id="btnUnduhSoal" disabled>Unduh soal (Excel)</button>
           <button class="btn btn-ghost btn-sm hidden" id="btnPulihkan">Pulihkan urutan dari Excel</button>
+          <button class="btn btn-ghost btn-sm hidden" id="btnRumpunSoal" type="button">Rumpun soal</button>
           <button class="btn btn-primary btn-sm" id="btnTambahSoal" disabled>+ Tambah soal</button>
           <button class="btn btn-ghost btn-sm btn-hapus" id="btnKosongkan" disabled>Hapus semua soal</button></div>
         </div>
@@ -230,9 +236,11 @@
             <option value="pemb">Belum ada pembahasan</option>
             <option value="gbr">Butuh gambar, belum ada</option>
             <option value="topik">Belum ada topik</option>
+            <option value="rumpun" hidden disabled>Rumpun perlu dicek</option>
           </select>
           <input id="dsCari" type="search" placeholder="Cari nomor atau teks soal" aria-label="Cari soal">
         </div>
+        <div id="dsRumpun" class="hidden"></div>
         <div id="dsRingkas" class="small" style="margin:10px 0"></div>
         <div id="dsList"></div>
       </div>
@@ -501,9 +509,12 @@
         <form id="fMat">
           <input type="hidden" id="matId">
           <div class="grid grid-2">
-            <div><label>Kategori *</label><select id="matKat" required></select></div>
-            <div><label>Judul *</label><input id="matJudul" required maxlength="150"></div>
+            <div><label for="matKat">Kategori *</label><select id="matKat" required></select><p class="small muted" style="margin:4px 0 0">Menentukan siapa yang bisa membuka materi ini.</p></div>
+            <div><label for="matJudul">Judul *</label><input id="matJudul" required maxlength="150"></div>
           </div>
+          <div id="matRumpunBox" class="hidden"><label for="matRumpun">Rumpun atau topik</label>
+            <div class="rp-isi"><select id="matRumpun"></select><label class="check"><input type="checkbox" id="matRumpunOk"> Sudah benar</label></div>
+            <p class="small muted" id="matRumpunKet" style="margin:4px 0 0">Menentukan letaknya di daftar dan filter peserta. Tidak mengubah akses.</p></div>
           <label for="matRingkas">Ringkasan (tampil di daftar)</label><textarea id="matRingkas" maxlength="200" rows="2" class="mat-ringkas"></textarea>
           <div class="mat-oto"><button class="btn btn-ghost btn-sm" type="button" id="matOto">Isi otomatis dari materi</button><span class="small muted" id="matOtoInfo" role="status">Waktu baca dan ringkasan terisi sendiri saat kamu memilih PDF atau menulis artikel. Periksa sebelum menyimpan.</span></div>
           <div class="grid grid-3">
@@ -523,6 +534,7 @@
           <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit" id="matSimpan">Simpan materi</button><button class="btn btn-ghost" type="button" id="matReset">Kosongkan form</button></div>
         </form>
       </div>
+      <div class="card hidden" id="matRumpunCek"></div>
       <div class="card hidden" id="matLengkapi"></div>
       <div class="card"><h2>Daftar materi</h2><div id="matList" class="tbl-wrap"></div></div>
     </section>
@@ -743,6 +755,7 @@
       <div><label for="tsTopik">Topik</label><input id="tsTopik" list="tsTopikDaftar" autocomplete="off" placeholder="Opsional"><datalist id="tsTopikDaftar"></datalist></div>
     </div>
     <label for="tsSoal">Teks soal *</label><textarea id="tsSoal" rows="4" style="font-family:var(--font);font-size:15px"></textarea>
+    <div id="tsRumpunBox" class="hidden"><label for="tsRumpun">Rumpun atau topik</label><select id="tsRumpun"></select><p class="small muted" id="tsRumpunKet" role="status" style="margin:4px 0 0"></p></div>
     <label for="tsMode">Jenis penilaian</label>
     <select id="tsMode" style="width:auto;max-width:100%"><option value="kunci">Satu jawaban benar</option><option value="bobot">Berbobot 1–5 (TKP / Manajerial)</option></select>
     <div class="kr-opsi" id="tsOpsi"></div>
@@ -905,6 +918,75 @@
   }
   document.querySelectorAll(".pilihTo").forEach(buatPemilih);
 
+  // ================= RUMPUN SKB (v3_32) =================
+  // Usulan dari taksonomi-otomatis.js. Tanpa v3_32, RP.pohon kosong dan semua bagian rumpun tersembunyi.
+  const RP = { pohon: [], paket: {}, materi: {}, soal: {} }, KO = window.KelompokOtomatis;
+  const rpAda = () => RP.pohon.length > 0;
+  const rpNama = (id) => { const x = RP.pohon.find((y) => y.id === id); if (!x) return ""; const i = x.induk && RP.pohon.find((y) => y.id === x.induk); return (i ? i.nama + " › " : "") + x.nama; };
+  const rpTopik = (id) => (RP.pohon.find((y) => y.id === id) || {}).nama || "";
+  function rpOpsi(pilih, paket) {
+    const o = (x, n) => `<option value="${x.id}"${x.id === pilih ? " selected" : ""}>${esc(n || x.nama)}</option>`;
+    return `<option value="">Belum ditentukan</option>` + RP.pohon.filter((x) => !x.induk).map((r) => {
+      if (r.id === "campuran") return paket ? o(r) : "";
+      return `<optgroup label="${esc(r.nama)}">${o(r, r.nama + " (umum)")}${RP.pohon.filter((x) => x.induk === r.id).map((x) => o(x)).join("")}</optgroup>`;
+    }).join("");
+  }
+  async function rpMuat(jenis, ids) {
+    const kol = { paket: "tryout_id", materi: "material_id", soal: "question_id" }[jenis], h = {};
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await sb.from("klasifikasi").select(kol + ",taksonomi_id,status").in(kol, ids.slice(i, i + 100));
+      if (error) throw error;
+      (data || []).forEach((x) => { if (x[kol]) h[x[kol]] = { t: x.taksonomi_id, s: x.status }; });
+    }
+    RP[jenis] = h;
+  }
+  async function rpSimpan(jenis, baris) {
+    for (let i = 0; i < baris.length; i += 1000) await App.rpc("admin_simpan_klasifikasi", { p_jenis: jenis, p_baris: baris.slice(i, i + 1000) });
+    baris.forEach((b) => { if (b.t) RP[jenis][b.id] = { t: b.t, s: b.s }; else delete RP[jenis][b.id]; });
+  }
+  const rpGagal = (e) => App.toast("Rumpun belum tersimpan: " + App.pesanError(e), 7000);
+  const rpSiap = App.taksonomi("SKB").then((d) => { RP.pohon = (d && d.pohon) || []; });
+  const rpTebak = (q) => KO.tebak({ ...q, jawab: q.opsi && q.kunci ? q.opsi[q.kunci] : "" });
+  const rpKolomSoal = "id,nomor,subtes,topik,soal,opsi,kunci,bobot,pembahasan";
+
+  // Tinjauan kelompok, dipakai import, daftar soal, dan materi. l: [{ id, judul, ket, t, s, bukan }]; t dan s diubah di tempat.
+  function rpTinjau(el, l, satuan) {
+    const perlu = (x) => !x.bukan && x.s !== "dicek" && (!x.t || x.s === "perlu_dicek"), ragu = l.filter(perlu), pasti = l.filter((x) => !perlu(x));
+    const baris = (x) => `<div class="rp-baris" data-i="${l.indexOf(x)}"><p><b>${esc(x.judul)}</b>${x.ket ? ` <span class="muted">${esc(x.ket)}</span>` : ""}</p>
+      <div class="rp-isi"><select aria-label="Rumpun ${esc(x.judul)}">${rpOpsi(x.t)}</select><label class="check"><input type="checkbox"${x.s === "dicek" ? " checked" : ""}${x.t ? "" : " disabled"}> Sudah benar</label></div></div>`;
+    const n = {}; l.forEach((x) => { if (x.t) { const r = KO.rumpunDari(x.t); n[r] = (n[r] || 0) + 1; } });
+    const bukan = l.filter((x) => x.bukan && !x.t).length;
+    el.innerHTML = `<div class="rp-kotak"><h3>Rumpun ${satuan}</h3>
+      <p class="small">${l.filter((x) => x.t && !perlu(x)).length} dari ${l.length} ${satuan} sudah dikelompokkan${bukan ? `, ${bukan} bukan soal bidang hukum` : ""}. ${ragu.length ? `<span class="badge b-warn">${ragu.length} perlu dicek</span>` : '<span class="badge b-ok">Tidak ada yang perlu dicek</span>'}</p>
+      ${Object.keys(n).length ? `<ul class="rp-jumlah">${RP.pohon.filter((r) => n[r.id]).map((r) => `<li>${esc(r.nama)} <b>${n[r.id]}</b></li>`).join("")}</ul>` : ""}
+      ${ragu.length ? `<div class="rp-daftar">${ragu.map(baris).join("")}</div>` : ""}
+      ${pasti.length ? `<details><summary class="small">Lihat ${ragu.length ? pasti.length + " " + satuan + " lainnya" : "semua " + satuan}</summary><div class="rp-daftar rp-lain"></div></details>` : ""}</div>`;
+    const d = el.querySelector("details"); if (d) d.ontoggle = () => { const b = d.querySelector(".rp-lain"); if (d.open && !b.innerHTML) b.innerHTML = pasti.map(baris).join(""); };
+    el.onchange = (e) => {
+      const b = e.target.closest(".rp-baris"); if (!b) return;
+      const x = l[+b.dataset.i], sel = b.querySelector("select"), c = b.querySelector("input"); x.ubah = true;
+      if (e.target === sel) { x.t = sel.value || null; c.disabled = !x.t; c.checked = !!x.t; }
+      x.s = c.checked ? "dicek" : "perlu_dicek";
+    };
+  }
+
+  // pilihan rumpun di form (paket dan materi): usulan boleh mengganti usulan, tidak pernah mengganti pilihan admin
+  function rpForm(pre, paket) {
+    const sel = $(pre + "Rumpun"), ok = $(pre + "RumpunOk"), st = { tangan: false, awal: null };
+    const cocok = () => { ok.disabled = !sel.value; if (!sel.value) ok.checked = false; };
+    sel.onchange = () => { st.tangan = true; ok.checked = !!sel.value; cocok(); };
+    ok.onchange = () => { st.tangan = true; };
+    return {
+      isi(k) { st.awal = k || null; st.tangan = false; sel.innerHTML = rpOpsi(k ? k.t : "", paket); ok.checked = !!k && k.s === "dicek"; cocok(); },
+      usul(h) { if (!h.t || st.tangan || (st.awal && st.awal.s === "dicek")) return false; sel.innerHTML = rpOpsi(h.t, paket); ok.checked = false; st.s = h.s; st.usul = h.t; cocok(); return true; },
+      nilai() {
+        const t = sel.value || null, a = st.awal, s = ok.checked ? "dicek" : st.usul === t && !st.tangan ? st.s : a && a.t === t && a.s !== "dicek" ? a.s : "perlu_dicek";
+        return (a ? a.t : null) === t && (!t || a.s === s) ? null : { t, s };
+      },
+    };
+  }
+  const rfTo = rpForm("to", true), rfMat = rpForm("mat");
+
   // Daftar paket di tab Paket Try Out: dikelompokkan dengan kategori yang sama
   const stTo = { kat: ingatKat.get(), arsip: false };
   function tampilToList() {
@@ -915,7 +997,7 @@
     $("toSaring").querySelectorAll("[data-kat]").forEach((b) => (b.onclick = () => { stTo.kat = b.dataset.kat; tampilToList(); }));
     if ($("toArsip")) $("toArsip").onclick = () => { stTo.arsip = !stTo.arsip; tampilToList(); };
     $("toList").innerHTML = data.length ? `<table><thead><tr><th>Paket</th><th>Periode</th><th>Akses</th><th class="num">Soal</th><th></th></tr></thead><tbody>${data.map((t) => `<tr>
-      <td><b>${esc(t.judul)}</b> ${statusTo(t)[0]}</td>
+      <td><b>${esc(t.judul)}</b> ${statusTo(t)[0]}${rpAda() && t.program === "SKB" ? `<div class="small muted">${RP.paket[t.id] ? esc(rpNama(RP.paket[t.id].t)) : "Rumpun belum ditentukan"}${!RP.paket[t.id] || RP.paket[t.id].s === "perlu_dicek" ? ' <span class="badge b-warn">Perlu dicek</span>' : ""}</div>` : ""}</td>
       <td class="small">${t.pakai_jadwal === false ? "Tanpa jadwal" : App.fmtTgl(t.mulai) + "<br>s.d. " + App.fmtTgl(t.selesai)}<br>Ranking: ${t.mode_ranking === "langsung" ? "langsung" : t.mode_ranking === "tanggal" ? (t.pengumuman ? App.fmtTgl(t.pengumuman) : "belum diatur") : "setelah ditutup"}</td>
       <td>${t.mode_akses === "berbayar" ? '<span class="badge b-info">Berbayar</span>' : t.mode_akses === "voucher" ? '<span class="badge b-warn">Voucher</span>' : '<span class="badge b-ok">Gratis</span>'}</td>
       <td class="num">${jumlahSoal[t.id] != null ? jumlahSoal[t.id] : "…"}</td>
@@ -938,7 +1020,40 @@
     pemilih.forEach((p) => { const t = tryouts.find((x) => x.id === p.sel.value); if (t) p.st.kat = katTo(t); p.render(); });
     tampilToList();
     hitungSoal();
+    await rpSiap;
+    if (rpAda()) { try { await rpMuat("paket", tryouts.filter((t) => t.program === "SKB").map((t) => t.id)); tampilToList(); if ($("toRumpun").options.length < 2) rfTo.isi(RP.paket[$("toId").value]); aturRumpunTo(); } catch (e) { rpGagalMuat(e); } }
   }
+  const rpGagalMuat = (e) => App.toast("Daftar rumpun belum terbaca: " + App.pesanError(e), 6000);
+  const aturRumpunTo = () => $("toRumpunBox").classList.toggle("hidden", !rpAda() || $("toProgram").value !== "SKB");
+  // Isi otomatis paket: hanya kolom kosong atau yang tadi diisi otomatis
+  let toOtoIsi = { d: null, i: null };
+  const OTO_INFO = $("toOtoInfo").textContent;
+  async function otoPaket() {
+    const id = $("toId").value, info = $("toOtoInfo"), b = $("toOto"), program = $("toProgram").value, tipe = $("toTipe").value; b.disabled = true;
+    try {
+      let l = [];
+      if (id) {
+        info.textContent = "Membaca soal…";
+        const { data, error } = await sb.from("questions").select(rpKolomSoal).eq("tryout_id", id).order("nomor"); if (error) throw error; l = data || [];
+        if (rpAda() && program === "SKB") await rpMuat("soal", l.map((q) => q.id));
+      }
+      if (id !== $("toId").value) return;
+      const kel = l.map((q) => RP.soal[q.id] || rpTebak(q)), skb = rpAda() && program === "SKB", isi = [], tetap = [];
+      const taruh = (el, k, nama, v) => { if (!v) return; if (!el.value.trim() || el.value === toOtoIsi[k]) { el.value = toOtoIsi[k] = v; isi.push(nama); } else tetap.push(nama); };
+      if (skb && l.length) {
+        const h = KO.paket(kel, $("toJudul").value);
+        if (rfTo.usul(h)) isi.push("rumpun" + (h.s === "perlu_dicek" ? " (perlu dicek)" : "")); else if ($("toRumpun").value) tetap.push("rumpun");
+      }
+      const nama = new Map(l.map((q, i) => [q, skb && kel[i].t && kel[i].t.includes("/") ? rpTopik(kel[i].t) : ""]));
+      taruh($("toDesk"), "d", "deskripsi", KO.deskripsi(l, { program, tipe, nama: (q) => nama.get(q) }));
+      taruh($("toInstruksi"), "i", "instruksi", KO.instruksi(l, { program, tipe, benar: $("toBenar").value, salah: $("toSalah").value }));
+      const besar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      info.textContent = [isi.length ? besar(isi.join(", ")) + " terisi. Periksa sebelum menyimpan." : "", tetap.length ? besar(tetap.join(", ")) + " sudah ada, jadi tidak diubah. Kosongkan dulu kalau ingin diisi ulang." : "",
+        l.length ? "" : "Paket ini belum punya soal. Deskripsi disiapkan setelah soal diimport."].filter(Boolean).join(" ");
+    } catch (e) { info.textContent = "Soal belum terbaca: " + App.pesanError(e); }
+    finally { b.disabled = false; }
+  }
+  $("toOto").onclick = otoPaket;
   function isiFormTo(t, gulir = true) {
     $("toFormJudul").textContent = t ? "Ubah paket" : "Buat paket Try Out";
     $("toId").value = t ? t.id : "";
@@ -963,6 +1078,7 @@
     $("toAcakOpsi").checked = !!(t && t.acak_opsi);
     $("toPemb").value = t ? t.pembahasan : "langsung";
     if (!t) isiDefault();
+    rfTo.isi(t && RP.paket[t.id]); toOtoIsi = { d: null, i: null }; $("toOtoInfo").textContent = OTO_INFO; aturRumpunTo();
     aturFormTo();
     if (gulir) window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -986,7 +1102,7 @@
     $("toBenar").value = 5; $("toSalah").value = 0;
     if ($("toTipe").value === "MINI" && $("toAkses").value === "voucher") { $("toAkses").value = "gratis"; aturFormTo(); }
   }
-  $("toProgram").onchange = isiDefault; $("toTipe").onchange = isiDefault;
+  $("toProgram").onchange = () => { isiDefault(); aturRumpunTo(); }; $("toTipe").onchange = isiDefault;
   $("toReset").onclick = () => isiFormTo(null);
   isiFormTo(null, false);
   $("fTo").onsubmit = async (e) => {
@@ -1009,8 +1125,10 @@
     };
     if (jadwal && new Date(row.selesai) <= new Date(row.mulai)) return App.toast("Waktu ditutup harus setelah waktu dibuka");
     const id = $("toId").value;
-    const { error } = id ? await sb.from("tryouts").update(row).eq("id", id) : await sb.from("tryouts").insert(row);
+    const rp = rpAda() && program === "SKB" ? rfTo.nilai() : null;
+    const { data: brs, error } = id ? await sb.from("tryouts").update(row).eq("id", id) : await sb.from("tryouts").insert(row).select("id").maybeSingle();
     if (error) return App.toast(App.pesanError(error));
+    if (rp && (id || brs)) { try { await rpSimpan("paket", [{ id: id || brs.id, ...rp }]); } catch (er) { rpGagal(er); isiFormTo(null); muatTo(); return; } }
     App.toast("Paket tersimpan"); isiFormTo(null); muatTo();
   };
 
@@ -1023,9 +1141,21 @@
     try {
       const baru = await App.rpc("admin_salin_paket", { p_tryout: id, p_judul: judul.trim() });
       App.toast("Paket disalin. Periksa jadwal & akses, lalu ubah \"Tampilkan ke peserta?\" menjadi Ya.", 7000);
+      if (rpAda() && t.program === "SKB") { try { await salinRumpun(id, baru); } catch (er) { rpGagal(er); } }
       stTo.arsip = true; await muatTo();
       const b = tryouts.find((x) => x.id === baru); if (b) isiFormTo(b);
     } catch (e) { App.toast(pesanHapus(e), 7000); }
+  }
+
+  // salinan paket membawa kelompok paket dan kelompok soalnya (dicocokkan per nomor)
+  async function salinRumpun(dari, ke) {
+    if (RP.paket[dari]) await rpSimpan("paket", [{ id: ke, ...RP.paket[dari] }]);
+    const [a, b] = await Promise.all([dari, ke].map((x) => sb.from("questions").select("id,nomor,soal").eq("tryout_id", x).order("nomor")));
+    if (a.error || b.error) throw a.error || b.error;
+    await rpMuat("soal", a.data.map((q) => q.id));
+    const no = new Map(a.data.map((q) => [q.nomor, q]));
+    const baris = b.data.map((q) => { const l = no.get(q.nomor); return l && l.soal === q.soal && RP.soal[l.id] ? { id: q.id, ...RP.soal[l.id] } : null; }).filter(Boolean);
+    if (baris.length) await rpSimpan("soal", baris);
   }
 
   // hapus paket: tampilkan dulu apa saja yang ikut terhapus; ditolak server bila sudah dikerjakan/dibeli
@@ -1404,6 +1534,7 @@
 
   // ================= SOAL =================
   let daftarSoal = [], riwayatSoal = {};
+  let rpSoalOn = false;
   async function infoSoal() {
     const id = $("soalTo").value; if (!id) return;
     aturPratinjau(); $("btnPulihkan").classList.toggle("hidden", !urutExcel(id));
@@ -1413,6 +1544,10 @@
     if (id !== $("soalTo").value) return;
     const { data: rw } = await sb.from("soal_riwayat").select("nomor,versi,kolom,sebelum,sesudah,pengaruh_skor,alasan,oleh_email,waktu").eq("tryout_id", id).order("waktu", { ascending: false });
     riwayatSoal = {}; (rw || []).forEach((r) => (riwayatSoal[r.nomor] = riwayatSoal[r.nomor] || []).push(r));
+    const skb = rpAda() && (tryouts.find((x) => x.id === id) || {}).program === "SKB";
+    if (skb) { try { await rpMuat("soal", data.map((q) => q.id)); } catch (e) { rpGagalMuat(e); } if (id !== $("soalTo").value) return; }
+    rpSoalOn = skb; $("btnRumpunSoal").classList.toggle("hidden", !skb || !data.length); $("dsRumpun").classList.add("hidden");
+    const op = $("dsFilter").querySelector('[value="rumpun"]'); op.hidden = op.disabled = !skb; if (!skb && $("dsFilter").value === "rumpun") $("dsFilter").value = "";
     daftarSoal = data; tampilDaftar(); $("periksaHasil").innerHTML = ""; $("btnTambahSoal").disabled = false;
     const n = {}; data.forEach((q) => (n[q.subtes] = (n[q.subtes] || 0) + 1));
     const t = tryouts.find((x) => x.id === id);
@@ -1550,7 +1685,22 @@
     pemb: !String(q.pembahasan || "").trim(),
     gbr: !q.gambar && /\b(gambar|tabel|grafik|diagram|figur)\b/i.test(q.soal || ""),
     topik: !String(q.topik || "").trim(),
+    rumpun: rpSoalOn && (RP.soal[q.id] ? RP.soal[q.id].s === "perlu_dicek" : rpTebak(q).sebab !== "bukan"),
   });
+  // tinjau rumpun soal paket yang sudah ada: yang belum punya kelompok diberi usulan
+  $("btnRumpunSoal").onclick = () => {
+    const box = $("dsRumpun"); if (!box.classList.contains("hidden")) return box.classList.add("hidden");
+    const l = daftarSoal.map((q) => { const k = RP.soal[q.id], h = k || rpTebak(q); return { id: q.id, judul: "No. " + q.nomor, ket: App.potongMath(q.soal || "", 160), t: h.t, s: h.s, bukan: !k && h.sebab === "bukan", ubah: !k && !!h.t }; });
+    box.innerHTML = '<div></div><div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm">Simpan rumpun soal</button></div>';
+    rpTinjau(box.firstChild, l, "soal"); box.classList.remove("hidden");
+    const b = box.querySelector(".btn-primary");
+    b.onclick = async () => {
+      const baris = l.filter((x) => x.ubah).map((x) => ({ id: x.id, t: x.t, s: x.s || "perlu_dicek" }));
+      if (!baris.length) return App.toast("Belum ada yang diubah");
+      b.disabled = true;
+      try { await rpSimpan("soal", baris); App.toast(`Rumpun ${baris.length} soal tersimpan`); box.classList.add("hidden"); tampilDaftar(); } catch (e) { rpGagal(e); b.disabled = false; }
+    };
+  };
   const kunciTeks = (q) => (q.bobot && Object.keys(q.bobot).length
     ? HURUF_OPSI.filter((k) => q.bobot[k] != null).map((k) => k + q.bobot[k]).join(",") : (q.kunci || ""));
   function tampilDaftar() {
@@ -1561,7 +1711,7 @@
     if (!daftarSoal.length) { $("dsRingkas").textContent = ""; $("dsList").innerHTML = '<p class="small muted">Belum ada soal di paket ini.</p>'; return; }
     const nP = hit("pemb"), nG = hit("gbr"), nT = hit("topik");
     $("dsRingkas").innerHTML = `<b>${daftarSoal.length}</b> soal · ` +
-      [[nP, "belum ada pembahasan"], [nG, "butuh gambar"], [nT, "tanpa topik"]]
+      [[nP, "belum ada pembahasan"], [nG, "butuh gambar"], [nT, "tanpa topik"], ...(rpSoalOn ? [[hit("rumpun"), "rumpun perlu dicek"]] : [])]
         .map(([n, l]) => `<span class="badge ${n ? "b-warn" : "b-ok"}">${n} ${l}</span>`).join(" ");
     const tampil = semua.filter(({ q, t }) => (!f || t[f]) &&
       (!cari || String(q.nomor) === cari || (q.soal || "").toLowerCase().includes(cari)));
@@ -1571,6 +1721,8 @@
       return `<article class="ds-item">
         <div class="ds-kepala"><b>No. ${q.nomor}</b> <span class="badge b-info">${esc(q.subtes)}</span>${q.versi > 1 ? ` <span class="badge b-warn" title="Sudah dikoreksi">versi ${q.versi}</span>` : ""}
           ${q.topik ? `<span class="q-topik">${esc(q.topik)}</span>` : ""}
+          ${RP.soal[q.id] ? `<span class="small muted">${esc(rpNama(RP.soal[q.id].t))}</span>` : ""}
+          ${t.rumpun ? '<span class="badge b-warn">Rumpun perlu dicek</span>' : ""}
           ${t.pemb ? '<span class="badge b-warn">Belum ada pembahasan</span>' : ""}
           ${t.gbr ? '<span class="badge b-bad">Gambar belum ada</span>' : ""}</div>
         ${q.gambar ? `<a href="${esc(q.gambar)}" target="_blank" rel="noopener"><img class="ds-gbr" src="${esc(q.gambar)}" alt="Gambar soal no. ${q.nomor}" loading="lazy"></a>` : ""}
@@ -1723,9 +1875,19 @@
     $("tsNomor").value = n + 1; $("tsNomor").max = n + 1;
     $("tsNomorInfo").textContent = n ? `${n + 1} = di akhir. Nomor lebih kecil: soal sesudahnya mundur satu nomor.` : "Soal pertama paket ini.";
     $("tsPesan").innerHTML = ""; isiOpsiTambah(); pratinjauTambah();
+    $("tsRumpunBox").classList.toggle("hidden", !rpSoalOn); tsRp = { tangan: false, s: null }; $("tsRumpun").innerHTML = rpOpsi(""); $("tsRumpunKet").textContent = "Terisi sendiri dari topik dan teks soal. Bisa diubah.";
     $("modalTambah").classList.remove("hidden"); $("tsKat").focus();
   };
   $("tsMode").onchange = isiOpsiTambah;
+  let tsRp = { tangan: false, s: null }, tsRpTmr;
+  function usulTambah() {
+    clearTimeout(tsRpTmr); if (!rpSoalOn || tsRp.tangan) return;
+    const h = KO.tebak({ subtes: $("tsKat").value, topik: $("tsTopik").value, soal: $("tsSoal").value, jawab: ($("tsO" + $("tsKunci").value) || {}).value, pembahasan: $("tsPemb").value });
+    $("tsRumpun").value = h.t || ""; tsRp.s = h.s;
+    $("tsRumpunKet").textContent = h.sebab === "bukan" ? "Soal ini tidak perlu rumpun." : !h.t ? "Belum bisa ditebak. Isi topik, atau pilih sendiri." : h.s === "perlu_dicek" ? "Usulan ini perlu dicek. Ganti bila kurang tepat." : "Usulan dari topik dan teks soal. Bisa diubah.";
+  }
+  $("tsRumpun").onchange = () => { tsRp.tangan = true; $("tsRumpunKet").textContent = "Dipilih sendiri."; };
+  $("fTambah").addEventListener("input", (e) => { if (e.target.id !== "tsRumpun") { clearTimeout(tsRpTmr); tsRpTmr = setTimeout(usulTambah, 250); } });
   $("tsKat").addEventListener("change", () => { if (/^tkp$|manajerial|sosio/i.test($("tsKat").value.trim()) && $("tsMode").value !== "bobot") { $("tsMode").value = "bobot"; isiOpsiTambah(); } });
   $("fTambah").addEventListener("input", () => { $("tsPesan").innerHTML = ""; pratinjauTambah(); });
   $("tsBatal").onclick = tutupTambah;
@@ -1760,7 +1922,14 @@
       soal.gambar = g.url; $("tsPesan").innerHTML = "";
     }
     try {
+      usulTambah();
       const no = await App.rpc("admin_tambah_soal", { p_tryout: id, p_soal: soal, p_nomor: nomor });
+      if (rpSoalOn && $("tsRumpun").value) {
+        try {
+          const { data: q, error } = await sb.from("questions").select("id").eq("tryout_id", id).eq("nomor", no).maybeSingle(); if (error) throw error;
+          if (q) await rpSimpan("soal", [{ id: q.id, t: $("tsRumpun").value, s: tsRp.tangan ? "dicek" : tsRp.s || "perlu_dicek" }]);
+        } catch (er) { rpGagal(er); }
+      }
       tutupTambah(); App.toast(`Soal ditambahkan sebagai no. ${no}`);
       jumlahSoal[id] = (jumlahSoal[id] || 0) + 1; infoSoal(); hitungSoal();
     } catch (err) { pesan(esc(pesanHapus(err))); }
@@ -2119,6 +2288,13 @@
   }
   // Try Out SKB Hukum: soal disimpan sesuai urutan baris Excel (peserta mengerjakan dengan urutan yang sama)
   function urutExcel(id) { const t = tryouts.find((x) => x.id === id); return !!t && t.program === "SKB" && (t.tipe || "FULL") === "FULL"; }
+  let kelImport = null;
+  async function simpanKelImport(id, kel) {
+    const { data, error } = await sb.from("questions").select("id,nomor,soal").eq("tryout_id", id).order("nomor"); if (error) throw error;
+    const baris = data.map((q, i) => (kel[i] && kel[i].t && kel[i].soal === q.soal ? { id: q.id, t: kel[i].t, s: kel[i].s || "perlu_dicek" } : null)).filter(Boolean);
+    if (baris.length) await rpSimpan("soal", baris);
+    return baris.length;
+  }
   async function periksa() {
     const giliran = ++nPeriksa;
     siapImport = null; ganda = null; $("btnImport").disabled = true;
@@ -2251,7 +2427,17 @@
     if (err.length) html += `<div class="err-list">${err.map(esc).join("<br>")}</div>`;
     if (warn.length) html += `<details style="margin-top:8px"><summary class="small">${warn.length} catatan (tidak wajib diperbaiki)</summary><div class="small muted">${warn.map(esc).join("<br>")}</div></details>`;
     if (hasil.length) html += `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Kategori</th><th>Topik</th><th>Soal</th><th>Kunci</th></tr></thead><tbody>${hasil.slice(0, 5).map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.subtes)}</td><td class="small">${esc(q.topik || "-")}</td><td class="small">${App.mt(App.potongMath(q.soal, 90))}</td><td class="small">${q.kunci || Object.entries(q.bobot).map(([k, v]) => k + v).join(",")}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Menampilkan 5 soal pertama.</p>`;
+    kelImport = null; await rpSiap;
+    const pkt = tryouts.find((x) => x.id === $("soalTo").value);
+    if (rpAda() && hasil.length && !err.length && pkt && pkt.program === "SKB") {
+      // import ulang: kelompok yang sudah dicek admin dipakai lagi untuk soal yang teksnya sama
+      const lama = new Map(daftarSoal.filter((q) => RP.soal[q.id] && RP.soal[q.id].s === "dicek").map((q) => [q.soal, RP.soal[q.id]]));
+      kelImport = hasil.map((q, i) => { const h = lama.get(q.soal) || rpTebak(q); return { judul: `No. ${i + 1}`, ket: App.potongMath(q.soal, 160), soal: q.soal, t: h.t, s: h.s, bukan: h.sebab === "bukan" }; });
+      html += '<div id="cekRumpun"></div>';
+    }
+    if (giliran !== nPeriksa) return;
     $("cekHasil").innerHTML = html;
+    if (kelImport) rpTinjau($("cekRumpun"), kelImport, "soal");
     if (!err.length && hasil.length) { siapImport = hasil.map(({ _baris, ...q }) => q); $("btnImport").disabled = !!ganda; }
     if (ganda) {
       $("gdSetuju").onchange = (e) => { $("btnImport").disabled = !(siapImport && e.target.checked); };
@@ -2309,8 +2495,15 @@
     const baru = siapImport.length, turun = lama && baru < lama ? `\n\n⚠ Jumlah soal BERKURANG ${lama - baru} soal. Pastikan file yang dipilih sudah benar.` : "";
     if (!confirm(`Paket: [${namaKat(t)}] ${t.judul}\n\nSoal sekarang: ${lama} soal (${rinci(daftarSoal)})\nSoal baru      : ${baru} soal (${rinci(siapImport)})${turun}\n\n${lama ? "Semua " + lama + " soal lama akan DIGANTI. Lanjutkan?" : "Import soal ke paket ini?"}`)) return;
     $("btnImport").disabled = true;
-    try { const n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); App.toast(n + " soal berhasil diimport"); jumlahSoal[id] = n; infoSoal(); hitungSoal(); }
-    catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; }
+    const kel = kelImport; let n;
+    try { n = await App.rpc("admin_import_soal", { p_tryout: id, p_soal: siapImport }); }
+    catch (e) { App.toast(App.pesanError(e), 7000); $("btnImport").disabled = false; return; }
+    App.toast(n + " soal berhasil diimport"); jumlahSoal[id] = n; siapImport = null; kelImport = null;
+    let ket = "";
+    if (kel) { try { ket = ` Rumpun ${await simpanKelImport(id, kel)} soal ikut tersimpan.`; } catch (e) { rpGagal(e); ket = " Rumpun soal belum tersimpan. Buka Rumpun soal di bawah untuk mencoba lagi."; } }
+    $("cekHasil").innerHTML = `<div class="alert alert-info"><b>${n} soal sudah masuk ke paket "${esc(t.judul)}".</b>${ket}<div style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" id="ciLengkapi">Siapkan deskripsi dan instruksi paket</button></div></div>`;
+    $("ciLengkapi").onclick = () => { bukaUbahPaket(id); otoPaket(); };
+    infoSoal(); hitungSoal();
   };
   const H = ["kategori", "topik", "soal", "A", "B", "C", "D", "E", "kunci", "pembahasan", "gambar"];
   $("panduanRumus").innerHTML = App.panduanRumus();
@@ -2374,6 +2567,28 @@
       App.toast("Materi dihapus"); if ($("matId").value === x.id) isiFormMat(null); muatMateri();
     }));
     kartuLengkapi();
+    await rpSiap; const skb = rpAda() && prog === "SKB";
+    if (skb) { try { await rpMuat("materi", mats.map((x) => x.id)); } catch (e) { rpGagalMuat(e); } if (prog !== $("mProg").value) return; }
+    $("matRumpunBox").classList.toggle("hidden", !skb); if (skb && $("matRumpun").options.length < 2) rfMat.isi(RP.materi[$("matId").value]);
+    kartuRumpunMat(skb);
+  }
+  // ---------- rumpun materi: usulan dari judul dan kategori ----------
+  const tebakMat = (judul, kat, ringkas) => KO.tebak({ subtes: kat, topik: judul, soal: ringkas });
+  const namaKatMat = (id) => (kats.find((c) => c.id === id) || {}).nama || "";
+  function usulMat() { if (rpAda() && $("mProg").value === "SKB" && $("matJudul").value.trim()) rfMat.usul(tebakMat($("matJudul").value, namaKatMat($("matKat").value), $("matRingkas").value)); }
+  $("matJudul").addEventListener("change", usulMat); $("matKat").addEventListener("change", usulMat);
+  function kartuRumpunMat(skb) {
+    const box = $("matRumpunCek"), l = !skb ? [] : mats.map((x) => { const k = RP.materi[x.id], h = k || tebakMat(x.judul, namaKatMat(x.category_id), x.ringkasan); return { id: x.id, judul: x.judul, ket: namaKatMat(x.category_id), t: h.t, s: k ? k.s : "perlu_dicek", ubah: !k && !!h.t }; });
+    box.classList.toggle("hidden", !l.length); if (!l.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div></div><div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm">Simpan rumpun materi</button></div>';
+    rpTinjau(box.firstChild, l, "materi");
+    const b = box.querySelector(".btn-primary");
+    b.onclick = async () => {
+      const baris = l.filter((x) => x.ubah).map((x) => ({ id: x.id, t: x.t, s: x.s }));
+      if (!baris.length) return App.toast("Belum ada yang diubah");
+      b.disabled = true;
+      try { await rpSimpan("materi", baris); App.toast(`Rumpun ${baris.length} materi tersimpan`); kartuRumpunMat(true); } catch (e) { rpGagal(e); b.disabled = false; }
+    };
   }
   // ---------- waktu baca + ringkasan otomatis (materi-otomatis.js) ----------
   // Hanya mengisi kolom yang kosong atau yang tadi diisi otomatis; tulisan admin tidak ditimpa kecuali tombol ditekan.
@@ -2479,7 +2694,7 @@
     $("matIsi").value = (x && x.isi) || ""; $("matPdf").value = ""; $("matYt").value = x && x.youtube_id ? "https://www.youtube.com/watch?v=" + x.youtube_id : "";
     $("pdfLama").textContent = x && x.pdf_path ? "(sudah ada file; pilih file baru hanya untuk mengganti)" : "";
     $("matGratis").checked = !!(x && x.gratis); $("matStatus").value = x ? x.status : "draft";
-    aturTipe();
+    rfMat.isi(x && RP.materi[x.id]); aturTipe();
     if (x) $("fMat").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   $("matReset").onclick = () => isiFormMat(null);
@@ -2510,10 +2725,14 @@
       } else if (matLama && matLama.pdf_path) row.pdf_path = matLama.pdf_path;
       else return App.toast("Pilih file PDF");
     }
-    const res = id ? await sb.from("learning_materials").update(row).eq("id", id) : await sb.from("learning_materials").insert(row);
+    if (!id) usulMat();
+    const rp = rpAda() && $("mProg").value === "SKB" ? rfMat.nilai() : null;
+    const res = id ? await sb.from("learning_materials").update(row).eq("id", id) : await sb.from("learning_materials").insert(row).select("id").maybeSingle();
     if (res.error) { if (fileBaru) await sb.storage.from("materi").remove([fileBaru]); return App.toast(App.pesanError(res.error)); }
     if (matLama && matLama.pdf_path && matLama.pdf_path !== row.pdf_path) await sb.storage.from("materi").remove([matLama.pdf_path]);
-    App.toast(row.status === "published" ? "Materi tersimpan dan sudah tampil ke peserta" : "Materi tersimpan sebagai draft");
+    let rpOk = true;
+    if (rp && (id || res.data)) { try { await rpSimpan("materi", [{ id: id || res.data.id, ...rp }]); } catch (er) { rpOk = false; rpGagal(er); } }
+    if (rpOk) App.toast(row.status === "published" ? "Materi tersimpan dan sudah tampil ke peserta" : "Materi tersimpan sebagai draft");
     isiFormMat(null); muatMateri();
   };
 
