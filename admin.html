@@ -987,6 +987,34 @@
   }
   const rfTo = rpForm("to", true), rfMat = rpForm("mat");
 
+  // ---------- nomor urut nama kembar ----------
+  // Nama sama = teks setelah garis tegak sama, tanpa membedakan huruf besar dan angka di akhir ("KUHP 2", "KUHP (2)"). Tahun bukan nomor.
+  const urai = (j) => { const m = String(j || "").trim().match(/^(.*?)(?:\s+(\d{1,2})|\s*\((\d{1,2})\))?$/s), a = m[1].trim(); return { asli: a, no: +(m[2] || m[3]) || 0, kurung: !!m[3], awalan: a.includes("|") ? a.split("|")[0].trim().toLowerCase() : "", kunci: a.split("|").pop().replace(/\s+/g, " ").trim().toLowerCase() }; };
+  // lain: [{ id, judul, created_at }]. Hasil: { ini, ubah: [{ id, dari, ke }] } atau null bila tidak bentrok.
+  function nomoriNama(judul, lain, dibuat) {
+    const u = urai(judul), grup = lain.map((x) => ({ ...x, ...urai(x.judul) })).filter((x) => x.kunci === u.kunci && (!x.awalan || !u.awalan || x.awalan === u.awalan));
+    if (!u.kunci || !grup.length) return null;
+    const polos = grup.filter((x) => !x.no), bentrok = u.no && grup.some((x) => x.no === u.no);
+    if (u.no && !bentrok && !polos.length) return null;
+    const pakai = new Set(grup.map((x) => x.no).filter(Boolean)), kurung = [u, ...grup].some((x) => x.kurung), tulis = (x, n) => x.asli + (kurung ? ` (${n})` : " " + n);
+    if (u.no && !bentrok) pakai.add(u.no);
+    const bebas = () => { let n = 1; while (pakai.has(n)) n++; pakai.add(n); return n; };
+    const ini = { ini: true, asli: u.asli, created_at: dibuat || "9999" }, antre = [...polos, ...(u.no ? [] : [ini])].sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    let baru = String(judul).trim(); const ubah = [];
+    antre.forEach((x) => { if (x.ini && !dibuat) return; const n = bebas(); if (x.ini) baru = tulis(x, n); else ubah.push({ id: x.id, dari: x.judul, ke: tulis(x, n) }); });
+    if (bentrok || (!u.no && !dibuat)) baru = tulis(u, Math.max(0, ...pakai) + 1);
+    return { ini: baru, ubah };
+  }
+  // tanya dulu; batal = nama disimpan seperti yang ditulis
+  function tawarNomor(judul, lain, dibuat) {
+    const h = nomoriNama(judul, lain, dibuat); if (!h) return { ini: judul, ubah: [] };
+    const baris = [`Yang ini: "${h.ini}"`, ...h.ubah.map((x) => `Yang lama: "${x.dari}" menjadi "${x.ke}"`)].join("\n");
+    return confirm(`Nama ini sudah dipakai. Beri nomor supaya tidak tertukar?\n\n${baris}\n\nHanya namanya yang berubah. Tekan Batal untuk menyimpan nama seperti yang ditulis.`) ? h : { ini: judul, ubah: [] };
+  }
+  async function simpanNomor(tabel, ubah) {
+    for (const x of ubah) { const { error } = await sb.from(tabel).update({ judul: x.ke }).eq("id", x.id); if (error) return App.toast(`"${x.dari}" belum berganti nama: ${App.pesanError(error)}`, 7000); }
+  }
+
   // Daftar paket di tab Paket Try Out: dikelompokkan dengan kategori yang sama
   const stTo = { kat: ingatKat.get(), arsip: false };
   function tampilToList() {
@@ -1124,10 +1152,13 @@
       acak_soal: $("toAcakSoal").checked, acak_opsi: $("toAcakOpsi").checked, pembahasan: $("toPemb").value,
     };
     if (jadwal && new Date(row.selesai) <= new Date(row.mulai)) return App.toast("Waktu ditutup harus setelah waktu dibuka");
-    const id = $("toId").value;
+    const id = $("toId").value, sendiri = tryouts.find((x) => x.id === id);
+    const nomor = tawarNomor(row.judul, tryouts.filter((x) => x.id !== id && katTo(x) === katTo(row)), sendiri && sendiri.created_at);
+    row.judul = nomor.ini;
     const rp = rpAda() && program === "SKB" ? rfTo.nilai() : null;
     const { data: brs, error } = id ? await sb.from("tryouts").update(row).eq("id", id) : await sb.from("tryouts").insert(row).select("id").maybeSingle();
     if (error) return App.toast(App.pesanError(error));
+    await simpanNomor("tryouts", nomor.ubah);
     if (rp && (id || brs)) { try { await rpSimpan("paket", [{ id: id || brs.id, ...rp }]); } catch (er) { rpGagal(er); isiFormTo(null); muatTo(); return; } }
     App.toast("Paket tersimpan"); isiFormTo(null); muatTo();
   };
@@ -2527,7 +2558,7 @@
     if (k.error) { $("katList").innerHTML = `<div class="alert alert-bad">${esc(/categories/.test(k.error.message) ? "Tabel materi belum ada. Jalankan migrasi v3_fondasi.sql." : App.pesanError(k.error))}</div>`; return; }
     kats = k.data;
     const ids = kats.map((c) => c.id);
-    const m = ids.length ? await sb.from("learning_materials").select("id,category_id,judul,ringkasan,tipe,isi,pdf_path,youtube_id,durasi_menit,urutan,gratis,status,updated_at").in("category_id", ids).order("urutan").order("judul") : { data: [] };
+    const m = ids.length ? await sb.from("learning_materials").select("id,category_id,judul,ringkasan,tipe,isi,pdf_path,youtube_id,durasi_menit,urutan,gratis,status,created_at,updated_at").in("category_id", ids).order("urutan").order("judul") : { data: [] };
     if (m.error) return App.toast(App.pesanError(m.error));
     mats = m.data;
     $("katList").innerHTML = kats.length ? `<table><thead><tr><th>Kategori</th><th class="num">Materi</th><th class="num">Urutan</th><th></th></tr></thead><tbody>${kats.map((c) => `<tr>
@@ -2709,6 +2740,7 @@
       gratis: $("matGratis").checked, status: $("matStatus").value, updated_at: new Date().toISOString(),
       isi: null, pdf_path: null, youtube_id: null };
     let fileBaru = null;
+    const nomor = tawarNomor(row.judul, mats.filter((x) => x.id !== id), matLama && matLama.created_at);
     if (tipe === "artikel") { row.isi = $("matIsi").value.trim(); if (!row.isi) return App.toast("Isi artikel wajib diisi"); }
     if (tipe === "video") { row.youtube_id = ytId($("matYt").value); if (!row.youtube_id) return App.toast("Tautan YouTube tidak dikenali"); }
     if (tipe === "pdf") {
@@ -2726,9 +2758,11 @@
       else return App.toast("Pilih file PDF");
     }
     if (!id) usulMat();
+    row.judul = nomor.ini;
     const rp = rpAda() && $("mProg").value === "SKB" ? rfMat.nilai() : null;
     const res = id ? await sb.from("learning_materials").update(row).eq("id", id) : await sb.from("learning_materials").insert(row).select("id").maybeSingle();
     if (res.error) { if (fileBaru) await sb.storage.from("materi").remove([fileBaru]); return App.toast(App.pesanError(res.error)); }
+    await simpanNomor("learning_materials", nomor.ubah);
     if (matLama && matLama.pdf_path && matLama.pdf_path !== row.pdf_path) await sb.storage.from("materi").remove([matLama.pdf_path]);
     let rpOk = true;
     if (rp && (id || res.data)) { try { await rpSimpan("materi", [{ id: id || res.data.id, ...rp }]); } catch (er) { rpOk = false; rpGagal(er); } }
