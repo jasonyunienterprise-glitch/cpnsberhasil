@@ -109,3 +109,12 @@ $P -d uji_cpns -c "set uji.uid = '31000000-0000-0000-0000-000000000004'; select 
 for i in 1 2; do $P -d uji_cpns -c "set uji.uid = '00000000-0000-0000-0000-0000000000ad'; begin; select public.admin_proses_pesanan_potongan((select id from public.pesanan_potongan where user_id = '31000000-0000-0000-0000-000000000004'), 'aktifkan'); select pg_sleep(0.6); commit;" > /dev/null 2>&1 & done; wait
 R="$R/$($P -d uji_cpns -tA -c "select count(*) from public.entitlements where user_id = '31000000-0000-0000-0000-000000000004'")"
 [ "$R" = "3/1/1" ] && echo '976. SEMUA kiriman bersamaan aman' || { echo "GAGAL 976: $R"; exit 1; }
+# v3.32 tidak boleh mengubah satu pun baris tabel lama
+SIDIK="select md5(string_agg(x, '|' order by x)) from (select t::text x from public.tryouts t union all select q::text from public.questions q union all select m::text from public.learning_materials m union all select c::text from public.categories c union all select e::text from public.entitlements e union all select a::text from public.attempts a) z"
+S0=$($P -d uji_cpns -tA -c "$SIDIK")
+$P -d uji_cpns -f ../v3_32_rumpun_skb.sql > /dev/null
+$P -d uji_cpns -f ../v3_32_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_32_rumpun_skb.sql > /dev/null
+$P -d uji_cpns -f ../v3_32_rumpun_skb.sql > /dev/null   # harus aman dijalankan ulang
+[ "$S0" = "$($P -d uji_cpns -tA -c "$SIDIK")" ] && echo '980. SEMUA tabel lama tidak berubah oleh v3.32' || { echo 'GAGAL 980'; exit 1; }
+$P -d uji_cpns -f 33_uji_v3_32.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
