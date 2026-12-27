@@ -14,6 +14,9 @@ body{--ps-tinta:var(--navy)}html.gelap body{--ps-tinta:var(--aksen)}
 .kr-lajur .kr-isi{position:absolute;left:0;right:0;bottom:154px}
 .kr-jendela{position:absolute;left:50%;bottom:154px;width:150px;height:124px;margin-left:-75px;border:3px solid var(--yellow);border-radius:14px;pointer-events:none}
 .kr-lewat{color:var(--line-2)}
+.kr-garis{border-bottom:3px solid var(--ps-tinta)}
+.kr-kunci .kr-isi,.kr-kunci .kr-samping,.kr-tombol.kr-kunci{opacity:.22}.kr-tombol.kr-kunci button{cursor:default}
+.kr-pindah{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 22px/1.3 var(--font);color:var(--ps-tinta);padding:0 16px}
 #krKe{font-size:14px;font-weight:600;color:var(--muted);margin-left:12px;letter-spacing:0}
 .kr-tombol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kr-tombol button{min-height:62px;font:800 24px var(--font);border:1.5px solid var(--line-2);background:var(--card);border-radius:12px;color:var(--ps-tinta);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

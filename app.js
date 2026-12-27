@@ -222,9 +222,15 @@ try {
     if (error) toast(pesanError(error));
   }
 
+  // Keluar harus selalu berhasil di perangkat ini. signOut() tidak menghapus sesi bila server lambat atau galat,
+  // jadi setelah 4 detik sesi tersimpan dihapus sendiri sebelum pindah halaman.
+  let sedangKeluar = false;
   async function keluar() {
-    await sb.auth.signOut();
-    location.href = "index.html";
+    if (sedangKeluar) return;
+    sedangKeluar = true; toast("Sedang keluar…", 5000);
+    try { sb.auth.stopAutoRefresh && sb.auth.stopAutoRefresh(); await Promise.race([sb.auth.signOut(), new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
+    try { Object.keys(localStorage).filter((k) => /^sb-.+-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    location.replace("index.html");
   }
 
   function toast(msg, ms) {
@@ -767,6 +773,8 @@ try {
       // animasi hanya saat tombol ditekan, supaya halaman tidak bergeser ketika dimuat
       tg.onclick = () => { document.body.classList.add("sb-anim"); aturMini(!mini, true); clearTimeout(tg._t); tg._t = setTimeout(() => document.body.classList.remove("sb-anim"), 320); };
       sb.querySelector("#sbKeluar").onclick = keluar;
+      // tombol Kembali setelah keluar menampilkan salinan halaman lama; muat ulang supaya menu ikut hilang
+      if (!topbar.jaga) { topbar.jaga = true; addEventListener("pageshow", async (e) => { if (e.persisted && !(await sesi())) location.reload(); }); }
       sb.querySelectorAll("[data-prog]").forEach((a) => a.addEventListener("click", () => simpanProgram(a.dataset.prog)));
     }
     // tab program besar di bawah navbar (halaman per program)
