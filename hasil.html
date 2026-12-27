@@ -12,11 +12,14 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="hasil.css?v=68">
+<script src="tampilan.js?v=68"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=67"></script>
-<script src="app.js?v=67"></script>
-<script src="ulasan.js?v=67"></script>
+<script src="config.js?v=68"></script>
+<script src="app.js?v=68"></script>
+<script src="ulasan.js?v=68"></script>
+<script src="hasil.js?v=68"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -35,6 +38,12 @@
   const progH = App.pasangTema(App.programDariKode(h.program || (h.jenis === "SKB" ? "SKB" : "SKD")));
   App.simpanProgram(progH);
   App.topbar(document.getElementById("top"), { sesi: s, admin: p && p.is_admin, program: progH, switcher: false });
+
+  // tampilan baru (hasil.js). Bila dimatikan di tampilan.js atau gagal, lanjut ke tampilan lama di bawah.
+  if (window.TAMPILAN && TAMPILAN.hasil && window.HasilBaru) {
+    try { box.classList.add("hb"); HasilBaru.tampil({ h, box, prog: progH, attempt: App.param("a") }); return; }
+    catch (e) { console.warn("Tampilan hasil baru gagal, memakai tampilan lama:", e && e.message); box.classList.remove("hb"); document.documentElement.classList.remove("tb"); }
+  }
 
   const sk = h.skor, rinci = sk.rinci || {}, maks = h.maks || {}, pg = h.pg_rinci || {};
   const subtes = App.urutSubtes(Object.keys(maks).length ? Object.keys(maks) : Object.keys(rinci));
