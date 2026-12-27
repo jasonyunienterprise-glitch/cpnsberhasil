@@ -2,7 +2,7 @@
 
 **Tujuan.** Peserta SKB Hukum berlatih psikotes calon hakim, lalu membaca hasil dan analisisnya. Admin mengatur batas penilaian, akses, dan kunci tanpa menyentuh kode.
 
-**Isi.** 31 tes, 1.145 soal. Soal Buku I dan III dipakai dengan izin, nama penyusun dan daftar sumber tampil di halaman. Butir asli IST, PAPI Kostick, dan DISC tidak dipakai. Gaya kerja (10 aspek) dan Gaya perilaku (4 dimensi) memakai pernyataan buatan sendiri.
+**Isi.** 31 tes, 1.145 soal. Nama penyusun dan sumber soal tidak ditampilkan di situs, atas permintaan penyusunnya. Butir asli IST, PAPI Kostick, dan DISC tidak dipakai. Gaya kerja (10 aspek) dan Gaya perilaku (4 dimensi) memakai pernyataan buatan sendiri.
 
 **Pendekatan yang dipilih.** Tabel sendiri (`psikotes_tes`, `psikotes_soal`, `psikotes_hasil`) dan fungsi sendiri, terpisah dari paket Try Out. Menumpang pada tabel Try Out ditolak karena bisa memengaruhi ranking dan riwayat. Penilaian hanya di peramban ditolak karena kunci akan terbuka.
 
