@@ -82,7 +82,7 @@
         </div>
       </section>
       <div class="kt-hasil" id="fHasil" aria-live="polite"></div>
-      <div id="infoKunci"></div>
+      <div id="infoKunci" class="hidden"></div>
       <div id="daftar"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -384,8 +384,9 @@
   // SKD, semua simulasi lengkap terkunci: sebutkan sebabnya dan tunjukkan Mini Try Out yang bisa dikerjakan sekarang
   function infoKunci(full, mini) {
     const sisa = full.filter((t) => !["selesai", "tutup"].includes(keadaan(t))), siapM = mini.filter((t) => ["siap", "lanjut"].includes(keadaan(t))).length;
-    if (!TB || prog !== "skd" || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; return; }
+    if (!TB || prog !== "skd" || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; $("infoKunci").classList.add("hidden"); return; }
     const habis = sisa.every((t) => keadaan(t) !== "kunci"), v = sisa.some((t) => keadaan(t) === "kunci" && aksesTO(t).k === "voucher");
+    $("infoKunci").classList.remove("hidden");
     $("infoKunci").innerHTML = `<div class="kt-info"><div><b>Semua simulasi lengkap masih terkunci</b><p>${habis ? "Masa aksesmu sudah berakhir." : `Paket ini terbuka dengan pembelian${v ? " atau kode voucher" : ""}.`}${siapM ? ` Sambil menunggu, ada ${siapM} Mini Try Out yang bisa kamu kerjakan.` : ""}</p></div>
       ${siapM ? `<a class="btn" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI">Lihat Mini Try Out</a>` : ""}</div>`;
   }
