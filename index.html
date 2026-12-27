@@ -13,131 +13,187 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="tombol.css?v=69">
+<link rel="stylesheet" href="beranda.css?v=69">
+<script src="tampilan.js?v=69"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=68"></script>
-<script src="app.js?v=68"></script>
-<script src="ulasan.js?v=68"></script>
+<script src="config.js?v=69"></script>
+<script src="app.js?v=69"></script>
+<script src="ulasan.js?v=69"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 
-<main style="padding-top:0">
-<section class="hero">
-  <div class="wrap hero-grid"><div>
-    <span class="hero-kicker"><i></i>Try Out CPNS 2026/2027: SKD dan SKB Hukum</span>
-    <h1>Latihan dengan sistem CAT sebelum hari ujian.</h1>
-    <p>Kerjakan Try Out dengan timer, nilai otomatis, dan pembahasan tiap soal. Lalu lihat posisimu di antara peserta paket yang sama.</p>
-    <div class="row" style="margin-top:28px">
-      <a class="btn btn-amber" id="btnMulai" href="masuk.html?daftar=1">Coba Try Out gratis</a>
-      <a class="btn btn-ghost" href="#tryout">Lihat jadwal Try Out</a>
+<main class="bd">
+<section class="bd-buka">
+  <div class="lebar">
+    <div class="bd-teks">
+      <h1>Tahu harus belajar apa setelah setiap Try Out.</h1>
+      <p class="antar">Simulasikan ujian SKD atau SKB Hukum, pelajari pembahasan, lalu pilih topik yang ingin kamu perkuat.</p>
+      <div class="bd-aksi">
+        <a class="btn btn-primary btn-bulat" id="btnMulai" href="masuk.html?daftar=1">Daftar gratis</a>
+        <a class="btn btn-ghost" href="#cara-kerja">Lihat cara kerja</a>
+      </div>
+      <p class="bd-kecil">Ada Try Out yang bisa langsung dikerjakan tanpa membayar.</p>
     </div>
-  </div>
-  <div class="ljk" aria-hidden="true">
-    <div class="ljk-head"><b>Lembar jawaban · TIU</b><span>58:42</span></div>
-    <div class="ljk-row"><em>31</em><i>A</i><i class="on fill">B</i><i>C</i><i>D</i><i>E</i></div>
-    <div class="ljk-row"><em>32</em><i>A</i><i>B</i><i>C</i><i class="on fill" style="animation-delay:.12s">D</i><i>E</i></div>
-    <div class="ljk-row"><em>33</em><i class="on y fill" style="animation-delay:.24s">A</i><i>B</i><i>C</i><i>D</i><i>E</i></div>
-    <div class="ljk-row"><em>34</em><i>A</i><i>B</i><i class="on fill" style="animation-delay:.36s">C</i><i>D</i><i>E</i></div>
-    <div class="ljk-row"><em>35</em><i>A</i><i>B</i><i>C</i><i>D</i><i>E</i></div>
-    <div class="ljk-foot"><span>34 dari 110 dijawab</span><b>✓ Tersimpan</b></div>
-  </div>
-  <div class="hero-logo"><img src="logo.png" alt="Logo CPNS Berhasil" width="320" height="210"></div>
+    <div class="bd-meja" role="img" aria-label="Contoh tampilan: lembar jawaban dengan tiga soal Deret angka yang belum tepat, lalu saran untuk mempelajari Deret angka, 5 dari 15 poin.">
+      <div class="lbr" aria-hidden="true"><div class="lbr-k">Lembar jawaban TIU<span>Contoh tampilan</span></div><div class="lbr-g" id="ljIsi"></div></div>
+      <div class="lbr-c" aria-hidden="true"><b>Pelajari Deret angka</b><p>Tinjau soal 35, 36, dan 37</p><strong>5<small> / 15</small></strong></div>
+    </div>
   </div>
 </section>
 
-  <div class="wrap">
-    <section class="section" id="program">
-      <div class="section-title"><h2>Program</h2></div>
-      <div class="grid grid-3">
-        <div class="card prog skd">
-          <div><div class="tag">Seleksi Kompetensi Dasar</div><h2 style="margin:4px 0 0">SKD</h2>
-            <p>TWK, TIU, dan TKP. 110 soal, 100 menit, penilaian dan passing grade diatur per paket.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="SKD">Lihat Try Out SKD</a>
-        </div>
-        <div class="card prog skb">
-          <div><div class="tag">Seleksi Kompetensi Bidang</div><h2 style="margin:4px 0 0">SKB Hukum</h2>
-            <p>Soal bidang hukum dengan rujukan regulasi, termasuk soal berbobot per opsi.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="SKB">Lihat Try Out SKB</a>
-        </div>
-        <div class="card prog mini">
-          <div><div class="tag">Latihan singkat</div><h2 style="margin:4px 0 0">Mini Try Out</h2>
-            <p>20–30 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
-          <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat Mini Try Out</a>
-        </div>
-        <div class="card prog psi hidden" id="kartuPsi">
-          <div><div class="tag">Semua formasi</div><h2 style="margin:4px 0 0">Psikotes</h2>
-            <p>Kraepelin, Pauli, pola gambar, dan gaya kerja, lengkap dengan analisis hasil.</p></div>
-          <a class="btn btn-sm" href="paket.html?program=psi&amp;produk=FULL_PSI">Lihat paket Psikotes</a>
-        </div>
+<section class="bag" id="program">
+  <div class="lebar">
+    <h2>Pilih program sesuai tahap seleksimu</h2>
+    <div class="bd-prog">
+      <article class="pg skd">
+        <h3>SKD</h3><p>Seleksi Kompetensi Dasar. 110 soal dalam 100 menit, dengan nilai minimal per bagian.</p>
+        <ul class="pg-isi" aria-label="Susunan soal SKD"><li style="--n:30"><b>30</b>TWK</li><li style="--n:35"><b>35</b>TIU</li><li style="--n:45"><b>45</b>TKP</li></ul>
+        <div class="pg-kaki"><a class="btn" href="#tryout" data-filter="SKD">Lihat Try Out SKD</a><span data-hitung="SKD"></span></div>
+      </article>
+      <article class="pg skb">
+        <h3>SKB Hukum</h3><p>Seleksi Kompetensi Bidang untuk formasi hukum, dengan rujukan regulasi di pembahasannya.</p>
+        <p class="pg-rumpun">Pidana, Perdata, Hukum Acara, Tata Negara, Administrasi Negara, Hukum Islam, dan bidang lain</p>
+        <div class="pg-kaki"><a class="btn" href="#tryout" data-filter="SKB">Lihat Try Out SKB</a><span data-hitung="SKB"></span></div>
+      </article>
+    </div>
+    <div class="bd-lain"><p><b>Mini Try Out.</b> Latihan singkat per topik, langsung dinilai.</p><a class="taut" href="#tryout" data-filter="MINI">Lihat Mini Try Out</a></div>
+    <div class="bd-lain hidden" id="kartuPsi"><p><b>Psikotes.</b> Kraepelin, Pauli, pola gambar, dan gaya kerja untuk semua formasi.</p><a class="taut" href="paket.html?program=psi&amp;produk=FULL_PSI">Lihat paket Psikotes</a></div>
+  </div>
+</section>
+
+<section class="bag" id="cara-kerja">
+  <div class="lebar">
+    <h2>Dari memilih paket sampai tahu hasilnya</h2>
+    <ol class="bd-cara">
+      <li><div class="cu" aria-hidden="true"><div><div class="r"><span><b>Try Out SKD Lengkap</b><small>110 soal, 100 menit</small></span><span class="t">Mulai</span></div><div class="r"><span><b>Mini Try Out TIU</b><small>20 soal, 20 menit</small></span><span class="t">Mulai</span></div><div class="r"><span><b>Mini Try Out TWK</b><small>Terkunci</small></span><span class="t k">Lihat paket</span></div></div></div>
+        <h3>Pilih paket</h3><p>Paket yang siap dikerjakan selalu tampil paling atas.</p></li>
+      <li><div class="cu" aria-hidden="true"><div><div class="r"><b>Soal 35 dari 110</b><span class="wk">58:42</span></div><p style="margin:14px 0 6px;font-weight:600">3, 6, 12, 24, …</p><span class="op"><i>A</i>36</span><span class="op on"><i>B</i>48</span><span class="op"><i>C</i>42</span></div></div>
+        <h3>Kerjakan simulasi</h3><p>Waktu berjalan dari server dan jawaban tersimpan otomatis setiap kali kamu memilih.</p></li>
+      <li><div class="cu" aria-hidden="true"><div><div class="r"><b>TWK</b><span>90 / 150</span></div><div class="bar"><i style="width:60%"></i></div><div class="r" style="border:0;margin:0;padding:0"><b>TIU</b><span>60 / 175</span></div><div class="bar"><i style="width:34%"></i></div><div class="r" style="border:0;margin:0;padding:0"><b>TKP</b><span>199 / 225</span></div><div class="bar"><i style="width:88%"></i></div></div></div>
+        <h3>Pelajari hasil</h3><p>Lihat skor per bagian, pembahasan tiap soal, dan posisimu di antara peserta paket yang sama.</p></li>
+    </ol>
+    <p class="contoh" style="margin-top:28px">Gambar di atas adalah contoh tampilan, bukan hasil peserta.</p>
+  </div>
+</section>
+
+<section class="bag bd-jalur" aria-labelledby="jlJ">
+  <div class="lebar">
+    <h2 id="jlJ">Satu topik lemah, empat langkah untuk memperbaikinya</h2>
+    <p class="antar">Skor total tidak memberi tahu apa yang harus dibaca malam ini. Analisis per topik memberi tahu.</p>
+    <div class="jl">
+      <div class="jl-t" role="tablist" aria-label="Langkah belajar" id="jlT">
+        <button type="button" role="tab" id="jt0" aria-controls="jp0" aria-selected="true">Lihat poin per topik</button><button type="button" role="tab" id="jt1" aria-controls="jp1" aria-selected="false" tabindex="-1">Baca pembahasannya</button><button type="button" role="tab" id="jt2" aria-controls="jp2" aria-selected="false" tabindex="-1">Buka materi terkait</button><button type="button" role="tab" id="jt3" aria-controls="jp3" aria-selected="false" tabindex="-1">Ulangi soalnya</button>
       </div>
-    </section>
-
-    <section class="section iklan-beranda hidden" id="iklanBeranda" aria-label="Promo"></section>
-
-    <section class="section" id="tryout">
-      <div class="section-title"><h2>Try Out aktif</h2>
-        <div class="seg seg-beranda" id="seg" role="group" aria-label="Filter program"><button class="on" data-j="">Semua</button><button data-j="SKD">SKD</button><button data-j="SKB">SKB</button><button data-j="MINI">Mini Try Out</button></div></div>
-      <div class="grid grid-2" id="listTo"><div class="loading">Memuat…</div></div>
-      <div class="lihat-semua hidden" id="boxSemua"><button type="button" class="btn btn-ghost" id="btnSemua"></button></div>
-    </section>
-
-    <section class="section">
-      <div class="section-title"><h2>Kenapa CPNS Berhasil</h2></div>
-      <div class="grid grid-3" style="gap:28px">
-        <div class="card feat"><div class="ic" data-ic="clock"></div><div><h3>Seperti ujian asli</h3><p class="muted" style="margin:0">Timer dari server, navigasi nomor, tandai soal, jawaban tersimpan otomatis.</p></div></div>
-        <div class="card feat"><div class="ic" data-ic="book"></div><div><h3>Pembahasan jelas</h3><p class="muted" style="margin:0">Jawaban benar, alasan, dan rujukan regulasi untuk soal hukum.</p></div></div>
-        <div class="card feat"><div class="ic" data-ic="trophy"></div><div><h3>Tahu posisimu</h3><p class="muted" style="margin:0">Skor per kategori, persentil, dan ranking di antara peserta paket yang sama.</p></div></div>
+      <div>
+        <div class="jl-p" role="tabpanel" id="jp0" aria-labelledby="jt0" tabindex="0"><div class="tp f"><b>Deret angka</b><span>5 dari 15 poin</span><div><i style="width:33%"></i></div></div><div class="tp"><b>Silogisme</b><span>15 dari 25 poin</span><div><i style="width:60%"></i></div></div><div class="tp"><b>Analogi kata</b><span>20 dari 25 poin</span><div><i style="width:80%"></i></div></div><div class="tp"><b>Perbandingan kuantitatif</b><span>25 dari 25 poin</span><div><i style="width:100%"></i></div></div></div>
+        <div class="jl-p" role="tabpanel" id="jp1" aria-labelledby="jt1" tabindex="0" hidden><p>Soal 35, Deret angka</p><h3 style="margin-top:6px">2, 3, 5, 8, 12, …</h3><ul><li class="s"><i>A</i>16<small>Jawabanmu</small></li><li class="b"><i>B</i>17<small>Jawaban benar</small></li><li><i>C</i>18</li></ul><p class="bh">Selisihnya bertambah satu: 1, 2, 3, 4. Berikutnya 5, jadi 12 + 5 = 17.</p></div>
+        <div class="jl-p" role="tabpanel" id="jp2" aria-labelledby="jt2" tabindex="0" hidden><p>Materi terkait</p><h3 style="margin-top:6px">Pola deret angka</h3><p>Mengenali selisih tetap, selisih bertingkat, dan perkalian.</p><dl><dt>Format</dt><dd>Artikel</dd><dt>Lama baca</dt><dd>10 menit</dd><dt>Setelah selesai</dt><dd>Kembali ke soal 35</dd></dl></div>
+        <div class="jl-p" role="tabpanel" id="jp3" aria-labelledby="jt3" tabindex="0" hidden><p>Latihan ulang</p><h3 style="margin-top:6px">3 soal Deret angka yang belum poin penuh</h3><p>Pembahasan muncul setelah kamu menjawab. Skor Try Out dan ranking tidak berubah.</p><dl><dt>Poin di Try Out</dt><dd>5 dari 15</dd><dt>Poin latihan ulang</dt><dd>10 dari 15</dd></dl></div>
+        <p class="contoh" style="margin-top:14px">Contoh tampilan. Angka di atas bukan hasil peserta.</p>
       </div>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <section class="section hidden" id="pengalaman" aria-labelledby="ulBeranda">
-      <div class="ul-kepala-sek"><div><h2 id="ulBeranda">Pengalaman Peserta CPNS Berhasil</h2><p class="muted">Dari peserta yang sudah menyelesaikan Try Out.</p></div>
-        <div class="ul-saring" role="group" aria-label="Saring program"><button type="button" aria-pressed="true" data-p="">Semua</button><button type="button" aria-pressed="false" data-p="SKD">SKD</button><button type="button" aria-pressed="false" data-p="SKB">SKB Hukum</button></div></div>
-      <div class="ul-grid" aria-live="polite"></div>
-      <button type="button" class="btn btn-ghost ul-lagi hidden">Lihat review lain</button>
-      <p class="ul-catat muted">Review ditinjau admin sebelum tayang. Peserta mendapat potongan harga sebagai terima kasih, apa pun penilaiannya.</p>
-    </section>
+<section class="bag bd-to" id="tryout">
+  <div class="lebar">
+    <div class="section-title"><h2>Try Out yang sedang dibuka</h2>
+      <div class="seg seg-beranda" id="seg" role="group" aria-label="Filter program"><button class="on" data-j="" aria-pressed="true">Semua</button><button data-j="SKD" aria-pressed="false">SKD</button><button data-j="SKB" aria-pressed="false">SKB</button><button data-j="MINI" aria-pressed="false">Mini Try Out</button></div></div>
+    <div class="grid grid-2" id="listTo"><div class="loading">Memuat…</div></div>
+    <div class="lihat-semua hidden" id="boxSemua"><button type="button" class="btn btn-ghost" id="btnSemua"></button></div>
+  </div>
+</section>
 
-    <section class="section" id="faq">
-      <div class="section-title"><h2>Pertanyaan umum</h2></div>
-      <div class="card faq">
+<section class="bag" id="paket" aria-labelledby="pkJ">
+  <div class="lebar">
+    <h2 id="pkJ">Paket Full Akses</h2>
+    <p class="antar">Bayar sekali, lalu semua Try Out di program itu terbuka.</p>
+    <ul class="bd-paket" id="bdPaket"><li><p>Memuat harga…</p></li></ul>
+    <a class="taut" href="paket.html" style="margin-top:14px">Bandingkan semua paket dan beli per Try Out</a>
+    <div class="iklan-beranda hidden" id="iklanBeranda" role="region" aria-label="Promo"></div>
+  </div>
+</section>
+
+<section class="lebar hidden" id="pengalaman" aria-labelledby="ulBeranda">
+  <div class="ul-kepala-sek"><div><h2 id="ulBeranda">Pengalaman Peserta CPNS Berhasil</h2><p class="muted">Dari peserta yang sudah menyelesaikan Try Out.</p></div>
+    <div class="ul-saring" role="group" aria-label="Saring program"><button type="button" aria-pressed="true" data-p="">Semua</button><button type="button" aria-pressed="false" data-p="SKD">SKD</button><button type="button" aria-pressed="false" data-p="SKB">SKB Hukum</button></div></div>
+  <div class="ul-grid" aria-live="polite"></div>
+  <button type="button" class="btn btn-ghost ul-lagi hidden">Lihat review lain</button>
+  <p class="ul-catat muted">Review ditinjau admin sebelum tayang. Peserta mendapat potongan harga sebagai terima kasih, apa pun penilaiannya.</p>
+</section>
+
+<section class="bag" id="faq" style="padding-top:0">
+  <div class="lebar bd-faq">
+    <div><h2>Pertanyaan umum</h2><p class="antar">Belum terjawab? Tanya di grup komunitas atau lewat WhatsApp admin.</p></div>
+    <div class="faq">
         <details><summary>Apakah Try Out ini gratis?</summary><p>Ada Try Out yang bisa dikerjakan gratis. Sebagian dibuka dengan kode voucher yang dibagikan gratis di grup komunitas. Paket lain berbayar; lihat label di tiap kartu Try Out. Info terbaru ada di grup dan Instagram.</p></details>
-        <details><summary>Bagaimana cara daftar?</summary><p>Klik "Coba Try Out gratis", lalu daftar dengan email dan password, atau masuk dengan akun Google.</p></details>
+        <details><summary>Apa bedanya Mini Try Out dan Try Out Lengkap?</summary><p>Mini Try Out berisi satu topik atau campuran singkat, cocok untuk latihan cepat. Try Out Lengkap mengikuti jumlah soal dan waktu simulasi penuh: SKD 110 soal dalam 100 menit, SKB Hukum 100 soal dalam 90 menit. Jumlah soal dan durasi tiap paket tertulis di kartunya.</p></details>
+        <details><summary>Bagaimana cara daftar?</summary><p>Klik "Daftar gratis", lalu daftar dengan email dan password, atau masuk dengan akun Google.</p></details>
         <details><summary>Berapa kali saya bisa mengerjakan satu Try Out?</summary><p>Satu kali per paket. Setelah selesai, Anda tetap bisa membuka hasil untuk meninjau soal yang salah beserta pembahasannya.</p></details>
         <details><summary>Bagaimana jika koneksi terputus saat ujian?</summary><p>Jawaban disimpan otomatis setiap kali Anda memilih. Buka lagi halaman ujian untuk melanjutkan selama waktu masih ada. Status penyimpanan selalu ditampilkan di atas.</p></details>
+        <details><summary>Kapan pembahasan dan ranking bisa dilihat?</summary><p>Setelah kamu menyelesaikan Try Out. Pada paket dengan jadwal tertentu, pembahasan atau ranking bisa baru dibuka setelah periodenya ditutup. Halaman hasil menampilkan statusnya.</p></details>
         <details><summary>Apakah ranking ini resmi?</summary><p>Tidak. Ranking hanya membandingkan pengguna CPNS Berhasil yang mengerjakan paket yang sama, bukan peringkat resmi dan bukan prediksi kelulusan. Anda bisa memakai nama samaran atau tampil anonim.</p></details>
         <details><summary>Apakah soalnya soal asli?</summary><p>Bukan. Soal disusun berdasarkan kisi-kisi dan laporan pengalaman peserta (FR), bukan soal resmi atau bocoran.</p></details>
-      </div>
-      <div class="card community">
-        <div><h3>Gabung komunitas</h3>
-        <p>Info Try Out, kode voucher, dan pengumuman ranking dibagikan di grup.</p></div>
-        <div class="row">
-          <a class="btn btn-ghost" id="lnkIG" target="_blank" rel="noopener">Instagram</a>
-          <a class="btn btn-primary" id="lnkGrup" target="_blank" rel="noopener">Gabung Grup</a>
-        </div>
-      </div>
-    </section>
+    </div>
   </div>
+</section>
+
+<section class="bd-akhir">
+  <div class="lebar">
+    <div><h2>Kerjakan satu Try Out, lalu tahu langkah berikutnya</h2><p>Info jadwal, kode voucher, dan pengumuman ranking dibagikan di grup komunitas.</p></div>
+    <div class="bd-aksi"><a class="btn btn-primary btn-bulat" id="btnMulai2" href="masuk.html?daftar=1">Daftar gratis</a><a class="btn btn-ghost" id="lnkGrup" target="_blank" rel="noopener">Gabung Grup</a><a class="btn btn-ghost" id="lnkIG" target="_blank" rel="noopener">Instagram</a></div>
+  </div>
+</section>
 </main>
 <footer class="site-foot" id="foot"></footer>
 
 <script>
 (async () => {
+  // lembar jawaban contoh: 28 nomor, tiga soal Deret angka ditandai
+  document.getElementById("ljIsi").innerHTML = [0, 1].map((k) => "<div>" + Array.from({ length: 14 }, (_, i) => { const n = 31 + i + k * 14, p = (n * 7 + (n % 4) * 3) % 5; return `<div class="lbr-b${n > 34 && n < 38 ? " sl" : ""}"><em>${n}</em>${[..."ABCDE"].map((h, j) => `<i${j === p ? ` class="on" style="--u:${n - 31}"` : ""}>${h}</i>`).join("")}</div>`; }).join("") + "</div>").join("");
+  // empat langkah satu topik: panah kiri/kanan/atas/bawah, Home, End
+  const tab = [...document.querySelectorAll("#jlT [role=tab]")], pilih = (i, f) => tab.forEach((t, j) => { t.setAttribute("aria-selected", String(i === j)); t.tabIndex = i === j ? 0 : -1; document.getElementById("jp" + j).hidden = i !== j; if (i === j) { if (f) t.focus({ preventScroll: true }); const w = t.parentElement; w.scrollLeft = t.offsetLeft - w.offsetLeft - 20; } });
+  tab.forEach((t, i) => { t.onclick = () => pilih(i); t.onkeydown = (e) => { const k = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: 3 }[e.key]; if (k == null) return; e.preventDefault(); pilih((k + 4) % 4, true); }; });
+
+  // Pengunjung: menu lengkap, tombol Daftar, dan laci menu di ponsel (hanya di beranda)
+  function menuTamu() {
+    const el = document.getElementById("top"), nav = el.querySelector(".topnav"), aksi = el.querySelector(".tb-aksi"), masuk = aksi.querySelector('a[href="masuk.html"]');
+    document.body.classList.add("bd-tamu");
+    nav.querySelectorAll(".nav-text").forEach((a) => { if (a.getAttribute("href") === "paket.html") a.textContent = "Paket"; });
+    aksi.insertAdjacentHTML("beforebegin", '<a href="#faq" class="nav-text">FAQ</a>');
+    masuk.className = "btn btn-sm bd-masuk"; masuk.insertAdjacentHTML("afterend", '<a href="masuk.html?daftar=1" class="btn btn-sm bd-daftar">Daftar</a><button type="button" class="bd-menu" aria-expanded="false" aria-controls="bdLaci" aria-label="Menu"><i></i></button>');
+    const tautan = [...nav.querySelectorAll(".nav-text")].map((a) => `<a href="${a.getAttribute("href").replace("index.html#", "#")}">${a.textContent}</a>`).join("");
+    el.insertAdjacentHTML("beforeend", `<nav class="bd-laci" id="bdLaci" aria-label="Menu ponsel" hidden>${tautan}<a class="btn btn-primary" href="masuk.html?daftar=1">Daftar gratis</a></nav>`);
+    const b = el.querySelector(".bd-menu"), laci = document.getElementById("bdLaci"), atur = (v) => { laci.hidden = !v; b.setAttribute("aria-expanded", String(v)); };
+    b.onclick = () => atur(laci.hidden); laci.onclick = (e) => { if (e.target.closest("a")) atur(false); };
+    document.addEventListener("click", (e) => { if (!el.contains(e.target)) atur(false); });
+    el.addEventListener("focusout", (e) => { if (!laci.hidden && e.relatedTarget && !el.contains(e.relatedTarget)) atur(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !laci.hidden) { atur(false); b.focus(); } });
+    matchMedia("(min-width:901px)").addEventListener("change", (e) => { if (e.matches) atur(false); });
+  }
+  // Paket Full Akses: nama, deskripsi, dan harga dari Admin → Harga Paket. Paket yang belum dijual tidak ada di daftar harga.
+  Promise.all([App.harga(), App.kontenPaket()]).then(([H, isi]) => {
+    const box = document.getElementById("bdPaket"), l = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].filter((k) => H[k]), pr = { FULL_SKD: "skd", FULL_SKB: "skb", FULL_KOMBO: "skd" };
+    if (!l.length) throw 0;
+    box.innerHTML = l.map((k) => { const h = H[k], p = h.promo_aktif && h.harga < h.harga_dasar; return `<li><div><h3>${App.esc(isi[k].nama)}</h3><p>${App.esc(isi[k].deskripsi || "")}</p></div>
+      <div class="bd-harga">${p ? `<s><span class="sr-only">Harga normal </span>${App.rupiah(h.harga_dasar)}</s>` : ""}${App.rupiah(h.harga)}<small>${App.K.MASA_AKTIF_BULAN || 12} bulan akses</small></div>
+      <a class="btn btn-ghost" href="paket.html?program=${pr[k]}&produk=${k}" aria-label="Lihat rincian ${App.esc(isi[k].nama)}">Lihat rincian</a></li>`; }).join("");
+  }).catch(() => { document.getElementById("bdPaket").innerHTML = '<li><div><h3>Harga belum bisa dimuat</h3><p>Rincian lengkap ada di halaman paket.</p></div><span></span><a class="btn btn-ghost" href="paket.html">Buka halaman paket</a></li>'; });
+
   const s = await App.sesi();
-  App.topbar(document.getElementById("top"), { sesi: s });
+  await App.topbar(document.getElementById("top"), { sesi: s });
+  if (!s) menuTamu();
   App.footer(document.getElementById("foot"));
   document.getElementById("lnkIG").href = App.K.INSTAGRAM;
   document.getElementById("lnkGrup").href = App.K.LINK_GRUP;
   App.harga().then((h) => document.getElementById("kartuPsi").classList.toggle("hidden", !h.FULL_PSI)).catch(() => {});
-  if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; }
+  if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; document.querySelector(".bd-kecil").classList.add("hidden"); samakan(); }
 
-  // jam di lembar jawaban ikut berjalan; berhenti saat tidak terlihat atau peserta memilih "kurangi gerakan"
-  const jam = document.querySelector(".ljk-head span");
-  if (jam && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    let d = 58 * 60 + 42;
-    setInterval(() => { if (document.hidden || scrollY > innerHeight) return; d = d > 0 ? d - 1 : 3522; jam.textContent = String(Math.floor(d / 60)).padStart(2, "0") + ":" + String(d % 60).padStart(2, "0"); }, 1000);
-  }
+  // tombol penutup selalu sama dengan tombol utama
+  function samakan() { const a = document.getElementById("btnMulai"), b = document.getElementById("btnMulai2"); b.textContent = a.textContent; b.href = a.href; }
 
   const BATAS = 4;
   let semua = [], filter = "", semuaTampil = false, gagalMuat = false;
@@ -178,7 +234,7 @@
     const st = saya.attempt_selesai ? '<span class="badge b-ok">Sudah dikerjakan</span>' : saya.attempt_id ? '<span class="badge b-info">Sedang dikerjakan</span>'
       : tutup ? '<span class="badge b-bad">Ditutup</span>' : belum ? '<span class="badge b-info">Segera dibuka</span>' : '<span class="badge b-ok">Dibuka</span>';
     let tombol;
-    if (saya.attempt_selesai) tombol = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${saya.attempt_id}">Lihat pembahasan</a>`;
+    if (saya.attempt_selesai) tombol = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${saya.attempt_id}">Lihat hasil</a>`;
     else if (saya.attempt_id) tombol = `<a class="btn btn-amber btn-sm" href="ujian.html?a=${saya.attempt_id}">Lanjutkan</a>`;
     else if (tutup) tombol = `<button class="btn btn-ghost btn-sm" disabled>Ditutup</button>`;
     else if (belum) tombol = `<a class="btn btn-ghost btn-sm" href="${s ? tujuanPaket(t).slice(1) : lewatLogin(t)}">Lihat jadwal</a>`;
@@ -202,7 +258,7 @@
   }
   function setFilter(j) {
     filter = j; semuaTampil = false;
-    document.querySelectorAll("#seg button").forEach((b) => b.classList.toggle("on", b.dataset.j === j));
+    document.querySelectorAll("#seg button").forEach((b) => { b.classList.toggle("on", b.dataset.j === j); b.setAttribute("aria-pressed", String(b.dataset.j === j)); });
     render();
   }
   document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => setFilter(b.dataset.j)));
@@ -255,8 +311,10 @@
   if (jalan) { btnMulai.textContent = "Lanjutkan Try Out"; btnMulai.href = "ujian.html?a=" + jalan.attempt_id; }
   else if (s) { btnMulai.textContent = "Lanjutkan latihan"; btnMulai.href = gratisBuka && !(milik[gratisBuka.id] || {}).attempt_id ? tujuanPaket(gratisBuka).slice(1) : "dashboard.html"; }
   else if (gratisBuka) btnMulai.href = lewatLogin(gratisBuka);
+  samakan();
+  // jumlah paket dihitung dari daftar yang sedang dibuka, bukan angka tetap
+  ["SKD", "SKB"].forEach((p) => { const l = semua.filter((t) => (t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === p && !tutupT(t)), m = l.filter(miniT).length, f = l.length - m; if (l.length) document.querySelector(`[data-hitung="${p}"]`).textContent = [f ? f + " Try Out Lengkap" : "", m ? m + " Mini Try Out" : ""].filter(Boolean).join(" dan "); });
 })();
 </script>
-<script>document.querySelectorAll("[data-ic]").forEach(e=>e.innerHTML=App.ico(e.dataset.ic));</script>
 </body>
 </html>
