@@ -12,12 +12,13 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=68">
-<link rel="stylesheet" href="tampilan.css?v=68">
-<script src="tampilan.js?v=68"></script>
+<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="tampilan.css?v=69">
+<link rel="stylesheet" href="tombol.css?v=69">
+<script src="tampilan.js?v=69"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=68"></script>
-<script src="app.js?v=68"></script>
+<script src="config.js?v=69"></script>
+<script src="app.js?v=69"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -335,7 +336,7 @@
     const rank = t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Lihat ranking</a>` : "";
     if (k === "selesai") {
       status = st("st-done", "check", mini && t.total != null ? "Selesai · Nilai " + t.total : "Selesai");
-      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a>` + rank;
+      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">${TB && prog === "skd" ? "Lihat hasil" : "Lihat pembahasan"}</a>` + rank;
     } else if (k === "lanjut") {
       warna = "jalan";
       status = st("st-run", "clock", "Sedang dikerjakan");
@@ -867,7 +868,9 @@
     const mini = tipeTO(t) === "MINI", tp = mini ? (TX ? (TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : "") : namaTopikL(topik(t))) : "";
     el.innerHTML = `<div><p>${mini ? "Mini Try Out" : "Try Out Lengkap"}${tp ? ", " + App.esc(tp) : ""}</p><h2 id="sesiJudul">${App.esc(App.namaTO(t.judul, prog))}</h2>
       <ul><li class="siap">Siap dikerjakan</li><li>${t.jumlah_soal} soal</li><li>${t.durasi_menit} menit</li></ul></div>
-      <button type="button" class="btn btn-primary" data-mulai="${t.id}">Mulai latihan</button>`;
+      <button type="button" class="btn btn-primary" data-mulai="${t.id}">${mini ? "Mulai Mini Try Out" : "Mulai Try Out Lengkap"}</button>`;
+    // di layar tempat kartu bertumpuk atau layar pendek, sesi siap diletakkan sebelum kartu supaya langsung terlihat
+    const atas = $("rek").parentElement; if (matchMedia("(max-width:1023px),(max-height:700px)").matches) { atas.before(el); el.classList.add("sesi-atas"); }
     pasangAksi(el);
   }
   // SKB Hukum: jalan pintas ke rumpun yang memang punya Mini Try Out
@@ -916,8 +919,8 @@
     const r = sesi ? { ic: "clock", k: "Lanjutkan pengerjaan", j: App.namaTO(sesi.judul), p: `Waktu berakhir ${App.fmtTgl(sesi.attempt_batas)}. Jawabanmu tersimpan otomatis.`, b: `<a class="btn btn-amber" href="ujian.html?a=${sesi.attempt_id}">Lanjutkan pengerjaan</a>` }
       : next && sudah ? { ic: "book", k: "Lanjutkan belajar", j: next.judul, p: `${metaM(next)}. ${sudah} dari ${bisa.length} materi sudah kamu pelajari.`, b: keMateri(next, "Lanjutkan materi") }
       : next && !d.selesai.length ? { ic: "book", k: "Rekomendasi belajar", j: next.judul, p: `Baca materi ini untuk mengenal cakupan ${PG.nama}. ${metaM(next)}.`, b: keMateri(next, "Buka materi") }
-      : latih ? { ic: "bolt", k: "Rekomendasi latihan", j: App.namaTO(latih.judul), p: `${latih.jumlah_soal} soal · ${latih.durasi_menit} menit. Kerjakan latihan, lalu pelajari pembahasannya.`, b: `<button class="btn btn-amber" data-mulai="${latih.id}">Mulai latihan</button>` }
-      : akhir ? { ic: "chart", k: "Pelajari pembahasan", j: App.namaTO(akhir.judul), p: `Nilai ${akhir.total}. Tinjau pembahasan untuk menemukan topik yang perlu dipelajari kembali.`, b: `<a class="btn btn-amber" href="hasil.html?a=${akhir.attempt_id}">Lihat pembahasan</a>` }
+      : latih ? { ic: "bolt", k: "Rekomendasi latihan", j: App.namaTO(latih.judul), p: `${latih.jumlah_soal} soal · ${latih.durasi_menit} menit. Kerjakan latihan, lalu pelajari pembahasannya.`, b: `<button class="btn btn-amber" data-mulai="${latih.id}">${TB ? (tipeTO(latih) === "MINI" ? "Mulai Mini Try Out" : "Mulai Try Out Lengkap") : "Mulai latihan"}</button>` }
+      : akhir ? { ic: "chart", k: "Pelajari pembahasan", j: App.namaTO(akhir.judul), p: `Nilai ${akhir.total}. Tinjau pembahasan untuk menemukan topik yang perlu dipelajari kembali.`, b: `<a class="btn btn-amber" href="hasil.html?a=${akhir.attempt_id}">${TB ? "Lihat hasil" : "Lihat pembahasan"}</a>` }
       : next ? { ic: "book", k: "Rekomendasi belajar", j: next.judul, p: metaM(next) + ".", b: keMateri(next, "Buka materi") }
       : { ic: "book", k: "Mulai persiapan", j: "Materi " + PG.nama, p: "Lihat materi dan paket latihan yang tersedia untuk program ini.", b: `<a class="btn btn-amber" href="materi.html?program=${prog}">Lihat materi</a>` };
     // Rekomendasi Belajar manual dari admin: tampil bila tidak ada sesi ujian yang berjalan dan materinya ada
@@ -950,7 +953,7 @@
       const t = d.selFull[0] || akhir, rinci = t.skor_rinci || {}, keys = App.urutSubtes(Object.keys(rinci));
       const lulus = t.lulus === true ? `<span class="badge b-ok">Lolos passing grade</span>` : t.lulus === false ? `<span class="badge b-bad">Belum lolos passing grade</span>` : "";
       $("panelHasil").innerHTML = `<h2 id="hsJudul">Hasil terakhir</h2>
-        <div class="pnl-row"><div><b>${App.esc(App.namaTO(t.judul))}</b><span>${tglPendek(t.attempt_selesai)}</span></div><a class="textlink" href="hasil.html?a=${t.attempt_id}">Lihat pembahasan</a></div>
+        <div class="pnl-row"><div><b>${App.esc(App.namaTO(t.judul))}</b><span>${tglPendek(t.attempt_selesai)}</span></div><a class="textlink" href="hasil.html?a=${t.attempt_id}">${TB ? "Lihat hasil" : "Lihat pembahasan"}</a></div>
         <div class="pnl-skor"><b>${t.total}</b><span>${keys.length > 1 ? keys.map((k) => App.esc(k) + " " + rinci[k]).join(" · ") : "nilai total"}</span>${lulus}</div>
         ${d.selFull.length ? `<p class="pnl-cat">${d.selFull.length} Try Out selesai · rata-rata ${d.rata} · tertinggi ${d.maks}</p>` : ""}
         <div class="pnl-links"><a class="textlink" href="dashboard.html?program=${prog}&v=riwayat">Buka riwayat</a>${t.ranking_dibuka ? `<a class="textlink" href="ranking.html?t=${t.id}">Lihat ranking</a>` : ""}</div>`;

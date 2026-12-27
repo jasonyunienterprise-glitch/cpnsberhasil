@@ -15,6 +15,9 @@ html.tb [data-view=beranda] .rek-kicker,html.tb [data-view=beranda] .rek-lanjut:
 html.tb [data-view=beranda] .promo{border-radius:24px}
 html.tb [data-view=beranda] .promo::before{display:none}
 .sesi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;margin-top:16px;padding:16px 16px 16px 24px;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.sesi-atas{margin:0 0 16px}
+@media(max-width:1023px){html.tb #phView{margin-top:0}}
+html.tb .kt-tab a{margin-bottom:0}   /* 1 px lebih memicu scrollbar kecil di samping tab */
 .sesi h2{font-size:18px;line-height:1.3;margin:0}
 .sesi p{margin:0 0 2px;font-size:14px;color:var(--muted)}
 .sesi ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;margin:4px 0 0;padding:0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
