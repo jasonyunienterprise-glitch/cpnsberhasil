@@ -1,7 +1,7 @@
 // Admin → Psikotes: pengaturan tes, kunci dan pembahasan, serta hasil peserta. Setiap perubahan tercatat di Log Audit.
 const PsiAdmin = (() => {
   const esc = App.esc, M = PsiMesin, $ = (q, r = document) => r.querySelector(q);
-  let box, tes = [], tab = "tes", fTes = "", fJenis = "cek", hTes = "", hCari = "", hMulai = 0;
+  let box, tes = [], tab = "tes", fTes = "", fJenis = "cek", hTes = "", hCari = "", hMulai = 0, lCari = "", lMulai = 0;
   const BATAS = { cepat: ["Kecepatan", "jawaban per menit"], teliti: ["Ketelitian", "% benar"], goyang: ["Naik turun", "%, makin kecil makin stabil"], tahan: ["Ketahanan", "% paruh akhir"], skor: ["Nilai", "0 sampai 100"], aspek: ["Aspek", "kali dipilih, dari 9"] };
   const galat = (e) => /PGRST20|schema cache|does not exist|could not find/i.test(((e && e.message) || "") + " " + ((e && e.code) || "")) ? "Menu ini aktif setelah migrations/v3_33_psikotes.sql dijalankan di Supabase (SQL Editor)." : App.pesanError(e);
   const ambil = async (q) => { const { data, error } = await q; if (error) throw error; return data || []; };
@@ -19,16 +19,16 @@ const PsiAdmin = (() => {
 
   function kerangka() {
     if (!tes.length) { box.innerHTML = '<div class="card"><p style="margin:0">Belum ada tes. Jalankan ketiga berkas isi psikotes di Supabase (SQL Editor), lalu buka menu ini lagi.</p></div>'; return; }
-    box.innerHTML = `<div class="seg" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Soal dan kunci"], ["hasil", "Hasil peserta"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="seg pa-bagian" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Soal dan kunci"], ["hasil", "Hasil peserta"], ["laporan", "Laporan peserta"], ["tujuan", "Tujuan"], ["peta", "Peninjauan"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
     $(".seg", box).onclick = (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.k; kerangka(); $(`[data-k=${tab}]`, box).focus(); } };
-    ({ tes: daftarTes, soal: daftarSoal, hasil: daftarHasil })[tab]();
+    ({ tes: daftarTes, soal: daftarSoal, hasil: daftarHasil, laporan: daftarLaporan, tujuan: daftarTujuan, peta: daftarPeta })[tab]();
   }
 
   // ---------- tes ----------
   function daftarTes() {
     const el = $("#paBagian"), cek = tes.reduce((a, t) => a + t.cek, 0), kosong = tes.reduce((a, t) => a + t.kosong, 0);
     el.innerHTML = `${cek || kosong ? `<div class="alert alert-warn">${[cek && `${cek} kunci perlu dicek`, kosong && `${kosong} soal belum punya kunci dan tidak tampil ke peserta`].filter(Boolean).join(". ")}. <button type="button" class="btn btn-ghost btn-sm" id="paKeSoal">Periksa kunci</button></div>` : ""}
-      <p class="small muted">Tes gratis terbuka untuk semua akun. Tes lainnya terbuka dengan Full Akses SKB Hukum. Perubahan batas ikut mengubah tingkat pada hasil lama, nilainya tetap.</p>
+      <p class="small muted">Tes gratis terbuka untuk semua akun. Tes lainnya terbuka dengan Full Akses SKB Hukum. Batas baru dipakai untuk tes yang dikerjakan setelahnya. Hasil lama yang belum menyimpan batas ikut memakai batas baru, nilainya tetap.</p>
       <ul class="pa-list">${tes.map((t) => { const b = t.pengaturan.batas; return `<li data-id="${t.id}"><div class="pa-baris"><div><b>${esc(t.nama)}</b><br><span class="small muted">${esc(t.grup)}${t.jumlah ? `. ${t.jumlah} soal${t.cek ? `, ${t.cek} perlu dicek` : ""}${t.kosong ? `, ${t.kosong} tanpa kunci` : ""}` : ""}</span></div>
         <label><input type="checkbox" data-f="aktif" ${t.aktif ? "checked" : ""}>Tampil</label><label><input type="checkbox" data-f="gratis" ${t.gratis ? "checked" : ""}>Gratis</label>
         ${t.menit || b ? `<button type="button" class="btn btn-ghost btn-sm" data-atur aria-expanded="false" aria-label="Atur ${esc(t.nama)}">Atur</button>` : ""}</div>
@@ -92,6 +92,68 @@ const PsiAdmin = (() => {
     let tm; $("#paHTes").onchange = (e) => { hTes = e.target.value; hMulai = 0; muat(); }; $("#paHCari").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { hCari = e.target.value.trim(); hMulai = 0; muat(); }, 350); };
     $("#paSeb").onclick = () => { hMulai = Math.max(0, hMulai - 50); muat(); }; $("#paBer").onclick = () => { hMulai += 50; muat(); };
     muat();
+  }
+
+  // ---------- laporan, tujuan, dan peninjauan (v3.36) ----------
+  const galat36 = (e) => /PGRST20|schema cache|does not exist|could not find/i.test(((e && e.message) || "") + " " + ((e && e.code) || "")) ? "Bagian ini aktif setelah migrations/v3_36_psikotes_laporan.sql dan v3_36_isi_tujuan.sql dijalankan di Supabase (SQL Editor)." : App.pesanError(e);
+  const salah36 = (el, e) => (el.innerHTML = `<div class="alert alert-warn" style="margin:0">${esc(galat36(e))}</div>`);
+  async function daftarLaporan() {
+    const el = $("#paBagian");
+    el.innerHTML = `<p class="small muted">Setiap laporan yang Anda buka tercatat di Log Audit.</p><div class="pa-sar"><input id="paLCari" type="search" placeholder="Cari nama atau email" aria-label="Cari peserta" value="${esc(lCari)}"></div><p class="small muted" id="paLInfo"></p><div class="tbl-wrap"><table><thead><tr><th>Peserta</th><th>Tujuan</th><th>Isi</th><th>Dibuat</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody id="paL"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" id="paLSeb">Sebelumnya</button><button type="button" class="btn btn-ghost btn-sm" id="paLBer">Berikutnya</button></div>`;
+    let giliran = 0, tm; const muat = async () => { const g = ++giliran; $("#paLInfo").textContent = "Memuat…";
+      try { const r = await App.rpc("admin_psikotes_laporan", { p_cari: lCari || null, p_mulai: lMulai }); if (g !== giliran || !$("#paL")) return;
+        $("#paL").innerHTML = r.laporan.map((l) => `<tr><td><b>${esc(l.nama || "Tanpa nama")}</b><br><span class="small muted">${esc(l.email || "")}</span></td><td>${esc(l.tujuan_nama)}, versi ${l.versi_tujuan}${l.formasi ? `<br><span class="small muted">${esc(l.formasi)}</span>` : ""}</td><td>${l.jumlah} tes</td><td class="num">${App.fmtTgl(l.dibuat)}</td><td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="psikotes.html?program=skb&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama || "")}, ${esc(l.tujuan_nama)}">Lihat</a></td></tr>`).join("");
+        $("#paLInfo").textContent = r.total ? `${lMulai + 1} sampai ${lMulai + r.laporan.length} dari ${r.total} laporan.` : lCari ? "Tidak ada laporan di pencarian ini." : "Belum ada peserta yang membuat laporan."; $("#paLSeb").disabled = !lMulai; $("#paLBer").disabled = lMulai + 50 >= r.total;
+      } catch (e) { if (g === giliran) salah36(el, e); } };
+    $("#paLCari").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { lCari = e.target.value.trim(); lMulai = 0; muat(); }, 350); };
+    $("#paLSeb").onclick = () => { lMulai = Math.max(0, lMulai - 50); muat(); }; $("#paLBer").onclick = () => { lMulai += 50; muat(); };
+    muat();
+  }
+
+  const STATUS = { internal: "Latihan internal, belum ditinjau", ahli: "Sudah ditinjau ahli", resmi: "Mengacu sumber resmi" }, SASAR = { tinggi: ["Tingkat Tinggi", { selaras: 1.5, dekat: 0.75 }], sedang: ["Minimal tingkat Sedang", { selaras: 0.75, dekat: 0.5 }] };
+  const sasar = (t) => Object.keys(SASAR).find((k) => SASAR[k][1].selaras === t.selaras && SASAR[k][1].dekat === t.dekat) || "lain";
+  const barisSumber = (s) => s.filter((x) => x.untuk !== "Peninjauan").map((x) => [x.nama, x.untuk, x.url].filter(Boolean).join(" | ")).join("\n"), peninjau = (t) => (t.sumber.find((x) => x.untuk === "Peninjauan") || {}).nama || "";
+  async function daftarTujuan() {
+    const el = $("#paBagian"); el.innerHTML = "Memuat…"; let T, P;
+    try { [T, P] = await Promise.all([ambil(App.sb.from("psikotes_tujuan").select("*").order("urutan")), ambil(App.sb.from("psikotes_peta").select("*").order("tes_id"))]); } catch (e) { return salah36(el, e); }
+    if (tab !== "tujuan") return;
+    const kode = [...new Set(T.map((t) => t.kode))], semua = (k) => T.filter((t) => t.kode === k).sort((a, b) => b.versi - a.versi), jml = (id) => P.filter((p) => p.kompetensi === id).length, NAMA = {}; T.forEach((t) => t.kompetensi.forEach((k) => (NAMA[k.id] = NAMA[k.id] || k)));
+    el.innerHTML = `<p class="small muted">Setiap perubahan disimpan sebagai versi baru. Laporan lama tetap memakai versinya sendiri.</p>
+      ${kode.length ? "" : '<div class="alert alert-warn">Belum ada tujuan. Jalankan migrations/v3_36_isi_tujuan.sql di Supabase (SQL Editor).</div>'}
+      <ul class="pa-list">${kode.map((k) => { const v = semua(k), t = v[0], tampil = v.find((x) => x.terbit); return `<li data-kode="${k}"><div class="pa-baris"><div><b>${esc(t.nama)}</b> ${tampil ? `<span class="badge b-ok">Tampil, versi ${tampil.versi}</span>` : '<span class="badge b-warn">Belum tampil</span>'}<br><span class="small muted">${t.kompetensi.length} kompetensi. ${STATUS[t.kriteria]}${peninjau(t) ? `: ${esc(peninjau(t))}` : ""}.${tampil && tampil !== t ? ` Versi ${t.versi} masih draf.` : ""}</span></div>
+        ${!tampil || tampil !== t ? `<button type="button" class="btn btn-primary btn-sm" data-a="terbit" aria-label="Tampilkan versi ${t.versi} ${esc(t.nama)}">Tampilkan versi ${t.versi}</button>` : ""}${tampil ? `<button type="button" class="btn btn-ghost btn-sm" data-a="tarik" aria-label="Sembunyikan ${esc(t.nama)}">Sembunyikan</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-a="ubah" aria-label="Ubah ${esc(t.nama)}">Ubah</button></div><div class="pa-wadah"></div></li>`; }).join("")}</ul>
+      ${T.length ? '<div class="row" style="margin-top:14px"><button type="button" class="btn btn-ghost" id="paTBaru">Tambah tujuan</button></div><div id="paTBaruIsi"></div>' : ""}`;
+    const form = (t, baru) => { const pakai = Object.fromEntries(t.kompetensi.map((k) => [k.id, k])), semuaK = [...t.kompetensi.map((k) => k.id), ...Object.keys(NAMA).filter((id) => !pakai[id])];
+      return `<form class="pa-form" ${baru ? "data-baru" : ""}><label>Nama tujuan<input name="nama" required minlength="3" maxlength="80" value="${baru ? "" : esc(t.nama)}" placeholder="Contoh: Hukum selain hakim"></label><label>Keterangan singkat<input name="keterangan" maxlength="200" value="${esc(t.keterangan)}"></label>
+        <label>Sebutan bidang kerja <span class="muted">(dipakai di kalimat laporan, contoh: pekerjaan hakim)</span><input name="bidang" required maxlength="60" value="${esc(t.naskah.bidang || "")}"></label><label>Yang tidak diukur<textarea name="tidak" rows="2">${esc(t.naskah.tidak_diukur || "")}</textarea></label>
+        <fieldset class="pa-komp"><legend>Kompetensi yang dibandingkan</legend>${semuaK.map((id) => { const k = pakai[id] || NAMA[id], s = sasar(k.target); return `<div data-id="${id}"><label class="pa-cek"><input type="checkbox" name="pk" ${pakai[id] ? "checked" : ""}>${esc(k.nama)} <span class="muted">(${jml(id)} tes)</span></label><select name="peran" aria-label="Peran ${esc(k.nama)}"><option value="utama" ${k.peran === "utama" ? "selected" : ""}>Utama</option><option value="pendukung" ${k.peran === "pendukung" ? "selected" : ""}>Pendukung</option></select><select name="sasar" aria-label="Target ${esc(k.nama)}">${Object.entries(SASAR).map(([a, [n]]) => `<option value="${a}" ${a === s ? "selected" : ""}>${n}</option>`).join("")}${s === "lain" ? '<option value="lain" selected>Target lain</option>' : ""}</select><textarea name="guna" rows="2" aria-label="Kaitan ${esc(k.nama)} dengan pekerjaan">${esc(k.guna || "")}</textarea></div>`; }).join("")}</fieldset>
+        <label>Status target<select name="kriteria">${Object.entries(STATUS).map(([a, n]) => `<option value="${a}" ${!baru && a === t.kriteria ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Nama peninjau dan keahliannya <span class="muted">(wajib bila sudah ditinjau ahli)</span><input name="peninjau" maxlength="120" value="${baru ? "" : esc(peninjau(t))}"></label>
+        <label>Sumber <span class="muted">(satu baris satu sumber: nama | kegunaan | tautan https)</span><textarea name="sumber" rows="4">${esc(baru ? "" : barisSumber(t.sumber))}</textarea></label>
+        ${baru ? '<p class="small muted" style="margin:0">Penjelasan tiap tes dan saran latihan disalin dari tujuan Umum.</p>' : ""}<div class="pa-galat" aria-live="polite"></div><div class="row"><button type="button" class="btn btn-ghost" data-a="batal">Batal</button><button type="submit" class="btn btn-primary">Simpan sebagai draf</button></div></form>`; };
+    const dasar = () => { const v = semua("umum"); return v[0] || T[0]; };
+    const nb = $("#paTBaru"); if (nb) nb.onclick = () => { $("#paTBaruIsi").innerHTML = form(dasar(), true); $("#paTBaruIsi input").focus(); };
+    el.onchange = el.onclick = null;
+    el.onclick = async (e) => { const b = e.target.closest("[data-a]"); if (!b) return; const li = b.closest("[data-kode]"), a = b.dataset.a, v = li && semua(li.dataset.kode);
+      if (a === "ubah") { const w = $(".pa-wadah", li); w.innerHTML = w.innerHTML ? "" : form(v[0]); if (w.innerHTML) $("input", w).focus(); }
+      if (a === "batal") { b.closest("form").remove(); (li ? $("[data-a=ubah]", li) : nb).focus(); }
+      if (a === "terbit" || a === "tarik") { if (a === "tarik" && !confirm(`Sembunyikan tujuan "${v[0].nama}" dari peserta? Laporan yang sudah jadi tetap bisa dibuka.`)) return; b.disabled = true;
+        try { await App.rpc("admin_psikotes_tujuan_terbit", { p_kode: li.dataset.kode, p_versi: v[0].versi, p_terbit: a === "terbit" }); App.toast(a === "terbit" ? "Tujuan tampil ke peserta." : "Tujuan disembunyikan."); daftarTujuan(); } catch (x) { b.disabled = false; App.toast(galat36(x)); } } };
+    el.onsubmit = async (e) => { e.preventDefault(); const f = e.target, baru = "baru" in f.dataset, t = baru ? dasar() : semua(f.closest("[data-kode]").dataset.kode)[0], b = $("[type=submit]", f), pg = $(".pa-galat", f);
+      const nama = f.nama.value.trim(), kd = baru ? nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) : t.kode, salah = (m) => (pg.innerHTML = `<div class="alert alert-bad" style="margin:0">${esc(m)}</div>`);
+      if (baru && (kd.length < 3 || kode.includes(kd))) return salah("Nama ini sudah dipakai atau terlalu pendek. Pakai nama lain.");
+      const komp = [...f.querySelectorAll("[data-id]")].filter((d) => $("[name=pk]", d).checked).map((d) => { const k = t.kompetensi.find((x) => x.id === d.dataset.id) || NAMA[d.dataset.id], s = $("[name=sasar]", d).value; return { ...k, peran: $("[name=peran]", d).value, target: s === "lain" ? k.target : SASAR[s][1], guna: $("[name=guna]", d).value.trim() }; });
+      const sumber = f.sumber.value.split("\n").map((x) => x.split("|").map((y) => y.trim())).filter((x) => x[0]).map(([n, u, url]) => { const l = baru ? null : t.sumber.find((x) => x.nama === n && (x.url || "") === (url || "")); return { ...l, nama: n, untuk: u || "Rujukan", ...(url ? { url } : {}) }; }); if (f.peninjau.value.trim()) sumber.push({ nama: f.peninjau.value.trim(), untuk: "Peninjauan" });
+      if (sumber.some((x) => x.url && !/^https:\/\//.test(x.url))) return salah("Tautan sumber harus diawali https://");
+      b.disabled = true; try { const v = await App.rpc("admin_psikotes_tujuan", { p_kode: kd, p_terbit: false, p_isi: { nama, keterangan: f.keterangan.value.trim(), kriteria: f.kriteria.value, sumber, kompetensi: komp, naskah: { ...t.naskah, bidang: f.bidang.value.trim(), tidak_diukur: f.tidak.value.trim() }, urutan: baru ? Math.max(...T.map((x) => x.urutan)) + 1 : t.urutan } }); App.toast(`Versi ${v} tersimpan sebagai draf.`); daftarTujuan(); } catch (x) { b.disabled = false; salah(galat36(x)); } };
+  }
+
+  async function daftarPeta() {
+    const el = $("#paBagian"); el.innerHTML = "Memuat…"; let P, T; const V = { "belum tervalidasi": "Belum tervalidasi", "ditinjau ahli": "Ditinjau ahli", "tervalidasi": "Tervalidasi dengan data uji" };
+    try { [P, T] = await Promise.all([ambil(App.sb.from("psikotes_peta").select("*").order("tes_id")), ambil(App.sb.from("psikotes_tujuan").select("*").order("urutan"))]); } catch (e) { return salah36(el, e); }
+    if (tab !== "peta") return;
+    const NAMA = {}; T.forEach((t) => t.kompetensi.forEach((k) => (NAMA[k.id] = k.nama))); P.sort((a, b) => tes.findIndex((t) => t.id === a.tes_id) - tes.findIndex((t) => t.id === b.tes_id));
+    el.onclick = null; el.innerHTML = `<p class="small muted">Kaitan tes dengan kompetensi disusun CPNS Berhasil. Ubah statusnya hanya setelah ahli benar-benar memeriksanya, karena status ini memengaruhi kalimat di laporan baru.</p><ul class="pa-list">${P.map((p, i) => `<li data-i="${i}"><div><b>${esc(nama(p.tes_id))}</b> <span class="muted">untuk ${esc((NAMA[p.kompetensi] || p.kompetensi).toLowerCase())}</span><br><span class="small muted">${esc(p.alasan)}</span></div><form class="pa-tinjau"><label>Status<select name="v">${Object.entries(V).map(([a, n]) => `<option value="${a}" ${a === p.validasi ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Peninjau<input name="p" maxlength="120" value="${esc(p.peninjau || "")}"></label><button class="btn btn-ghost btn-sm" aria-label="Simpan status ${esc(nama(p.tes_id))}, ${esc(NAMA[p.kompetensi] || p.kompetensi)}">Simpan</button></form></li>`).join("")}</ul>`;
+    el.onsubmit = async (e) => { e.preventDefault(); const f = e.target, p = P[f.closest("li").dataset.i], b = $("button", f); b.disabled = true; try { await App.rpc("admin_psikotes_peta", { p_tes: p.tes_id, p_kompetensi: p.kompetensi, p_validasi: f.v.value, p_peninjau: f.p.value }); App.toast("Status tersimpan."); } catch (x) { App.toast(galat36(x), 5000); } b.disabled = false; };
   }
   return { buka };
 })();

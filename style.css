@@ -122,7 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;color:var(--muted);background:#F8FAFD;font-weight:700}
 tbody tr:hover td{background:#FAFBFE}
-.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tbl-wrap{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 .tbl-wrap tr:last-child td{border-bottom:0}
 tr.me td{background:var(--yellow-50)!important;font-weight:700}
 tr.me td:first-child{box-shadow:inset 4px 0 0 var(--yellow)}
@@ -2675,5 +2675,8 @@ html.gelap .mk-topik{color:var(--aksen)}
 .pa-opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pa-kunci{display:flex;gap:8px;flex-wrap:wrap;border:0;margin:0;padding:0}.pa-kunci legend{font-weight:700;padding:0;margin-bottom:4px}
 .pa-kunci label{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:56px;padding:0 14px;border:1.5px solid var(--line-2);border-radius:10px;font-weight:700;cursor:pointer}.pa-kunci label:has(:checked){background:var(--sky);border-color:var(--pa-tinta,var(--navy))}
-@media(max-width:600px){.pa-opsi{grid-template-columns:1fr}}
+@media(max-width:760px){.pa-bagian{display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px}.pa-bagian button{white-space:normal;padding:8px 6px;line-height:1.25;border-radius:12px}}
+.pa-komp{border:0;margin:0;padding:0;min-width:0}.pa-komp legend{font-weight:700;padding:0}.pa-komp>div{display:grid;grid-template-columns:1fr 150px 220px;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.pa-komp select,.pa-komp textarea{margin:0}.pa-komp textarea{grid-column:1/-1}
+.pa-tinjau{display:grid;grid-template-columns:230px 1fr auto;gap:10px;align-items:end;margin-top:8px}.pa-tinjau label{margin:0;font-size:14px}.pa-tinjau input,.pa-tinjau select{margin:0}.pa-tinjau .btn{min-height:46px}
+@media(max-width:600px){.pa-opsi{grid-template-columns:1fr}.pa-komp>div,.pa-tinjau{grid-template-columns:1fr}}
 html.gelap{--pa-tinta:var(--aksen)}

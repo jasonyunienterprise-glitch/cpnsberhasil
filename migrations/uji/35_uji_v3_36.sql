@@ -85,6 +85,24 @@ do $$ declare id0 uuid; h uuid; n int; begin
   perform pg_temp.sebagai(2); perform public.psikotes_laporan_lihat(id0); perform public.psikotes_lihat(h); assert (select count(*) from public.audit_log) = n + 2, 'membuka milik sendiri tidak dicatat';
 end $$;
 
+\echo '1010. Admin: status ditinjau butuh nama peninjau, tarik dan terbit, daftar laporan; peserta ditolak'
+do $$ declare k text := '"kompetensi":[{"id":"logis","nama":"Logis","peran":"utama","target":{"selaras":1.5,"dekat":0.75}}]'; j json; begin
+  perform pg_temp.sebagai(99);
+  assert pg_temp.galat(format('select public.admin_psikotes_tujuan(''uji-c'', %L)', '{"nama":"Uji c","kriteria":"ahli",' || k || '}')) = 'PENINJAU_WAJIB';
+  assert pg_temp.galat(format('select public.admin_psikotes_tujuan(''uji-c'', %L)', '{"nama":"Uji c","kriteria":"resmi","sumber":[{"nama":"Tanpa tautan","untuk":"x"}],' || k || '}')) = 'PENINJAU_WAJIB';
+  assert public.admin_psikotes_tujuan('uji-c', ('{"nama":"Uji c","kriteria":"ahli","sumber":[{"nama":"Nama Psikolog","untuk":"Peninjauan"}],' || k || '}')::jsonb) = 1;
+  perform public.admin_psikotes_tujuan_terbit('uji-c', 1, true); assert public.psikotes_tujuan_daftar()::text like '%Uji c%';
+  perform public.admin_psikotes_tujuan_terbit('uji-c', 1, false); assert public.psikotes_tujuan_daftar()::text not like '%Uji c%';
+  assert pg_temp.galat($q$select public.admin_psikotes_tujuan_terbit('tidak-ada', 1, true)$q$) = 'TIDAK_DITEMUKAN';
+  j := public.admin_psikotes_laporan('ps2'); assert (j->>'total')::int = 2 and json_array_length(j->'laporan') = 2 and j::text not like '%"isi"%';
+  assert public.admin_psikotes_laporan('%')->>'total' = '0';
+  assert pg_temp.galat($q$select public.admin_psikotes_peta('u-kre', 'teliti', 'ditinjau ahli', ' ')$q$) = 'PENINJAU_WAJIB';
+  perform public.admin_psikotes_peta('u-kre', 'teliti', 'ditinjau ahli', 'Nama Psikolog'); assert (select validasi || peninjau from public.psikotes_peta where tes_id = 'u-kre' and kompetensi = 'teliti') = 'ditinjau ahliNama Psikolog';
+  perform public.admin_psikotes_peta('u-kre', 'teliti', 'belum tervalidasi', null);
+  perform pg_temp.sebagai(2); assert pg_temp.galat($q$select public.admin_psikotes_peta('u-kre', 'teliti', 'tervalidasi', 'x')$q$) = 'KHUSUS_ADMIN';
+  assert pg_temp.galat('select public.admin_psikotes_laporan()') = 'KHUSUS_ADMIN' and pg_temp.galat($q$select public.admin_psikotes_tujuan_terbit('uji-c', 1, true)$q$) = 'KHUSUS_ADMIN';
+end $$;
+
 \echo '1007b. Masa simpan: hanya hasil dan laporan yang lebih tua dari 24 bulan yang terhapus'
 do $$ declare n int; begin
   insert into public.psikotes_hasil (user_id, tes_id, mulai, selesai, hasil) values ('33000000-0000-0000-0000-000000000004', 'u-kre', now() - interval '25 months', now() - interval '25 months', '{}'), ('33000000-0000-0000-0000-000000000004', 'u-kre', now() - interval '23 months', now() - interval '23 months', '{}');

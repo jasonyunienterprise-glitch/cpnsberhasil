@@ -1,7 +1,7 @@
 // Latihan Psikotes (peserta): daftar tes, pengerjaan, dan hasil. Soal, waktu, dan penilaian dari server.
 const Psikotes = (() => {
   const M = PsiMesin, esc = App.esc, $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
-  let box, D, jeda = null, tombolKey = null, jaga = false;
+  let box, D, J = null, LAP = [], UID = "", jeda = null, tombolKey = null, jaga = false;
 
   const KET = { "Kecepatan dan ketelitian": "Kerja cepat dan stabil di bawah tekanan waktu", "Verbal": "Hubungan kata, kosakata, dan pengetahuan", "Angka dan logika": "Berhitung, membaca pola, menarik kesimpulan",
     "Gambar dan ingatan": "Pola visual, ruang, dan daya ingat", "Kepribadian": "Kecenderungan cara bekerja, tanpa jawaban benar atau salah", "Menggambar": "Latihan dan cek mandiri, tanpa skor" };
@@ -31,8 +31,10 @@ const Psikotes = (() => {
   }
   const pergi = (q, ganti) => { history[ganti ? "replaceState" : "pushState"](null, "", URL0 + q); return rute(); };
   async function rute() {
-    const h = App.param("hasil"), t = App.param("tes");
+    const h = App.param("hasil"), t = App.param("tes"), l = App.param("laporan");
     if (h) return bukaHasil(h);
+    if (J && l) return bukaLaporan(l);
+    if (J && App.param("bagian") === "tujuan") return halTujuan();
     if (t && tesnya(t) && tesnya(t).terbuka) return siap(tesnya(t));
     return menu();
   }
@@ -42,7 +44,7 @@ const Psikotes = (() => {
     f(); if (akhir > Date.now()) jeda = setInterval(f, 250);
   }
   const bar = (j, waktu = true) => `<div class="ps-bar"><h1>${j}</h1>${waktu ? `<span class="ps-waktu" role="timer" aria-label="Sisa waktu"></span>` : ""}</div>`;
-  const kaki = (id) => `<div class="ps-aksi"><a class="btn btn-primary" href="${URL0}&tes=${id}" data-ke="&tes=${id}">Ulangi latihan</a><a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`;
+  const kaki = (id) => `<div class="ps-aksi"><a class="btn btn-primary" href="${URL0}&tes=${id}" data-ke="&tes=${id}">Ulangi latihan</a>${J && J.tujuan.length && D.akses && D.riwayat.length ? '<button type="button" class="btn btn-ghost" data-laporan>Buat laporan</button>' : ""}<a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`;
   const alamatPaket = "paket.html?program=skb";
 
   // ---------- daftar tes ----------
@@ -50,7 +52,9 @@ const Psikotes = (() => {
   function menu() {
     const grup = [...new Set(D.tes.map((t) => t.grup))], akhir = (id) => D.riwayat.find((r) => r.tes_id === id), gratis = D.tes.filter((t) => t.gratis && t.aktif).map((t) => t.nama);
     pasang(`<header class="ph"><h1>Latihan Psikotes</h1><p>Pilih satu tes, kerjakan dengan waktu, lalu baca hasil dan analisisnya.</p></header>
-      ${D.akses || !D.tes.length ? "" : `<div class="card ps-kunci"><p><b>${gratis.length ? esc(gratis.join(" dan ")) + " bisa dicoba gratis." : "Semua tes terbuka dengan Full Akses SKB Hukum."}</b>${gratis.length ? " Tes lainnya terbuka dengan Full Akses SKB Hukum." : ""}</p><a class="btn btn-amber" href="${alamatPaket}">Lihat Full Akses</a></div>`}
+      ${D.akses || !D.tes.length ? "" : `<div class="card ps-kunci"><p><b>${gratis.length ? esc(gratis.join(" dan ")) + " bisa dicoba gratis." : "Semua tes terbuka dengan Full Akses SKB Hukum."}</b>${gratis.length ? " Tes lainnya" + (J && J.tujuan.length ? " dan laporan lengkap" : "") + " terbuka dengan Full Akses SKB Hukum." : ""}</p><a class="btn btn-amber" href="${alamatPaket}">Lihat Full Akses</a></div>`}
+      ${kartuTujuan()}
+      ${LAP.length ? `<section class="ps-grup"><div><h2>Laporan</h2><p>Isinya tetap seperti saat dibuat</p></div><ul>${LAP.map((l) => `<li class="ps-baris"><div><b>${esc(l.nama)}</b><span>${App.fmtTgl(l.dibuat)}${l.formasi ? ". " + esc(l.formasi) : ""}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&laporan=${l.id}" data-ke="&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama)}, ${App.fmtTgl(l.dibuat)}">Lihat</a></li>`).join("")}</ul></section>` : ""}
       ${grup.map((g) => `<section class="ps-grup"><div><h2>${esc(g)}</h2><p>${KET[g] || ""}</p></div><ul>${D.tes.filter((t) => t.grup === g).map((t) => { const r = akhir(t.id), i = isiTes(t);
         return `<li class="ps-baris"><div><b>${esc(t.nama)}</b>${t.aktif ? "" : ' <span class="badge b-warn">Nonaktif</span>'}<span>${esc(t.deskripsi)}${i ? `. ${i}` : ""}</span>${r ? `<a href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}">Terakhir: ${esc(M.ringkas(t.jenis, r.hasil))}</a>` : ""}</div>${t.terbuka ? `<a class="btn btn-primary btn-sm" href="${URL0}&tes=${t.id}" data-ke="&tes=${t.id}" aria-label="Buka ${esc(t.nama)}">Buka</a>` : `<span class="ps-gembok">${App.ico("lock")}Full Akses</span>`}</li>`; }).join("")}</ul></section>`).join("") || '<div class="card"><p style="margin:0">Belum ada tes yang dibuka.</p></div>'}
       ${D.riwayat.length ? `<section class="ps-grup"><div><h2>Riwayat</h2><p>${D.riwayat.length >= 60 ? "60 latihan terakhir" : D.riwayat.length + " latihan"}</p></div><ul id="psRiwayat"></ul></section>` : ""}
@@ -58,15 +62,75 @@ const Psikotes = (() => {
     const rw = $("#psRiwayat"); if (rw) { let n = 8; const f = () => { rw.innerHTML = D.riwayat.slice(0, n).map((r) => { const t = tesnya(r.tes_id); return t ? `<li class="ps-baris"><div><b>${esc(t.nama)}</b><span>${App.fmtTgl(r.selesai)}. ${esc(M.ringkas(t.jenis, r.hasil))}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}" aria-label="Lihat hasil ${esc(t.nama)}, ${App.fmtTgl(r.selesai)}">Lihat</a></li>` : ""; }).join("") + (D.riwayat.length > n ? '<li><button type="button" class="btn btn-ghost btn-sm">Tampilkan semua</button></li>' : ""); const b = $("button", rw); if (b) b.onclick = () => { n = 60; f(); }; }; f(); }
   }
 
+  // ---------- tujuan, persetujuan, dan laporan ----------
+  const VERSI_IZIN = "v1", kunciT = () => "cb_psi_tujuan_" + UID;
+  const pilihan = () => { try { return JSON.parse(localStorage.getItem(kunciT())) || {}; } catch (e) { return {}; } };
+  const simpanT = (x) => { try { localStorage.setItem(kunciT(), JSON.stringify(x)); } catch (e) {} };
+  // tujuan yang dipilih; bila belum memilih di perangkat ini, dari laporan terakhir
+  function tujuanku() {
+    if (!J || !J.tujuan.length) return null; const p = pilihan(), l = LAP[0] || {}, kode = p.kode || l.tujuan, t = J.tujuan.find((x) => x.kode === kode);
+    return t ? { t, formasi: p.kode ? p.formasi || "" : l.formasi || "" } : null;
+  }
+  const kotakIzin = () => `<div class="card izin"><h2>Persetujuan</h2><ul><li>Yang disimpan: hasil tes, gaya kerja, gaya perilaku, dan laporan Anda. Gambar tidak disimpan.</li><li>Yang bisa membuka: Anda dan admin CPNS Berhasil. Setiap kali admin membuka, sistem mencatatnya.</li><li>Data tidak dikirim ke AI dan tidak dibagikan ke instansi.</li><li>Disimpan paling lama 24 bulan. Anda bisa menghapusnya kapan saja. <a href="privasi.html#psikotes" target="_blank" rel="noopener">Kebijakan privasi</a></li></ul><label><input type="checkbox" id="psIzin">Saya setuju hasil latihan saya disimpan untuk membuat laporan.</label></div>`;
+  const setuju = async () => { await App.rpc("psikotes_izin", { p_versi: VERSI_IZIN, p_setuju: true }); J = await App.rpc("psikotes_tujuan_daftar"); };
+  function kartuTujuan() {
+    if (!J || !J.tujuan.length || !D.tes.length) return ""; const p = tujuanku(), n = new Set(D.riwayat.map((r) => r.tes_id)).size;
+    if (!p) return `<section class="card ps-tujuan"><div><h2>Untuk apa Anda berlatih?</h2><p>Pilih tujuan, misalnya ${esc(J.tujuan[0].nama)}. Penjelasan tes${D.akses ? " dan laporan" : ""} akan mengikuti tujuan itu.</p></div><div class="ps-aksi"><a class="btn btn-primary" href="${URL0}&bagian=tujuan" data-ke="&bagian=tujuan">Pilih tujuan</a></div></section>`;
+    return `<section class="card ps-tujuan"><div><h2>${esc(p.t.nama)}${p.formasi ? `, ${esc(p.formasi)}` : ""}</h2><p>${!D.akses ? "Penjelasan setiap tes mengikuti tujuan ini." : n ? `${n} tes sudah dikerjakan. Laporan memakai hasil terbaru dari setiap tes, dan makin lengkap bila tesnya bertambah.` : "Kerjakan minimal satu tes, lalu buat laporan."}</p></div><div class="ps-aksi">${D.akses && n ? '<button type="button" class="btn btn-primary" data-laporan>Buat laporan</button>' : ""}<a class="btn btn-ghost" href="${URL0}&bagian=tujuan" data-ke="&bagian=tujuan">Tujuan dan data</a></div></section>`;
+  }
+  function halTujuan(kodeAwal, formasiAwal, centang) {
+    if (!J.tujuan.length) return menu();
+    const asal = App.param("tes") ? "&tes=" + encodeURIComponent(App.param("tes")) : "", p = tujuanku(), kode = kodeAwal || (p ? p.t.kode : J.tujuan[0].kode), t = J.tujuan.find((x) => x.kode === kode), izin = J.izin, perlu = D.akses && !izin, ada = D.riwayat.length || LAP.length;
+    const ket = t.kriteria === "internal" ? "Bukan standar seleksi resmi. Disusun CPNS Berhasil dan belum ditinjau psikolog." : t.kriteria === "ahli" ? "Bukan standar seleksi resmi. Disusun CPNS Berhasil dan sudah ditinjau ahli." : "Mengacu pada sumber resmi yang disebut di laporan. Pengaitannya ke tes dibuat CPNS Berhasil.";
+    const y = scrollY; pasang(`<header class="ph"><h1>Untuk apa Anda berlatih psikotes?</h1><p>Tujuan menentukan cara hasil Anda dibaca. Bisa diganti kapan saja, dan laporan lama tidak berubah.</p></header>
+      <fieldset class="tj-k"><legend class="sr-only">Tujuan</legend><div class="tj">${J.tujuan.map((x) => `<label class="card"><input type="radio" name="tj" value="${x.kode}" ${x === t ? "checked" : ""}><div><b>${esc(x.nama)}</b><p>${esc(x.keterangan)}</p></div></label>`).join("")}</div></fieldset>
+      <div class="card"><label for="psFormasi">Formasi yang Anda lamar (boleh kosong)</label><input id="psFormasi" maxlength="80" placeholder="Contoh: Analis Kebijakan Ahli Pertama" value="${esc(formasiAwal ?? (p ? p.formasi : ""))}"></div>
+      <div class="card"><h2>Yang dibandingkan untuk ${esc(t.nama)}</h2><p class="small muted">${ket}</p><div class="tbl"><table><thead><tr><th>Kompetensi</th><th>Kaitannya dengan pekerjaan</th></tr></thead><tbody>${t.kompetensi.map((k) => `<tr><td><b>${esc(k.nama)}</b><br><span class="small muted">${k.peran === "utama" ? "Utama" : "Pendukung"}</span></td><td>${esc(k.guna)}</td></tr>`).join("")}</tbody></table></div></div>
+      ${perlu ? kotakIzin() : ""}<div id="psGalat" aria-live="polite"></div><div class="ps-aksi"><button type="button" class="btn btn-primary" id="psSimpan" ${perlu ? "disabled" : ""}>Simpan tujuan</button><a class="btn btn-ghost" href="${URL0}${asal}" data-ke="${asal}">Kembali</a></div>
+      ${izin || ada ? `<section class="ps-grup" style="margin-top:28px"><div><h2>Data psikotes Anda</h2><p>Hanya data latihan psikotes. Try Out tidak ikut terhapus.</p></div><ul>
+        ${izin ? `<li class="ps-baris"><div><b>Persetujuan</b><span>Disetujui ${App.fmtTgl(izin.disetujui)}. Bila dicabut, laporan baru tidak bisa dibuat. Hasil lama tetap ada sampai Anda hapus.</span></div><button type="button" class="btn btn-ghost btn-sm" id="psCabut">Cabut</button></li>` : ""}
+        ${ada ? `<li class="ps-baris"><div><b>Semua hasil dan laporan</b><span>Dihapus permanen dan tidak bisa dikembalikan.</span></div><button type="button" class="btn btn-danger btn-sm" id="psHapus">Hapus semua</button></li>` : ""}</ul></section>` : ""}`, "Tujuan latihan");
+    if (kodeAwal) { scrollTo({ top: y, behavior: "instant" }); $("[name=tj]:checked").focus({ preventScroll: true }); }
+    const iz = $("#psIzin"), b = $("#psSimpan"), gagal = (e) => { $("#psGalat").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(e))}</div>`; $("#psGalat").scrollIntoView({ block: "center" }); };
+    $$("[name=tj]").forEach((r) => (r.onchange = () => halTujuan(r.value, $("#psFormasi").value, iz && iz.checked)));
+    if (iz) { iz.checked = !!centang; b.disabled = !iz.checked; iz.onchange = () => (b.disabled = !iz.checked); }
+    b.onclick = async () => { b.disabled = true; try { if (perlu) await setuju(); simpanT({ kode, formasi: $("#psFormasi").value.trim() }); await pergi(asal); App.toast("Tujuan tersimpan."); } catch (e) { b.disabled = false; gagal(e); } };
+    const c = $("#psCabut"); if (c) c.onclick = async () => { if (!confirm("Cabut persetujuan? Laporan baru tidak bisa dibuat sampai Anda setuju lagi.")) return; c.disabled = true; try { await App.rpc("psikotes_izin", { p_versi: VERSI_IZIN, p_setuju: false }); J = await App.rpc("psikotes_tujuan_daftar"); halTujuan(); App.toast("Persetujuan dicabut."); } catch (e) { c.disabled = false; gagal(e); } };
+    const h = $("#psHapus"); if (h) h.onclick = async () => { if (!confirm("Hapus semua hasil dan laporan psikotes Anda? Data tidak bisa dikembalikan.")) return; h.disabled = true; try { await App.rpc("psikotes_hapus", { p_id: null }); await segar(); halTujuan(); App.toast("Semua data psikotes dihapus."); } catch (e) { h.disabled = false; gagal(e); } };
+  }
+  const segar = async () => { [D, LAP] = await Promise.all([App.rpc("psikotes_daftar"), J ? App.rpc("psikotes_laporan_daftar") : []]); };
+  async function buatLaporan(b) {
+    const p = tujuanku(); if (!p || !J.izin) { await pergi("&bagian=tujuan"); App.toast(p ? "Setujui penyimpanan hasil dulu, lalu buat laporan." : "Pilih tujuan dulu, lalu buat laporan."); return; }
+    b.disabled = true; try { const L = await App.rpc("psikotes_buat_laporan", { p_tujuan: p.t.kode, p_formasi: p.formasi }); LAP = await App.rpc("psikotes_laporan_daftar"); history.pushState(null, "", URL0 + "&laporan=" + L.id); laporan(L); }
+    catch (e) { b.disabled = false; App.toast(App.pesanError(e), 5000); }
+  }
+  const galatHal = (j, e) => pasang(`<header class="ph"><h1>${j}</h1></header><div class="alert alert-bad">${esc(App.pesanError(e))}</div><div class="ps-aksi"><a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`);
+  async function bukaLaporan(id) {
+    pasang('<div class="loading">Memuat laporan…</div>');
+    try { laporan(await App.rpc("psikotes_laporan_lihat", { p_id: id })); } catch (e) { galatHal("Laporan tidak bisa dibuka", e); }
+  }
+  function laporan(L) {
+    const i = LAP.findIndex((x) => x.id === L.id), lama = i < 0 ? [] : LAP.slice(i + 1), lalu = lama.find((x) => x.tujuan === L.tujuan.kode && x.versi_tujuan === L.tujuan.versi) || lama[0];
+    pasang(`<div class="ps-aksi no-cetak"><button type="button" class="btn btn-primary" id="psCetak">Simpan sebagai PDF</button><a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a>${i < 0 ? "" : '<button type="button" class="btn btn-ghost" id="psHapusL">Hapus laporan</button>'}</div><article class="lap">${PsiLaporan.susun(L, { logo: "logo-sm.png", lalu })}</article>`, "Laporan psikotes " + L.tujuan.nama);
+    $("#psCetak").onclick = () => print();
+    const h = $("#psHapusL"); if (h) h.onclick = () => hapus(h, L.id, "Hapus laporan ini? Hasil tesnya tetap ada.", "Laporan dihapus.");
+  }
+  async function hapus(b, id, tanyaan, pesan) {
+    if (!confirm(tanyaan)) return; b.disabled = true;
+    try { await App.rpc("psikotes_hapus", { p_id: id }); await segar(); await pergi("", true); App.toast(pesan); } catch (e) { b.disabled = false; App.toast(App.pesanError(e), 5000); }
+  }
+
   // ---------- persiapan ----------
   function siap(t) {
-    const mode = t.pengaturan.mode, i = isiTes(t);
-    pasang(`<header class="ph"><h1>${esc(t.nama)}</h1><p>${esc(t.deskripsi)}</p></header><div class="card ps-siap"><h2>Cara mengerjakan</h2><ol>${esc(t.petunjuk).split("\n").map((x) => `<li>${x}</li>`).join("")}</ol>
+    const mode = t.pengaturan.mode, i = isiTes(t), pk = tujuanku(), tj = J && J.tujuan.length ? (pk ? pk.t : J.tujuan.find((x) => x.kode === "umum") || J.tujuan[0]) : null, untuk = tj ? PsiLaporan.sebelum(tj, t.id) : "";
+    const perlu = tj && !J.izin && ["pasangan", "disc"].includes(t.jenis);   // tes tentang diri sendiri: minta persetujuan dulu
+    pasang(`<header class="ph"><h1>${esc(t.nama)}</h1><p>${esc(t.deskripsi)}</p></header>${untuk ? `<div class="card ps-untuk"><h2>Untuk apa tes ini</h2>${untuk}<p class="small" style="margin:10px 0 0"><a href="${URL0}&bagian=tujuan&tes=${t.id}" data-ke="&bagian=tujuan&tes=${t.id}">${pk ? "Ganti tujuan" : "Pilih tujuan Anda"}</a></p></div>` : ""}${perlu ? kotakIzin() : ""}<div class="card ps-siap"><h2>Cara mengerjakan</h2><ol>${esc(t.petunjuk).split("\n").map((x) => `<li>${x}</li>`).join("")}</ol>
       ${mode ? `<fieldset class="ps-durasi"><legend>Durasi</legend><div class="ps-opsi">${mode.map((m, k) => `<label><input type="radio" name="dur" value="${k}" ${k ? "" : "checked"}>${esc(m.nama)}: ${m.n} ${t.jenis === "pauli" ? "interval" : "lajur"} × ${m.d % 60 ? m.d + " detik" : m.d / 60 + " menit"}</label>`).join("")}</div></fieldset>` : i ? `<p><b>${i}</b>${t.menit ? ". Jawaban terkirim sendiri saat waktu habis." : ". Tanpa batas waktu."}</p>` : ""}
       <div id="psGalat" aria-live="polite"></div><div class="ps-aksi"><button type="button" class="btn btn-primary" id="psMulai">Mulai</button><a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali</a></div></div>${t.pengaturan.sumber ? `<p class="ps-sumber">Sumber: ${esc(t.pengaturan.sumber)}.</p>` : ""}`, t.nama);
+    const iz = $("#psIzin"); if (iz) { $("#psMulai").disabled = true; iz.onchange = () => ($("#psMulai").disabled = !iz.checked); }
     $("#psMulai").onclick = async (e) => {
       const b = e.currentTarget, m = $("[name=dur]:checked"); b.disabled = true;
-      try { const s = await App.rpc("psikotes_mulai", { p_tes: t.id, p_mode: m ? +m.value : 0 });
+      try { if (perlu && !J.izin) await setuju(); const s = await App.rpc("psikotes_mulai", { p_tes: t.id, p_mode: m ? +m.value : 0 });
         if (t.jenis === "panduan") panduan(t, s.panduan); else if (s.angka) jumlahkan(t, s); else if (t.jenis === "pasangan") gaya(t, s); else if (t.jenis === "disc") disc(t, s); else soal(t, s);
       } catch (x) { b.disabled = false; $("#psGalat").innerHTML = `<div class="alert alert-bad">${esc(App.pesanError(x))}</div>`; }
     };
@@ -175,10 +239,14 @@ const Psikotes = (() => {
   // ---------- hasil ----------
   async function bukaHasil(id) {
     pasang('<div class="loading">Memuat hasil…</div>');
-    try { hasil(await App.rpc("psikotes_lihat", { p_id: id })); }
-    catch (e) { pasang(`<header class="ph"><h1>Hasil tidak bisa dibuka</h1></header><div class="alert alert-bad">${esc(App.pesanError(e))}</div><div class="ps-aksi"><a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`); }
+    try { hasil(await App.rpc("psikotes_lihat", { p_id: id })); } catch (e) { galatHal("Hasil tidak bisa dibuka", e); }
   }
   function hasil(h) {
+    gambarHasil(h); const a = $(".ps-aksi");
+    if (h.terlambat) $(".ph", box).insertAdjacentHTML("afterend", '<div class="alert alert-warn">Jawaban ini terkirim setelah waktu habis, jadi tidak dipakai untuk kesimpulan laporan.</div>');
+    if (J && a && D.riwayat.some((r) => r.id === h.id)) { a.insertAdjacentHTML("beforeend", '<button type="button" class="btn btn-ghost" id="psHapusH">Hapus hasil ini</button>'); $("#psHapusH").onclick = (e) => hapus(e.currentTarget, h.id, "Hapus hasil ini? Laporan yang memakai hasil ini ikut terhapus. Data tidak bisa dikembalikan.", "Hasil dihapus."); }
+  }
+  function gambarHasil(h) {
     const b = h.pengaturan.batas || {}, kepala = (p) => `<header class="ph"><h1>Hasil ${esc(h.nama)}</h1><p>${p}</p></header>`, tgl = App.fmtTgl(h.selesai);
     if (h.jenis === "kreplin" || h.jenis === "pauli") return hasilJumlah(h, b, kepala, tgl);
     if (h.jenis === "pasangan") { const p = h.hasil.profil, batas = b.aspek || M.BATAS.aspek;
@@ -189,7 +257,7 @@ const Psikotes = (() => {
     const r = h.hasil, t = tesnya(h.tes_id), a = M.nilai(r, t && t.menit, b), sal = (s) => !s.benar;
     const jawabnya = (s, k) => s.opsi ? k + (s.gambar ? "" : ". " + teks(s.opsi["ABCDE".indexOf(k)] || "")) : esc(k);
     const satu = (s) => { const j = (h.jawaban || {})[s.n], k = s.kunci.split("|").map((x) => jawabnya(s, x)).join(" atau ");
-      return `<div class="ps-soal"><div class="ps-tanya">${s.n}. ${tanya(s)}</div>${gambar(s)}<p>${s.benar ? '<span class="badge b-ok">Benar</span>' : j ? '<span class="badge b-bad">Salah</span>' : '<span class="badge b-warn">Kosong</span>'} ${s.benar ? jawabnya(s, j) : `${j ? `Jawaban Anda ${jawabnya(s, j)}. ` : ""}Kunci: ${k}`}</p>${s.pembahasan ? `<p>${teks(s.pembahasan)}</p>` : ""}${s.cek ? '<p><span class="badge b-warn">Kunci perlu dicek</span></p>' : ""}${s.catatan ? `<p class="small muted">Catatan admin: ${esc(s.catatan)}</p>` : ""}</div>`; };
+      return `<div class="ps-soal"><div class="ps-tanya">${s.n}. ${tanya(s)}</div>${gambar(s)}<p>${s.benar ? '<span class="badge b-ok">Benar</span>' : j ? '<span class="badge b-bad">Salah</span>' : '<span class="badge b-warn">Kosong</span>'} ${s.benar ? jawabnya(s, j) : `${j ? `Jawaban Anda ${jawabnya(s, j)}. ` : ""}Kunci: ${k}`}</p>${s.pembahasan ? `<p>${teks(s.pembahasan)}</p>` : ""}${s.kunci_berubah ? '<p class="small muted">Kunci soal ini diperbaiki setelah Anda mengerjakannya. Nilai Anda tetap memakai kunci lama.</p>' : ""}${s.cek ? '<p><span class="badge b-warn">Kunci perlu dicek</span></p>' : ""}${s.catatan ? `<p class="small muted">Catatan admin: ${esc(s.catatan)}</p>` : ""}</div>`; };
     pasang(kepala(tgl + ".") + `<div class="ps-ukur"><div><strong>${r.skor}</strong><span>Nilai</span><br>${lencana(a.tingkat)}</div><div><strong>${r.benar}</strong><span>Benar</span></div><div><strong>${r.salah}</strong><span>Salah</span></div><div><strong>${r.kosong}</strong><span>Kosong</span></div></div>
       <div class="card"><h2>Analisis</h2>${a.jawab ? `<p>Dari ${a.jawab} soal yang dijawab, ${a.tepat}% benar. Selesai dalam ${lama(r.lama)}, sekitar ${a.perSoal} detik per jawaban.</p>` : ""}<ul>${a.saran.map((x) => `<li>${x}</li>`).join("")}</ul></div>${CATATAN}${kaki(h.tes_id)}
       <div class="ps-bahas"><h2>Pembahasan</h2>${r.benar && r.benar < r.jumlah ? `<div class="seg" role="group" aria-label="Saring pembahasan"><button type="button" class="on" aria-pressed="true" data-s="1">Belum benar</button><button type="button" aria-pressed="false" data-s="0">Semua</button></div>` : ""}</div><div id="psBahas"></div>`, h.nama);
@@ -204,13 +272,17 @@ const Psikotes = (() => {
       ${saran.length ? `<div class="card"><h2>Yang perlu dilatih</h2><ul>${saran.map((s) => `<li>${s}</li>`).join("")}</ul></div>` : ""}${CATATAN}${kaki(r.tes_id)}`, r.nama);
   }
 
-  async function mulai(el) {
-    box = el;
+  async function mulai(el, uid) {
+    box = el; UID = uid || "";
     try { D = await App.rpc("psikotes_daftar"); }
     catch (e) { const belumAda = /PGRST202|could not find the function/i.test(((e && e.message) || "") + " " + ((e && e.code) || ""));
-      box.innerHTML = `<header class="ph"><h1>Latihan Psikotes</h1></header>${belumAda ? '<div class="card"><p style="margin:0">Latihan psikotes sedang disiapkan.</p></div>' : `<div class="alert alert-bad">${esc(App.pesanError(e))} <button type="button" class="btn btn-ghost btn-sm">Coba lagi</button></div>`}`; const b = $("button", box); if (b) b.onclick = () => mulai(el); return; }
-    box.addEventListener("click", (e) => { const a = e.target.closest("[data-ke]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pergi(a.dataset.ke); });
+      box.innerHTML = `<header class="ph"><h1>Latihan Psikotes</h1></header>${belumAda ? '<div class="card"><p style="margin:0">Latihan psikotes sedang disiapkan.</p></div>' : `<div class="alert alert-bad">${esc(App.pesanError(e))} <button type="button" class="btn btn-ghost btn-sm">Coba lagi</button></div>`}`; const b = $("button", box); if (b) b.onclick = () => mulai(el, uid); return; }
+    // laporan butuh v3_36; bila belum ada, latihan tetap berjalan seperti biasa
+    try { [J, LAP] = await Promise.all([App.rpc("psikotes_tujuan_daftar"), App.rpc("psikotes_laporan_daftar")]); } catch (e) { J = null; LAP = []; }
+    box.addEventListener("click", (e) => { const l = e.target.closest("[data-laporan]"); if (l) return buatLaporan(l); const a = e.target.closest("[data-ke]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pergi(a.dataset.ke); });
     addEventListener("popstate", rute); addEventListener("beforeunload", (e) => { if (jaga) e.preventDefault(); });
+    // cetak selalu memakai warna terang
+    const akar = document.documentElement.classList; let gelap = false; addEventListener("beforeprint", () => { gelap = gelap || akar.contains("gelap"); akar.remove("gelap"); }); addEventListener("afterprint", () => { if (gelap) akar.add("gelap"); gelap = false; });
     await rute();
   }
   return { mulai };

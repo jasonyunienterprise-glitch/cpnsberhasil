@@ -321,6 +321,8 @@ begin
        or (k->'target'->>'dekat')::numeric < 0 or (k->'target'->>'selaras')::numeric > 2 or (k->'target'->>'dekat')::numeric >= (k->'target'->>'selaras')::numeric then raise exception 'TUJUAN_TIDAK_VALID'; end if;
   end loop;
   if (select count(distinct x->>'id') from jsonb_array_elements(p_isi->'kompetensi') x) <> jsonb_array_length(p_isi->'kompetensi') then raise exception 'TUJUAN_TIDAK_VALID'; end if;
+  if p_isi->>'kriteria' in ('ahli', 'resmi') and not exists (select 1 from jsonb_array_elements(p_isi->'sumber') x where btrim(coalesce(x->>'nama', '')) <> ''
+     and (x->>'untuk' = 'Peninjauan' or (p_isi->>'kriteria' = 'resmi' and x->>'url' like 'https://%'))) then raise exception 'PENINJAU_WAJIB'; end if;
   perform pg_advisory_xact_lock(hashtextextended('psikotes_tujuan:' || p_kode, 0));
   select coalesce(max(versi), 0) + 1 into v from public.psikotes_tujuan where kode = p_kode;
   insert into public.psikotes_tujuan (kode, versi, nama, keterangan, kriteria, sumber, kompetensi, naskah, urutan, terbit)
@@ -329,10 +331,45 @@ begin
   return v;
 end $$;
 
+-- terbitkan satu versi, atau tarik semua versi sebuah tujuan. Laporan yang sudah jadi tidak berubah
+create or replace function public.admin_psikotes_tujuan_terbit(p_kode text, p_versi int, p_terbit boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  update public.psikotes_tujuan set terbit = p_terbit where kode = p_kode and (versi = p_versi or not p_terbit);
+  if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  perform public._catat('terbit_tujuan_psikotes', 'psikotes_tujuan:' || p_kode || ':' || p_versi, jsonb_build_object('terbit', p_terbit), null);
+end $$;
+
+create or replace function public.admin_psikotes_laporan(p_cari text default null, p_mulai int default 0)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare c text := '%' || replace(replace(btrim(coalesce(p_cari, '')), '%', '\%'), '_', '\_') || '%';
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  return (with x as (select l.id, l.dibuat, l.formasi, l.tujuan, l.versi_tujuan, t.nama tujuan_nama, p.nama, p.email, jsonb_array_length(l.isi->'tes') jumlah
+      from public.psikotes_laporan l join public.profiles p on p.id = l.user_id join public.psikotes_tujuan t on t.kode = l.tujuan and t.versi = l.versi_tujuan where p.nama ilike c or p.email ilike c)
+    select json_build_object('total', (select count(*) from x), 'laporan', coalesce((select json_agg(y order by y.dibuat desc) from (select * from x order by dibuat desc offset greatest(p_mulai, 0) limit 50) y), '[]'::json)));
+end $$;
+
+-- status peninjauan kaitan tes dengan kompetensi
+create or replace function public.admin_psikotes_peta(p_tes text, p_kompetensi text, p_validasi text, p_peninjau text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v text := nullif(btrim(coalesce(p_peninjau, '')), '');
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  if p_validasi is null or p_validasi not in ('belum tervalidasi', 'ditinjau ahli', 'tervalidasi') then raise exception 'TIDAK_VALID'; end if;
+  if p_validasi <> 'belum tervalidasi' and v is null then raise exception 'PENINJAU_WAJIB'; end if;
+  update public.psikotes_peta set validasi = p_validasi, peninjau = left(v, 120) where tes_id = p_tes and kompetensi = p_kompetensi;
+  if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  perform public._catat('tinjau_peta_psikotes', 'psikotes_peta:' || p_tes || ':' || p_kompetensi, jsonb_build_object('validasi', p_validasi, 'peninjau', v), null);
+end $$;
+
 revoke all on function public._psikotes_tetap(), public._psikotes_kedaluwarsa(), public._psikotes_naik(numeric, jsonb, numeric, numeric), public._psikotes_tingkat(jsonb, jsonb, text), public._psikotes_mutu(public.psikotes_hasil, text) from public, anon, authenticated;
 revoke all on function public.psikotes_lihat(uuid), public.psikotes_selesai(uuid, jsonb), public.psikotes_tujuan_daftar(), public.psikotes_izin(text, boolean), public.psikotes_buat_laporan(text, text), public.psikotes_laporan_lihat(uuid),
-  public.psikotes_laporan_daftar(), public.psikotes_hapus(uuid), public.admin_psikotes_tujuan(text, jsonb, boolean) from public, anon;
+  public.psikotes_laporan_daftar(), public.psikotes_hapus(uuid), public.admin_psikotes_tujuan(text, jsonb, boolean),
+  public.admin_psikotes_tujuan_terbit(text, int, boolean), public.admin_psikotes_laporan(text, int), public.admin_psikotes_peta(text, text, text, text) from public, anon;
 grant execute on function public.psikotes_lihat(uuid), public.psikotes_selesai(uuid, jsonb), public.psikotes_tujuan_daftar(), public.psikotes_izin(text, boolean), public.psikotes_buat_laporan(text, text), public.psikotes_laporan_lihat(uuid),
-  public.psikotes_laporan_daftar(), public.psikotes_hapus(uuid), public.admin_psikotes_tujuan(text, jsonb, boolean) to authenticated;
+  public.psikotes_laporan_daftar(), public.psikotes_hapus(uuid), public.admin_psikotes_tujuan(text, jsonb, boolean),
+  public.admin_psikotes_tujuan_terbit(text, int, boolean), public.admin_psikotes_laporan(text, int), public.admin_psikotes_peta(text, text, text, text) to authenticated;
 commit;
 notify pgrst, 'reload schema';

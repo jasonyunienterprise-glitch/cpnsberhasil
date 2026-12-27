@@ -12,13 +12,15 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=64">
-<link rel="stylesheet" href="psikotes.css?v=64">
+<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="psikotes.css?v=65">
+<link rel="stylesheet" href="psikotes-laporan.css?v=65">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=64"></script>
-<script src="app.js?v=64"></script>
-<script src="psikotes-mesin.js?v=64"></script>
-<script src="psikotes.js?v=64"></script>
+<script src="config.js?v=65"></script>
+<script src="app.js?v=65"></script>
+<script src="psikotes-mesin.js?v=65"></script>
+<script src="psikotes-laporan.js?v=65"></script>
+<script src="psikotes.js?v=65"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -35,7 +37,7 @@
   App.pasangTema("skb");   // psikotes hanya bagian dari SKB Hukum
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: "skb", switcher: false });
   App.footer($("foot"));
-  await Psikotes.mulai($("isi"));
+  await Psikotes.mulai($("isi"), s.user.id);
 })().catch((e) => { if (!/redirect/i.test(String(e && e.message))) { console.error(e); document.getElementById("isi").innerHTML = '<div class="alert alert-bad">Halaman tidak bisa dimuat. Periksa koneksi, lalu muat ulang.</div>'; } });
 </script>
 </body>
