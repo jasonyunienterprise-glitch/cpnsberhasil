@@ -126,3 +126,14 @@ $P -d uji_cpns -f ../v3_33_psikotes.sql > /dev/null
 $P -d uji_cpns -f ../v3_33_psikotes.sql > /dev/null   # harus aman dijalankan ulang
 [ "$S1" = "$($P -d uji_cpns -tA -c "$SIDIK")" ] && echo '990. SEMUA tabel lama tidak berubah oleh v3.33' || { echo 'GAGAL 990'; exit 1; }
 $P -d uji_cpns -f 34_uji_v3_33.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# v3.36 tidak boleh mengubah tabel lama maupun isi hasil psikotes yang sudah ada
+HASIL="select md5(coalesce(string_agg(to_jsonb(h)::text, '|' order by h.id), '')) from (select id, user_id, tes_id, mode, angka, mulai, batas, selesai, jawaban, hasil from public.psikotes_hasil) h"
+S2=$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")
+$P -d uji_cpns -f ../v3_36_psikotes_laporan.sql > /dev/null
+$P -d uji_cpns -f ../v3_36_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_36_psikotes_laporan.sql > /dev/null
+$P -d uji_cpns -f ../v3_36_psikotes_laporan.sql > /dev/null   # harus aman dijalankan ulang
+$P -d uji_cpns -f ../v3_36_isi_tujuan.sql > /dev/null
+$P -d uji_cpns -f ../v3_36_isi_tujuan.sql > /dev/null
+[ "$S2" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")" ] && echo '1000. SEMUA tabel dan hasil lama tidak berubah oleh v3.36' || { echo 'GAGAL 1000'; exit 1; }
+$P -d uji_cpns -f 35_uji_v3_36.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
