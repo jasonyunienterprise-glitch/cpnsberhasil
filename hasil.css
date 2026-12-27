@@ -160,3 +160,9 @@ html.gelap .hb-meter i{background:var(--aksen)}
   .hb-nav .btn{padding-inline:16px}
 }
 @media(prefers-reduced-motion:reduce){.hb *{transition:none!important}}
+/* kelompok topik yang bisa dibuka */
+.hb-lipat>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 4px;border-top:1px solid var(--line);font-weight:600;color:var(--navy);cursor:pointer;list-style:none}
+.hb-lipat>summary::-webkit-details-marker{display:none}
+.hb-lipat>summary::after{content:"";width:9px;height:9px;margin-right:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.hb-lipat[open]>summary::after{transform:rotate(-135deg)}
+html.gelap .hb-lipat>summary{color:var(--aksen)}

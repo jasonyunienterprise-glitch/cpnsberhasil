@@ -45,14 +45,14 @@
     const URUT = { utama: 0, awal: 1, kosong: 2, kurang: 3, penuh: 4 };
     topik.sort((a, b) => URUT[a.kel] - URUT[b.kel] || (a.pct ?? 0) - (b.pct ?? 0) || urutS(a.subtes) - urutS(b.subtes) || a.idx - b.idx);
     const terpetakan = topik.reduce((a, t) => a + t.jumlah, 0), total = Number(h.jumlah_soal) || soal.length;
-    return { topik, tanpaTopik: Math.max(0, total - terpetakan), fokus: topik.find((t) => t.kel === "utama") || topik.find((t) => t.kel === "awal") || topik.find((t) => t.kel === "kosong") || null };
+    return { topik, tanpaTopik: Math.max(0, total - terpetakan), semuaKosong: topik.length > 0 && topik.every((t) => t.kel === "kosong"), fokus: topik.length && topik.every((t) => t.kel === "kosong") ? null : topik.find((t) => t.kel === "utama") || topik.find((t) => t.kel === "awal") || topik.find((t) => t.kel === "kosong") || null };
   }
   const nilaiTopik = (t) => t.pct == null ? "Data belum cukup" : t.pakaiSoal ? `${t.benar} dari ${t.jumlah} soal benar` : `${t.poin} dari ${t.maks} poin`;
   function penjelasan(t) {
     const n = t.tinjau.length;
-    if (t.kel === "kosong") return `Semua ${t.jumlah} soal topik ini kosong, jadi kemampuanmu belum bisa diukur. Baca materinya, lalu coba latihan singkat.`;
+    if (t.kel === "kosong") return `${t.jumlah === 1 ? "Soal ini belum dijawab" : `Semua ${t.jumlah} soal topik ini kosong`}, jadi kemampuanmu belum bisa diukur. Baca materinya, lalu coba latihan singkat.`;
     if (t.kel === "kurang") return "Nilai maksimum topik ini belum tersedia, jadi persentasenya tidak dihitung.";
-    if (t.kel === "penuh") return `Semua ${t.jumlah} soal mendapat poin penuh. Lanjutkan dengan soal yang lebih sulit.`;
+    if (t.kel === "penuh") return `${t.jumlah === 1 ? "Soal ini" : `Semua ${t.jumlah} soal`} mendapat poin penuh. Lanjutkan dengan soal yang lebih sulit.`;
     const dasar = t.pakaiSoal ? `Kamu menjawab benar ${t.benar} dari ${t.jumlah} soal.` : `Kamu memperoleh ${t.poin} dari ${t.maks} poin pada ${t.jumlah} soal.`;
     return dasar + (n ? ` Tinjau ${n} soal yang belum mendapat poin penuh.` : "") + (t.kel === "awal" ? ` Baru ${t.dijawab ?? t.jumlah} soal yang dijawab, jadi ini indikasi awal.` : "");
   }
@@ -70,7 +70,7 @@
     const berbobot = soal.some((q) => q.berbobot) || rinci.TKP != null;
     const kosong = sk.kosong, dijawab = jmlSoal && kosong != null ? jmlSoal - kosong : null;
     const hit = (st) => soal.filter((q) => q.st === st).length;
-    let an = null;
+    let an = null; const kosongSemua = jmlSoal > 0 && kosong === jmlSoal || soal.length > 0 && soal.every((q) => q.st === "kosong");
     if (T.analisis) try { an = analisis(h, soal, subtes); } catch (e) { console.warn("Analisis dilewati:", e.message); }
     // kunci yang dikoreksi setelah ujian bisa membuat rincian berbeda dari skor resmi: jangan diam-diam
     const beda = buka && soal.length && soal.every((q) => q.st !== "tanpa") && soal.reduce((a, q) => a + q.poin, 0) !== Number(sk.total);
@@ -104,7 +104,7 @@
     box.innerHTML = `<a class="hb-balik" href="dashboard.html?program=${prog}&v=riwayat">‹ Riwayat</a>
       <header class="hb-kepala"><h1>${esc(judul)}</h1>
         <ul class="hb-meta"><li>${esc(PG.nama)}</li><li>${tipe === "MINI" ? "Mini Try Out" : "Try Out Lengkap"}</li><li>Selesai ${App.fmtTgl(h.selesai)}</li></ul></header>
-      <nav class="hb-tab" aria-label="Bagian hasil">${ADA.map((k) => `<a href="#" data-ke="${k}">${NAMA[k]}</a>`).join("")}</nav>
+      <nav class="hb-tab" aria-label="Bagian hasil">${ADA.map((k) => `<a href="#" data-ke="${k}"${k === "materi" ? ' aria-label="Materi terkait"' : ""}>${NAMA[k]}</a>`).join("")}</nav>
       <div id="hbIsi" tabindex="-1"></div><div id="ulasanKotak"></div>`;
     const isi = document.getElementById("hbIsi");
 
@@ -113,6 +113,9 @@
     const rapatkan = (l) => l.length > 6 ? l.slice(0, 6).join(", ") + ` dan ${l.length - 6} lainnya` : l.length > 1 ? l.slice(0, -1).join(", ") + " dan " + l[l.length - 1] : String(l[0] ?? "");
     function kartuFokus() {
       const f = an && an.fokus;
+      if (kosongSemua) return `<aside class="hb-fokus" aria-labelledby="fkJ"><p class="hb-tanda">Belum terukur</p><h2 id="fkJ">Kemampuanmu belum dapat diukur</h2>
+          <p>Kamu belum menjawab soal pada simulasi ini. Coba latihan singkat agar kami bisa memberikan rekomendasi yang lebih akurat.</p>
+          <div class="hb-aksi" id="fkKosong"><a class="btn btn-primary" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI">Jelajahi Mini Try Out</a></div></aside>`;
       if (!f) {
         const n = soal.filter((q) => cocokF(q, "belum")).length, sempurna = an && an.topik.length && an.topik.every((t) => t.kel === "penuh");
         return `<aside class="hb-fokus" aria-labelledby="fkJ"><p class="hb-tanda">${sempurna ? "Pengayaan" : "Langkah berikutnya"}</p>
@@ -202,6 +205,10 @@
     }
 
     // ----- 3. Analisis -----
+    const KL = "cb_lipat_" + attempt; let lipat = new Set(); try { lipat = new Set(JSON.parse(sessionStorage.getItem(KL) || "[]")); } catch (e) {}
+    const catatLipat = () => isi.querySelectorAll("[data-lipat]").forEach((d) => (d.ontoggle = () => { lipat[d.open ? "add" : "delete"](d.dataset.lipat); try { sessionStorage.setItem(KL, JSON.stringify([...lipat])); } catch (e) {} }));
+    // semua soal kosong dan tidak ada Mini Try Out yang terbuka: arahkan ke pembahasan
+    const cekMini = () => { const el = document.getElementById("fkKosong"); if (el && buka) App.rpc("daftar_tryout").then((l) => { if (!(l || []).some((t) => (t.tipe || t.jenis) === "MINI" && t.punya_akses && !t.attempt_id && App.programDariKode(t.program || t.jenis) === prog)) { el.innerHTML = `<button type="button" class="btn btn-primary" data-ke="pembahasan">Lihat pembahasan</button>`; ikat(); } }).catch(() => {}); };
     function hAnalisis() {
       if (!an || !an.topik.length) return `<div class="hb-kosong"><b>${an ? "Topik belum dipetakan" : "Analisis belum bisa disiapkan"}</b><p>${an ? "Soal pada paket ini belum dikelompokkan per topik. " : ""}Hasil dan pembahasan tetap bisa dibuka.</p><button type="button" class="btn btn-ghost" data-ke="pembahasan">Buka pembahasan</button></div>`;
       const kel = [["utama", "Perlu ditinjau", "Urut dari persentase poin terendah."], ["awal", "Indikasi awal", "Baru satu atau dua soal yang dijawab. Coba latihan singkat untuk memastikan."], ["kosong", "Belum terukur", "Semua soalnya kosong, jadi belum bisa disebut kelemahan."], ["kurang", "Data belum cukup", ""], ["penuh", "Poin penuh", ""]];
@@ -211,7 +218,10 @@
           <div class="hb-aksi"><button type="button" class="btn ${utama ? "btn-primary" : "btn-ghost"} btn-sm" data-materi="${esc(t.id)}">Baca materi</button>${T.latihan ? `<button type="button" class="btn btn-ghost btn-sm" data-latih="${esc(t.id)}">Latihan</button>` : ""}</div></div></li>`;
       return `<div class="hb-pengantar"><h2>Analisis per topik</h2><p>${an.topik.some((t) => t.pakaiSoal) ? "Paket ini memakai nilai minus, jadi persentase dihitung dari jumlah soal benar." : "Persentase poin adalah poin yang kamu peroleh dibagi poin maksimum pada topik itu."} Ini petunjuk belajar dari satu sesi, bukan ukuran kemampuan tetap.</p>
         ${beda ? `<p class="alert alert-info">Beberapa kunci dikoreksi setelah ujianmu, jadi rincian di sini memakai kunci terbaru. Skor resmimu tetap ${sk.total}.</p>` : ""}</div>
-        ${kel.map(([k, j, d]) => { const l = an.topik.filter((t) => t.kel === k); return l.length ? `<section class="hb-kel"><div class="hb-kj"><h2>${j}</h2>${d ? `<p>${d}</p>` : ""}</div><ul>${l.map((t) => baris(t, t === an.fokus)).join("")}</ul></section>` : ""; }).join("")}
+        ${kel.map(([k, j, d]) => { const l = an.topik.filter((t) => t.kel === k); if (!l.length) return "";
+          // daftar panjang: prioritas tampil dulu, sisanya bisa dibuka. Pilihan buka/tutup diingat saat kembali dari materi atau pembahasan.
+          const n = an.topik.length <= 8 ? l.length : k === "utama" ? 5 : k === "awal" ? 3 : 0, ul = (x) => `<ul>${x.map((t) => baris(t, t === an.fokus)).join("")}</ul>`, sisa = l.slice(n);
+          return `<section class="hb-kel"><div class="hb-kj"><h2>${j}</h2>${d ? `<p>${d}</p>` : ""}</div>${n ? ul(l.slice(0, n)) : ""}${sisa.length ? `<details class="hb-lipat" data-lipat="${k}"${lipat.has(k) ? " open" : ""}><summary>${n ? `${sisa.length} topik lainnya` : `${sisa.length} topik`}</summary>${ul(sisa)}</details>` : ""}</section>`; }).join("")}
         ${an.tanpaTopik ? `<p class="hb-kecil">Topik belum dipetakan: ${an.tanpaTopik} soal. Soal ini tidak ikut dihitung per topik, tetapi tetap ada di pembahasan.</p>` : ""}`;
     }
 
@@ -270,7 +280,7 @@
     let giliran = 0;
     async function lanjutan(jenis) {
       const g = ++giliran, t = topikAktif();
-      const kep = jenis === "materi" ? kepala(t ? `Materi untuk ${esc(t.topik)}` : "Materi terkait", "Baca ulang bagian ini, lalu kembali ke soal yang belum poin penuh.", "hbTm") : kepala("Latihan lanjutan", "Uji lagi pemahamanmu tanpa mengubah hasil Try Out.", "hbTm");
+      const kep = jenis === "materi" ? kepala(t && !kosongSemua ? `Materi untuk ${esc(t.topik)}` : "Materi terkait", kosongSemua ? "Pilih topik yang ingin kamu baca." : "Baca ulang bagian ini, lalu kembali ke soal yang belum poin penuh.", "hbTm") : kepala("Latihan lanjutan", "Uji lagi pemahamanmu tanpa mengubah hasil Try Out.", "hbTm");
       isi.innerHTML = kep + `<div id="hbLanjut" aria-busy="true"><div class="loading">Memuat…</div></div>`; ikat();
       let html; try { const d = await dataLanjut(); html = jenis === "materi" ? isiMateri(d) : isiLatihan(d); } catch (e) { html = gagalMuat(e); }
       if (g !== giliran) return;
@@ -287,7 +297,7 @@
       if (S.bagian === "materi" || S.bagian === "latihan") return lanjutan(S.bagian);
       isi.innerHTML = S.bagian === "pembahasan" ? hPembahasan() : S.bagian === "analisis" ? hAnalisis() : hHasil();
       if (S.bagian === "pembahasan") App.rapikanGambar(isi, (el) => { const b = el.closest("article.hb-soal")?.querySelector("[data-lapor]"); if (b) App.laporSoal(b.dataset.lapor, "no. " + b.dataset.noLapor, "gambar"); });
-      ikat(); liveAmati();
+      ikat(); catatLipat(); cekMini(); liveAmati();
     }
     function ke(bagian, ubah, fokus) { Object.assign(S, { bagian }, ubah || {}); tulisAlamat(true); gambar(); if (fokus !== false) { const y = box.querySelector(".hb-tab").getBoundingClientRect().top + scrollY - 76; if (scrollY > y) scrollTo({ top: y, behavior: "instant" }); isi.focus({ preventScroll: true }); } }
     function pindah(no) { S.no = no; tulisAlamat(false); gambar(); const j = document.getElementById("rv" + no); if (j) { const y = j.closest("article").getBoundingClientRect().top + scrollY - 84; if (scrollY > y || y - scrollY > innerHeight * 0.6) scrollTo({ top: y, behavior: "instant" }); j.focus({ preventScroll: true }); } }
