@@ -1473,6 +1473,7 @@ html.gelap .chip[aria-pressed=true]{color:var(--aksen);border-color:var(--aksen)
 .promo-harga{margin:0 0 6px}.promo-harga b{font-size:22px}.promo-harga s{color:var(--muted);margin-left:6px}
 .promo .btn{margin-top:auto}
 .kegiatan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kegiatan:has(.keg:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .keg{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
 .keg:hover{border-color:var(--navy);color:var(--ink)}
 .keg-ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--sky);color:var(--navy)}
@@ -1506,7 +1507,7 @@ html.gelap .promo-tag{color:var(--yellow-700)}
   .rek h2{font-size:24px}
   .rek-aksi,.rek-aksi .btn,.promo .btn{width:100%;justify-content:center}
   .promo{padding:20px;border-radius:18px}
-  .kegiatan{grid-template-columns:1fr;gap:10px}
+  .kegiatan,.kegiatan:has(.keg:nth-child(4)){grid-template-columns:1fr;gap:10px}
   .keg{min-height:64px}
   .panel{padding:16px 18px}
 }
@@ -2658,3 +2659,21 @@ html.gelap .mk-topik{color:var(--aksen)}
 .rp-baris{padding:12px 0;border-top:1px solid var(--line)}.rp-baris p{margin:0 0 8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .rp-lain{max-height:420px;overflow:auto}
 @media (max-width:560px){.rp-isi{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:761px) and (max-width:1240px){.kegiatan:has(.keg:nth-child(4)){grid-template-columns:1fr 1fr}}
+
+/* ---------- Admin: Psikotes (psikotes-admin.js, prefiks pa-) ---------- */
+.pa-list{list-style:none;margin:0;padding:0}
+.pa-list>li{padding:14px 0;border-top:1px solid var(--line)}.pa-list>li:first-child{border-top:0}
+.pa-baris{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}.pa-baris>div:first-child{flex:1 1 220px;min-width:0}
+.pa-baris label{margin:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:14px;white-space:nowrap}
+.pa-baris input[type=checkbox],.pa-form input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--pa-tinta,var(--navy));flex:none}
+.pa-atur{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:12px 0 4px}.pa-atur[hidden]{display:none}.pa-atur label{margin:0;font-size:14px;display:grid;gap:4px}.pa-atur input{width:112px;margin:0}
+.pa-atur fieldset{border:0;margin:0;padding:0;display:flex;gap:8px}.pa-atur legend{font-weight:700;font-size:14px;padding:0}
+.pa-sar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.pa-sar select,.pa-sar input{width:auto;flex:1 1 200px;min-width:0;margin:0}
+.pa-soal{overflow-wrap:anywhere}.pa-soal p{margin:4px 0 0}.pa-soal img{display:block;max-width:100%;width:420px;background:#fff;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.pa-form{display:grid;gap:12px;margin-top:12px}.pa-form label{margin:0}.pa-form textarea{font:500 15px/1.5 var(--font);min-height:0}.pa-form .pa-cek{display:flex;align-items:center;gap:8px;min-height:44px}
+.pa-opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa-kunci{display:flex;gap:8px;flex-wrap:wrap;border:0;margin:0;padding:0}.pa-kunci legend{font-weight:700;padding:0;margin-bottom:4px}
+.pa-kunci label{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:56px;padding:0 14px;border:1.5px solid var(--line-2);border-radius:10px;font-weight:700;cursor:pointer}.pa-kunci label:has(:checked){background:var(--sky);border-color:var(--pa-tinta,var(--navy))}
+@media(max-width:600px){.pa-opsi{grid-template-columns:1fr}}
+html.gelap{--pa-tinta:var(--aksen)}

@@ -118,3 +118,11 @@ $P -d uji_cpns -f ../v3_32_rumpun_skb.sql > /dev/null
 $P -d uji_cpns -f ../v3_32_rumpun_skb.sql > /dev/null   # harus aman dijalankan ulang
 [ "$S0" = "$($P -d uji_cpns -tA -c "$SIDIK")" ] && echo '980. SEMUA tabel lama tidak berubah oleh v3.32' || { echo 'GAGAL 980'; exit 1; }
 $P -d uji_cpns -f 33_uji_v3_32.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# v3.33 tidak boleh mengubah tabel lama
+S1=$($P -d uji_cpns -tA -c "$SIDIK")
+$P -d uji_cpns -f ../v3_33_psikotes.sql > /dev/null
+$P -d uji_cpns -f ../v3_33_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_33_psikotes.sql > /dev/null
+$P -d uji_cpns -f ../v3_33_psikotes.sql > /dev/null   # harus aman dijalankan ulang
+[ "$S1" = "$($P -d uji_cpns -tA -c "$SIDIK")" ] && echo '990. SEMUA tabel lama tidak berubah oleh v3.33' || { echo 'GAGAL 990'; exit 1; }
+$P -d uji_cpns -f 34_uji_v3_33.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

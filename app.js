@@ -128,6 +128,11 @@ try {
     CATATAN_TERLALU_PANJANG: "Catatan maksimal 500 karakter.",
     TERLALU_BANYAK: "Batas 30 laporan per hari sudah tercapai. Coba lagi besok.",
     BATAS_TERSIMPAN: "Batas 500 soal tersimpan sudah tercapai. Hapus beberapa soal dulu.",
+    PSIKOTES_TERKUNCI: "Tes ini terbuka dengan Full Akses SKB Hukum.",
+    JAWABAN_TIDAK_VALID: "Jawaban tidak bisa dibaca. Muat ulang halaman, lalu coba lagi.",
+    JAWABAN_BELUM_LENGKAP: "Masih ada nomor yang belum diisi.",
+    BATAS_TIDAK_VALID: "Batas harus dua angka 0 sampai 200, dan batas Tinggi lebih besar dari batas Sedang.",
+    SOAL_TIDAK_VALID: "Teks soal dan semua pilihan harus diisi.",
     KUNCI_TIDAK_VALID: "Kunci jawaban harus salah satu huruf pilihan yang ada.",
     BOBOT_TIDAK_VALID: "Bobot TKP harus angka 1–5 untuk setiap pilihan.",
     HURUF_OPSI_TETAP: "Huruf pilihan tidak bisa ditambah atau dihapus karena sudah ada peserta. Ubah teksnya saja.",
@@ -149,7 +154,8 @@ try {
 
   function kodeError(e) {
     const m = (e && (e.message || e.error_description || String(e))) || "";
-    return Object.keys(PESAN).find((x) => m.toLowerCase().includes(x.toLowerCase())) || null;
+    // kode terpanjang dulu: BATAS_TIDAK_VALID juga memuat TIDAK_VALID
+    return Object.keys(PESAN).filter((x) => m.toLowerCase().includes(x.toLowerCase())).sort((a, b) => b.length - a.length)[0] || null;
   }
   function pesanError(e) {
     const k = kodeError(e);
@@ -512,6 +518,7 @@ try {
     layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
     minus: '<path d="M5 12h14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     centang: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -657,6 +664,7 @@ try {
           ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v && !keTryout],
           ["materi.html" + q, "book", "Materi", path === "materi.html"],
           ["dashboard.html" + qv("tryout"), "clipboard", "Try Out", path === "dashboard.html" && (v === "tryout" || keTryout)],
+          ...(prog === "skb" ? [["psikotes.html" + q, "edit", "Psikotes", path === "psikotes.html"]] : []),
           ["dashboard.html" + qv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
           ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
         ]
@@ -688,7 +696,8 @@ try {
     if (s && !opts.adminShell) {
       bn = document.createElement("nav");
       bn.id = "bottomnav"; bn.className = "bottomnav"; bn.setAttribute("aria-label", "Navigasi bawah");
-      bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
+      // lima menu di HP; Psikotes dibuka dari pintasan di dashboard
+      bn.innerHTML = items.filter((i) => i[2] !== "Psikotes").map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
       document.body.appendChild(bn);
       document.body.classList.add("has-bottomnav");
     }

@@ -9,13 +9,15 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=62"></script>
-<script src="app.js?v=62"></script>
-<script src="ulasan.js?v=62"></script>
-<script src="materi-otomatis.js?v=62" defer></script>
-<script src="taksonomi-otomatis.js?v=62"></script>
+<script src="config.js?v=63"></script>
+<script src="app.js?v=63"></script>
+<script src="ulasan.js?v=63"></script>
+<script src="psikotes-mesin.js?v=63"></script>
+<script src="psikotes-admin.js?v=63"></script>
+<script src="materi-otomatis.js?v=63" defer></script>
+<script src="taksonomi-otomatis.js?v=63"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -39,6 +41,7 @@
           <button data-tab="tTo" data-ik="clipboard">Paket Try Out</button>
           <button data-tab="tSoal" data-ik="file">Soal</button>
           <button data-tab="tMateri" data-ik="book">Materi</button>
+          <button data-tab="tPsikotes" data-ik="edit">Psikotes</button>
           <button data-tab="tDash" data-ik="home">Tampilan Dashboard</button>
         </div>
         <div class="adm-grup" role="group" aria-labelledby="agJual"><span class="adm-grup-l" id="agJual">Penjualan</span>
@@ -540,6 +543,7 @@
     </section>
 
     <!-- ============ PENGGUNA ============ -->
+    <section id="tPsikotes" class="hidden"><h2 class="sr-only">Psikotes</h2><div id="paIsi"></div></section>
     <section id="tUlasan" class="hidden">
       <h2 class="sr-only">Review &amp; Feedback</h2>
       <div class="card ua-atas" id="uaAtas"></div>
@@ -815,9 +819,9 @@
   $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
     $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tUlasan", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
+    ["tRingkas", "tLive", "tTo", "tSoal", "tLaporan", "tMateri", "tVoucher", "tHarga", "tDash", "tPeserta", "tPsikotes", "tUlasan", "tUser", "tFu", "tAudit"].forEach((t) => $(t).classList.toggle("hidden", t !== b.dataset.tab));
     if (b.dataset.tab !== "tLive") lvBerhenti();
-    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: () => { muatVoucher(); muatAktivasi(); muatPesananPot(); }, tUlasan: () => muatUlasan(), tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
+    ({ tRingkas: muatRingkas, tLive: lvMulai, tSoal: infoSoal, tLaporan: muatLaporan, tMateri: muatMateri, tVoucher: () => { muatVoucher(); muatAktivasi(); muatPesananPot(); }, tUlasan: () => muatUlasan(), tPsikotes: () => PsiAdmin.buka($("paIsi")), tHarga: bukaHargaPaket, tDash: muatKartuDash, tPeserta: () => { muatPeserta(); muatDb(); }, tUser: muatUser, tFu: bukaFu, tAudit: muatAudit }[b.dataset.tab] || (() => {}))();
   }));
 
   // ================= PAKET =================
@@ -4486,7 +4490,7 @@
   document.querySelector(".adm-cari-ik").innerHTML = App.ico("search");
   const KATA_MENU = { tRingkas: "dashboard statistik hari ini", tLive: "pantau sesi berjalan peringatan", tLaporan: "lapor kunci salah koreksi", tTo: "paket tryout jadwal akses buat salin",
     tSoal: "import excel bank soal pembahasan", tMateri: "kategori pdf video artikel", tDash: "kartu rekomendasi promo banner", tHarga: "harga promo flash sale deskripsi fasilitas kartu produk",
-    tVoucher: "kode kuota tautan aktivasi bayar belum daftar", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tUlasan: "ulasan testimoni bintang masukan", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
+    tVoucher: "kode kuota tautan aktivasi bayar belum daftar", tFu: "whatsapp wa follow up template", tPeserta: "hasil skor ranking nilai", tPsikotes: "kraepelin pauli papi disc wartegg cfit kunci batas hasil latihan", tUlasan: "ulasan testimoni bintang masukan", tUser: "akun admin hapus pengguna email", tAudit: "riwayat log catatan" };
   function aturLokasi(tab, ubahUrl = true) {
     const m = MENU_ADM.find((x) => x.tab === tab); if (!m) return;
     $("admGrup").textContent = m.grup; $("admJudul").textContent = m.nama;

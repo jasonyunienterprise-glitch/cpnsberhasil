@@ -95,3 +95,10 @@ Gradasi ungu-biru, efek kaca, semua elemen di tengah, kartu kembar tiga, teks be
 - `rpTinjau()` satu-satunya daftar tinjauan rumpun: import, daftar soal, dan materi. Yang perlu dicek tampil di atas, sisanya di dalam rincian.
 - `.rp-isi` = pilihan rumpun + kotak "Sudah benar". Usulan otomatis tidak pernah mengganti pilihan admin.
 - Peserta: topik menjorok di bawah rumpunnya (`.tp-anak`) dan nama topik kecil di kartu materi (`.mk-topik`).
+
+## Latihan Psikotes (`ps-`, `kr-`, `wt-`, `ds-` di psikotes.css; `pa-` untuk admin)
+- Daftar tes berupa baris per kelompok, bukan kartu. Satu tombol utama per baris.
+- Garis, angka hasil, dan kontrol memakai `--ps-tinta` (navy di mode terang, `--aksen` di mode gelap). Jangan memakai `--navy` langsung untuk teks atau garis.
+- Kraepelin tanpa animasi: angka langsung berpindah supaya ketukan cepat tetap terbaca.
+- Tingkat selalu ditulis dengan kata di `.badge`, tidak hanya warna.
+- Menu Psikotes ada di sidebar SKB. Di HP dibuka dari pintasan dashboard supaya menu bawah tetap lima.
