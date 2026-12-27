@@ -13,10 +13,10 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=66"></script>
-<script src="app.js?v=66"></script>
+<script src="config.js?v=67"></script>
+<script src="app.js?v=67"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -32,7 +32,7 @@
   const isi = (judul, teks, aksi) => { el.innerHTML = `<h1 class="auth-judul" tabindex="-1">${judul}</h1><p>${teks}</p><div class="akt-aksi">${aksi || ""}</div>`; el.firstChild.focus({ preventScroll: true }); };
   const masa = (c) => (c.hari ? `Aktif ${c.hari} hari sejak diaktifkan.` : "Aktif mengikuti masa Try Out ini.");
   const isiPaket = (c) => (c.isi && c.isi.length ? ` Isinya: ${c.isi.map((x) => esc(App.namaTO(x))).join(", ")}.` : "");
-  const tujuan = (c) => "dashboard.html?program=" + (c.program === "SKB" ? "skb" : "skd") + (c.produk === "BUNDLING" ? "&v=tryout&tipe=FULL" : "") + (c.tryout_id ? "&v=tryout&t=" + c.tryout_id : "");
+  const tujuan = (c) => c.program === "PSI" ? "psikotes.html?program=psi" : "dashboard.html?program=" + (c.program === "SKB" ? "skb" : "skd") + (c.produk === "BUNDLING" ? "&v=tryout&tipe=FULL" : "") + (c.tryout_id ? "&v=tryout&t=" + c.tryout_id : "");
   const mulai = (c) => `<a class="btn btn-amber btn-block" href="${esc(tujuan(c))}">Mulai belajar</a>`;
   const berhasil = (c, r) => {
     history.replaceState(null, "", location.pathname);

@@ -19,16 +19,16 @@ const PsiAdmin = (() => {
 
   function kerangka() {
     if (!tes.length) { box.innerHTML = '<div class="card"><p style="margin:0">Belum ada tes. Jalankan ketiga berkas isi psikotes di Supabase (SQL Editor), lalu buka menu ini lagi.</p></div>'; return; }
-    box.innerHTML = `<div class="seg pa-bagian" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Soal dan kunci"], ["hasil", "Hasil peserta"], ["laporan", "Laporan peserta"], ["tujuan", "Tujuan"], ["peta", "Peninjauan"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="seg pa-bagian" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Soal dan kunci"], ["hasil", "Hasil peserta"], ["laporan", "Laporan peserta"], ["tujuan", "Tujuan"], ["peta", "Peninjauan"], ["jual", "Penjualan"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
     $(".seg", box).onclick = (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.k; kerangka(); $(`[data-k=${tab}]`, box).focus(); } };
-    ({ tes: daftarTes, soal: daftarSoal, hasil: daftarHasil, laporan: daftarLaporan, tujuan: daftarTujuan, peta: daftarPeta })[tab]();
+    ({ tes: daftarTes, soal: daftarSoal, hasil: daftarHasil, laporan: daftarLaporan, tujuan: daftarTujuan, peta: daftarPeta, jual: penjualan })[tab]();
   }
 
   // ---------- tes ----------
   function daftarTes() {
     const el = $("#paBagian"), cek = tes.reduce((a, t) => a + t.cek, 0), kosong = tes.reduce((a, t) => a + t.kosong, 0);
     el.innerHTML = `${cek || kosong ? `<div class="alert alert-warn">${[cek && `${cek} kunci perlu dicek`, kosong && `${kosong} soal belum punya kunci dan tidak tampil ke peserta`].filter(Boolean).join(". ")}. <button type="button" class="btn btn-ghost btn-sm" id="paKeSoal">Periksa kunci</button></div>` : ""}
-      <p class="small muted">Tes gratis terbuka untuk semua akun. Tes lainnya terbuka dengan Full Akses SKB Hukum. Batas baru dipakai untuk tes yang dikerjakan setelahnya. Hasil lama yang belum menyimpan batas ikut memakai batas baru, nilainya tetap.</p>
+      <p class="small muted">Tes gratis terbuka untuk semua akun. Tes lainnya mengikuti aturan di bagian Penjualan. Batas baru dipakai untuk tes yang dikerjakan setelahnya. Hasil lama yang belum menyimpan batas ikut memakai batas baru, nilainya tetap.</p>
       <ul class="pa-list">${tes.map((t) => { const b = t.pengaturan.batas; return `<li data-id="${t.id}"><div class="pa-baris"><div><b>${esc(t.nama)}</b><br><span class="small muted">${esc(t.grup)}${t.jumlah ? `. ${t.jumlah} soal${t.cek ? `, ${t.cek} perlu dicek` : ""}${t.kosong ? `, ${t.kosong} tanpa kunci` : ""}` : ""}</span></div>
         <label><input type="checkbox" data-f="aktif" ${t.aktif ? "checked" : ""}>Tampil</label><label><input type="checkbox" data-f="gratis" ${t.gratis ? "checked" : ""}>Gratis</label>
         ${t.menit || b ? `<button type="button" class="btn btn-ghost btn-sm" data-atur aria-expanded="false" aria-label="Atur ${esc(t.nama)}">Atur</button>` : ""}</div>
@@ -40,6 +40,30 @@ const PsiAdmin = (() => {
     el.onsubmit = async (e) => { e.preventDefault(); const f = e.target, id = f.closest("li").dataset.id, t = tes.find((x) => x.id === id), u = {}, b = $("button", f);
       if (f.menit) u.menit = +f.menit.value; if (t.pengaturan.batas) u.batas = Object.fromEntries(Object.keys(t.pengaturan.batas).map((k) => [k, [+f[k + 0].value, +f[k + 1].value]]));
       b.disabled = true; try { await simpan(id, u); f.hidden = true; const a = $("[data-atur]", f.closest("li")); a.setAttribute("aria-expanded", "false"); a.focus(); } catch (x) { App.toast(galat(x)); } b.disabled = false; };
+  }
+
+  // ---------- penjualan (v3_38) ----------
+  async function penjualan() {
+    const el = $("#paBagian"); el.innerHTML = '<div class="loading">Memuat…</div>';
+    let j, k; try { [j, k] = await Promise.all([App.rpc("admin_psikotes_jual"), App.rpc("admin_konten_paket").catch(() => [])]); }
+    catch (e) { el.innerHTML = `<div class="alert alert-warn" style="margin:0">${/PGRST20|schema cache|does not exist|could not find/i.test(((e && e.message) || "") + ((e && e.code) || "")) ? "Bagian ini aktif setelah migrations/v3_38_program_psikotes.sql dijalankan di Supabase (SQL Editor)." : esc(App.pesanError(e))}</div>`; return; }
+    const rp = App.rupiah, h = j.paket || {}, buka = !!j.sejak;
+    // teks paket yang sudah diterbitkan admin tidak diubah otomatis, jadi diingatkan di sini
+    const teks = (kode) => { const x = (k || []).find((y) => y.kode === kode); return x && x.terbit ? JSON.stringify(x.terbit) : ""; }, ingat = [];
+    if (teks("FULL_KOMBO") && !/psikotes/i.test(teks("FULL_KOMBO"))) ingat.push("Teks Paket Komplit belum menyebut Psikotes.");
+    if (/psikotes/i.test(teks("FULL_SKB"))) ingat.push("Teks Full Akses SKB Hukum masih menyebut Psikotes.");
+    el.innerHTML = `<h2>${buka ? "Penjualan Psikotes terbuka" : "Penjualan Psikotes belum dibuka"}</h2>
+      <p>${buka ? `Dibuka ${App.fmtTgl(j.sejak)}. ${j.pemilik_psi} akun punya akses Psikotes, dan ${j.pemilik_lama} pemilik Full Akses SKB Hukum lama tetap bisa membuka psikotes.` : "Sekarang psikotes masih ikut Full Akses SKB Hukum, dan paket Psikotes belum terlihat peserta."}</p>
+      <ul class="pa-aturan"><li>Psikotes ${rp(h.FULL_PSI)}, SKB Hukum + Psikotes ${rp(h.FULL_SKBPSI)}, Paket Komplit ${rp(h.FULL_KOMBO)} berisi ketiga program. Harga diubah di menu Harga Paket.</li>
+        <li>${buka ? "Pembeli" : "Setelah dibuka, pembeli"} baru Full Akses SKB Hukum tidak lagi mendapat psikotes, kecuali tes gratis.</li>
+        <li>${buka ? "Pemilik" : `${j.pemilik_lama} pemilik`} Full Akses SKB Hukum yang lama tetap mendapat psikotes sampai masa aktifnya habis. Tautan aktivasi dan pesanan lama juga.</li></ul>
+      ${ingat.length ? `<div class="alert alert-warn">${ingat.join(" ")} Ubah di Harga Paket, bagian Deskripsi &amp; fasilitas.</div>` : ""}
+      <button type="button" class="btn ${buka ? "btn-ghost" : "btn-primary"}" id="paJual">${buka ? "Tutup penjualan" : "Buka penjualan"}</button>`;
+    $("#paJual").onclick = async (e) => {
+      if (!confirm(buka ? "Tutup penjualan Psikotes?\n\nPaket Psikotes hilang dari halaman pembelian, dan psikotes kembali ikut semua Full Akses SKB Hukum. Pembeli Psikotes tetap punya aksesnya." : "Buka penjualan Psikotes sekarang?\n\nPaket Psikotes langsung terlihat peserta. Pembeli baru Full Akses SKB Hukum tidak lagi mendapat psikotes.")) return;
+      const b = e.currentTarget; b.disabled = true;
+      try { await App.rpc("admin_psikotes_jual", { p_buka: !buka }); App.toast(buka ? "Penjualan ditutup." : "Penjualan dibuka."); await penjualan(); $("#paJual").focus(); } catch (x) { b.disabled = false; App.toast(galat(x)); }
+    };
   }
 
   // ---------- soal dan kunci ----------
@@ -86,7 +110,7 @@ const PsiAdmin = (() => {
     $("#paHTes").value = hTes;
     let giliran = 0; const muat = async () => { const g = ++giliran; $("#paHInfo").textContent = "Memuat…";
       try { const r = await App.rpc("admin_psikotes_hasil", { p_tes: hTes || null, p_cari: hCari || null, p_mulai: hMulai }); if (g !== giliran) return;
-        $("#paH").innerHTML = r.hasil.map((h) => { const t = tes.find((x) => x.id === h.tes_id) || {}; return `<tr><td><b>${esc(h.nama || "Tanpa nama")}</b><br><span class="small muted">${esc(h.email || "")}</span></td><td>${esc(t.nama || h.tes_id)}${h.mode ? `<br><span class="small muted">${esc(h.mode.nama)}</span>` : ""}</td><td>${h.hasil.tertutup ? '<span class="muted">Buka untuk melihat</span>' : esc(M.ringkas(t.jenis, h.hasil))}</td><td class="num">${App.fmtTgl(h.selesai)}</td><td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="psikotes.html?program=skb&hasil=${h.id}" aria-label="Lihat hasil ${esc(h.nama || "")}, ${esc(t.nama || "")}">Lihat</a></td></tr>`; }).join("");
+        $("#paH").innerHTML = r.hasil.map((h) => { const t = tes.find((x) => x.id === h.tes_id) || {}; return `<tr><td><b>${esc(h.nama || "Tanpa nama")}</b><br><span class="small muted">${esc(h.email || "")}</span></td><td>${esc(t.nama || h.tes_id)}${h.mode ? `<br><span class="small muted">${esc(h.mode.nama)}</span>` : ""}</td><td>${h.hasil.tertutup ? '<span class="muted">Buka untuk melihat</span>' : esc(M.ringkas(t.jenis, h.hasil))}</td><td class="num">${App.fmtTgl(h.selesai)}</td><td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="psikotes.html?program=psi&hasil=${h.id}" aria-label="Lihat hasil ${esc(h.nama || "")}, ${esc(t.nama || "")}">Lihat</a></td></tr>`; }).join("");
         $("#paHInfo").textContent = r.total ? `${hMulai + 1} sampai ${hMulai + r.hasil.length} dari ${r.total} hasil.` : hTes || hCari ? "Tidak ada hasil di saringan ini." : "Belum ada peserta yang mengerjakan psikotes."; $("#paSeb").disabled = !hMulai; $("#paBer").disabled = hMulai + 50 >= r.total;
       } catch (e) { if (g === giliran) $("#paHInfo").textContent = galat(e); } };
     let tm; $("#paHTes").onchange = (e) => { hTes = e.target.value; hMulai = 0; muat(); }; $("#paHCari").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { hCari = e.target.value.trim(); hMulai = 0; muat(); }, 350); };
@@ -102,7 +126,7 @@ const PsiAdmin = (() => {
     el.innerHTML = `<p class="small muted">Setiap laporan yang Anda buka tercatat di Log Audit.</p><div class="pa-sar"><input id="paLCari" type="search" placeholder="Cari nama atau email" aria-label="Cari peserta" value="${esc(lCari)}"></div><p class="small muted" id="paLInfo"></p><div class="tbl-wrap"><table><thead><tr><th>Peserta</th><th>Tujuan</th><th>Isi</th><th>Dibuat</th><th><span class="sr-only">Aksi</span></th></tr></thead><tbody id="paL"></tbody></table></div><div class="row" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" id="paLSeb">Sebelumnya</button><button type="button" class="btn btn-ghost btn-sm" id="paLBer">Berikutnya</button></div>`;
     let giliran = 0, tm; const muat = async () => { const g = ++giliran; $("#paLInfo").textContent = "Memuat…";
       try { const r = await App.rpc("admin_psikotes_laporan", { p_cari: lCari || null, p_mulai: lMulai }); if (g !== giliran || !$("#paL")) return;
-        $("#paL").innerHTML = r.laporan.map((l) => `<tr><td><b>${esc(l.nama || "Tanpa nama")}</b><br><span class="small muted">${esc(l.email || "")}</span></td><td>${esc(l.tujuan_nama)}, versi ${l.versi_tujuan}${l.formasi ? `<br><span class="small muted">${esc(l.formasi)}</span>` : ""}</td><td>${l.jumlah} tes</td><td class="num">${App.fmtTgl(l.dibuat)}</td><td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="psikotes.html?program=skb&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama || "")}, ${esc(l.tujuan_nama)}">Lihat</a></td></tr>`).join("");
+        $("#paL").innerHTML = r.laporan.map((l) => `<tr><td><b>${esc(l.nama || "Tanpa nama")}</b><br><span class="small muted">${esc(l.email || "")}</span></td><td>${esc(l.tujuan_nama)}, versi ${l.versi_tujuan}${l.formasi ? `<br><span class="small muted">${esc(l.formasi)}</span>` : ""}</td><td>${l.jumlah} tes</td><td class="num">${App.fmtTgl(l.dibuat)}</td><td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="psikotes.html?program=psi&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama || "")}, ${esc(l.tujuan_nama)}">Lihat</a></td></tr>`).join("");
         $("#paLInfo").textContent = r.total ? `${lMulai + 1} sampai ${lMulai + r.laporan.length} dari ${r.total} laporan.` : lCari ? "Tidak ada laporan di pencarian ini." : "Belum ada peserta yang membuat laporan."; $("#paLSeb").disabled = !lMulai; $("#paLBer").disabled = lMulai + 50 >= r.total;
       } catch (e) { if (g === giliran) salah36(el, e); } };
     $("#paLCari").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { lCari = e.target.value.trim(); lMulai = 0; muat(); }, 350); };

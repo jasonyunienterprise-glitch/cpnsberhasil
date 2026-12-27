@@ -193,6 +193,9 @@ tr.me td:first-child{box-shadow:inset 4px 0 0 var(--yellow)}
 .prog::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--navy)}
 .prog.skb::before{background:var(--yellow)}
 .prog.mini::before{background:var(--ok)}
+.prog.psi::before{background:#0D5569}
+@media(min-width:760px){.grid-3:has(>.prog.psi:not(.hidden)){grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.grid-3:has(>.prog.psi:not(.hidden)){grid-template-columns:repeat(4,1fr)}}
 .prog h2{font-size:30px;letter-spacing:-.03em}
 .prog p{color:var(--muted);margin:8px 0 18px}
 .prog .tag{font-size:14px;font-weight:600;color:var(--muted)}
@@ -1402,6 +1405,15 @@ body.tema-skb .topbar,body.tema-skb .sidebar,body.tema-skb .prog-tabs{background
 .prog-tabs .prog-seg a{flex:1;max-width:none;border-bottom:0;margin:0;padding:6px 10px;min-height:40px}
 @media(min-width:1024px){body.has-sidebar .tb-prog{display:inline-flex}}
 
+/* Psikotes: biru petrol, warna tinta pada lembar angka; berdiri di antara biru SKD dan hijau SKB Hukum */
+body.tema-psi{
+  --navy:#0D5569; --navy-700:#0A4455; --navy-900:#07303D;
+  --blue:#0B6E87; --blue-700:#08566A;
+  --sky:#E8F3F6; --sky-2:#C8E0E7;
+  --yellow:#FFC644; --yellow-300:#FFD574; --yellow-700:#7F5600; --yellow-50:#FFF6DF;
+  --bg:#F5F9FA; --ink:#0C2A34; --muted:#4D636B; --line:#DAE5E9; --line-2:#BDD0D7;
+}
+
 /* sidebar: putih, item aktif berlatar lembut dengan garis aksen (bukan blok gelap) */
 @media(min-width:1024px){
   body.has-sidebar{padding-left:248px}
@@ -1426,6 +1438,15 @@ html.gelap .sb-nav a[aria-current=page] svg{color:var(--aksen)}
 html.gelap .prog-seg{background:var(--bg)}
 html.gelap .prog-seg a.on{background:var(--sky);color:var(--ink)}
 html.gelap body.tema-skb .topbar,html.gelap body.tema-skb .sidebar,html.gelap body.tema-skb .prog-tabs{background:var(--card)}
+html.gelap body.tema-psi{
+  --navy:#17738C; --navy-700:#125F74; --navy-900:#0A1D24;
+  --blue:#7CCBE0; --blue-700:#A5DDEC; --aksen:#93D6E8;
+  --sky:#12262E; --sky-2:#1C3A45;
+  --yellow:#FBBF24; --yellow-300:#FCD34D; --yellow-700:#F5C451; --yellow-50:#262111;
+  --bg:#091418; --card:#101E24; --ink:#E1EDF1; --muted:#97ACB4; --line:#203139; --line-2:#32484F;
+}
+html.gelap body.tema-psi .topbar,html.gelap body.tema-psi .sidebar,html.gelap body.tema-psi .prog-tabs{background:var(--card)}
+html.gelap body.tema-psi .bottomnav{background:rgba(16,30,36,.96)}
 
 /* kepala halaman: judul jelas + satu kalimat penjelas */
 .ph{margin:22px 0 16px}
@@ -2122,14 +2143,21 @@ html.gelap .ph.kt-ph .lt-voucher svg{color:var(--aksen)}
    KARTU PRODUK (Master Prompt §6) — satu komponen untuk Paket & Pembelian, pratinjau admin, perbandingan
    ===================================================================== */
 .pk2-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
-@media(max-width:1100px){.pk2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* lima paket: tiga program di atas, dua paket gabungan di bawah */
+@media(min-width:1101px){.pk2-grid:has(>:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}.pk2-grid:has(>:nth-child(5))>*{grid-column:span 2}.pk2-grid:has(>:nth-child(5))>:nth-child(n+4){grid-column:span 3}}
+@media(max-width:1100px){.pk2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pk2-grid>:nth-child(5){grid-column:1/-1}}
 @media(max-width:760px){.pk2-grid{grid-template-columns:1fr}}
+@media(max-width:374px){.prog-tabs .prog-seg a{padding:6px 4px;gap:5px;font-size:13px}}
 .pk2{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0;box-shadow:0 1px 2px rgba(16,37,69,.05)}
 .pk2-kepala{--a:#102F70;--b:#1955AC;position:relative;isolation:isolate;overflow:hidden;color:#fff;padding:20px 22px 20px;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;
   background:linear-gradient(120deg,var(--a),var(--b))}
 .pk2-kepala::after{content:"";position:absolute;z-index:-1;right:-70px;top:-60px;width:260px;height:260px;border-radius:50%;
   background:repeating-radial-gradient(circle,rgba(255,255,255,.13) 0 1.5px,transparent 2px 22px)}
 .pk2-skb .pk2-kepala{--a:#09463B;--b:#09775A}
+.pk2-psi .pk2-kepala{--a:#0A4153;--b:#13809B}
+.pk2-skbpsi .pk2-kepala{--a:#09463B;--b:#13809B}
+/* ciri Psikotes: lajur angka seperti lembar Kraepelin */
+.pk2-psi .pk2-kepala::after{border-radius:0;right:0;top:0;width:210px;height:100%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='132' font-family='Arial,sans-serif' font-size='15' font-weight='700' fill='%23fff'%3E%3Cg%3E%3Ctext x='4' y='16'%3E7%3C/text%3E%3Ctext x='4' y='38'%3E4%3C/text%3E%3Ctext x='4' y='60'%3E9%3C/text%3E%3Ctext x='4' y='82'%3E2%3C/text%3E%3Ctext x='4' y='104'%3E6%3C/text%3E%3Ctext x='4' y='126'%3E5%3C/text%3E%3Ctext x='34' y='16'%3E3%3C/text%3E%3Ctext x='34' y='38'%3E8%3C/text%3E%3Ctext x='34' y='60'%3E5%3C/text%3E%3Ctext x='34' y='82'%3E7%3C/text%3E%3Ctext x='34' y='104'%3E1%3C/text%3E%3Ctext x='34' y='126'%3E9%3C/text%3E%3Ctext x='64' y='16'%3E6%3C/text%3E%3Ctext x='64' y='38'%3E2%3C/text%3E%3Ctext x='64' y='60'%3E8%3C/text%3E%3Ctext x='64' y='82'%3E4%3C/text%3E%3Ctext x='64' y='104'%3E9%3C/text%3E%3Ctext x='64' y='126'%3E3%3C/text%3E%3Ctext x='94' y='16'%3E5%3C/text%3E%3Ctext x='94' y='38'%3E9%3C/text%3E%3Ctext x='94' y='60'%3E1%3C/text%3E%3Ctext x='94' y='82'%3E6%3C/text%3E%3Ctext x='94' y='104'%3E3%3C/text%3E%3Ctext x='94' y='126'%3E8%3C/text%3E%3Ctext x='124' y='16'%3E2%3C/text%3E%3Ctext x='124' y='38'%3E7%3C/text%3E%3Ctext x='124' y='60'%3E4%3C/text%3E%3Ctext x='124' y='82'%3E8%3C/text%3E%3Ctext x='124' y='104'%3E5%3C/text%3E%3Ctext x='124' y='126'%3E6%3C/text%3E%3C/g%3E%3C/svg%3E");opacity:.2;-webkit-mask:linear-gradient(90deg,transparent,#000 80%);mask:linear-gradient(90deg,transparent,#000 80%)}
 .pk2-kombo .pk2-kepala{--a:#2E285E;--b:#6450A2}
 .pk2-satuan .pk2-kepala{--a:#16264A;--b:#2D4472}
 .pk2-ic{position:absolute;top:18px;left:22px;color:#FFD574}

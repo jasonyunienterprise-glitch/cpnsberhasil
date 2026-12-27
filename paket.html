@@ -13,11 +13,11 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=66"></script>
-<script src="app.js?v=66"></script>
-<script src="ulasan.js?v=66"></script>
+<script src="config.js?v=67"></script>
+<script src="app.js?v=67"></script>
+<script src="ulasan.js?v=67"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -137,19 +137,21 @@
 
   // Harga = daftar_harga (diatur di Harga & promo). Teks kartu = versi terbit dari Admin → Harga Paket → Deskripsi & fasilitas.
   const [H, KONTEN] = await Promise.all([App.harga(), App.kontenPaket()]);
-  const FULL = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].filter((k) => H[k]);
+  const FULL = ["FULL_SKD", "FULL_SKB", "FULL_PSI", "FULL_SKBPSI", "FULL_KOMBO"].filter((k) => H[k]);
   const PER_TO = H.PER_TO || null;
   const PRODUK = [...FULL, ...(PER_TO ? ["PER_TO"] : [])];
   const isi = (k) => KONTEN[k] || App.kontenBawaan(k, H[k] && H[k].nama);
   const nama = (k) => isi(k).nama || (H[k] && H[k].nama) || k;
   const fasAktif = (k) => (isi(k).fasilitas || []).filter((x) => x && x.tampil !== false && String(x.teks || "").trim()).map((x) => x.teks);
-  const PROG_PRODUK = { FULL_SKD: ["skd"], FULL_SKB: ["skb"], FULL_KOMBO: ["skd", "skb"] };
+  const PROG_PRODUK = { FULL_SKD: ["skd"], FULL_SKB: ["skb"], FULL_KOMBO: ["skd", "skb", ...(H.FULL_PSI ? ["psi"] : [])], FULL_PSI: ["psi"], FULL_SKBPSI: ["skb", "psi"] };
   const SASARAN = { FULL_SKD: "Peserta yang fokus menyiapkan SKD", FULL_SKB: "Peserta yang menyiapkan SKB Hukum",
-    FULL_KOMBO: "Peserta yang menyiapkan SKD sekaligus SKB Hukum", PER_TO: "Peserta yang ingin mencoba satu Try Out dulu" };
-  // selisih Paket Komplit hanya bila benar lebih murah dari beli SKD + SKB terpisah
+    FULL_KOMBO: H.FULL_PSI ? "Peserta yang menyiapkan SKD, SKB Hukum, dan psikotes" : "Peserta yang menyiapkan SKD sekaligus SKB Hukum",
+    FULL_PSI: "Peserta formasi apa pun yang akan mengikuti psikotes", FULL_SKBPSI: "Peserta formasi hukum yang menyiapkan SKB dan psikotes", PER_TO: "Peserta yang ingin mencoba satu Try Out dulu" };
+  // selisih paket gabungan hanya bila benar lebih murah dari membeli tiap programnya sendiri
+  const SATU = { skd: "FULL_SKD", skb: "FULL_SKB", psi: "FULL_PSI" };
   const hemat = (k) => {
-    if (k !== "FULL_KOMBO" || !H.FULL_SKD || !H.FULL_SKB || !H.FULL_KOMBO) return 0;
-    const d = H.FULL_SKD.harga + H.FULL_SKB.harga - H.FULL_KOMBO.harga;
+    const g = PROG_PRODUK[k] || []; if (g.length < 2 || !H[k] || g.some((x) => !H[SATU[x]])) return 0;
+    const d = g.reduce((n, x) => n + H[SATU[x]].harga, 0) - H[k].harga;
     return d > 0 ? d : 0;
   };
 
@@ -162,7 +164,7 @@
     if (!s) { full = []; return; }
     try { full = (await App.rpc("akses_saya")).filter((x) => x.program_akses && x.status === "aktif"); } catch (e) { full = []; }
   }
-  const progPunya = () => new Set(full.map((x) => App.programDariKode(x.program_akses)));
+  const progPunya = () => new Set(full.flatMap((x) => [App.programDariKode(x.program_akses), ...(x.psikotes ? ["psi"] : [])]));   // akses SKB Hukum lama termasuk psikotes
   // produk dianggap sudah dimiliki bila seluruh program cakupannya sudah aktif
   const dimiliki = (k) => { const pp = progPunya(); return (PROG_PRODUK[k] || []).length > 0 && PROG_PRODUK[k].every((g) => pp.has(g)); };
   const sebagian = (k) => { const pp = progPunya(); return (PROG_PRODUK[k] || []).filter((g) => pp.has(g)); };
@@ -171,21 +173,21 @@
   function gambarSaya() {
     const programFull = new Set(full.map((x) => x.program_akses));
     const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis" && !programFull.has(t.program));
-    const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: "Semua Try Out, Mini Try Out, dan materi",
-                     href: `dashboard.html?program=${App.programDariKode(x.program_akses)}&v=tryout` })),
+    const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: x.program_akses === "PSI" ? "Semua tes dan laporan pribadi" : "Semua Try Out, Mini Try Out, dan materi" + (x.psikotes ? ", termasuk Psikotes" : ""),
+                     tb: x.program_akses === "PSI" ? "Buka Psikotes" : "", href: x.program_akses === "PSI" ? "psikotes.html?program=psi" : `dashboard.html?program=${App.programDariKode(x.program_akses)}&v=tryout` })),
                    ...dipunyai.map((t) => ({ judul: t.judul, berakhir: t.akses_berakhir,
                      href: `dashboard.html?program=${progTo(t)}&v=tryout&tipe=${t.tipe === "MINI" ? "MINI" : "FULL"}&t=${t.id}` }))];
     $("paketSayaWrap").classList.toggle("hidden", !baris.length);
     $("paketSaya").innerHTML = baris.map((t) => `<div class="pp-saya-baris">
         <b>${esc(App.namaTO(t.judul))}<span class="small muted" style="display:block;font-weight:500">${t.ket ? t.ket + ". " : ""}${t.berakhir ? "Aktif s.d. " + App.fmtTgl(t.berakhir) : "Aktif"}</span></b>
         <span class="pp-aktif">${I("check")}Akses aktif</span>
-        <a class="btn btn-primary btn-sm" href="${t.href}">Buka Try Out</a></div>`).join("");
+        <a class="btn btn-primary btn-sm" href="${t.href}">${t.tb || "Buka Try Out"}</a></div>`).join("");
   }
 
-  // ----- tiga kartu Full akses -----
+  // ----- kartu Full Akses -----
   function tombolKartu(k) {
     if (dimiliki(k)) return `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>
-      <a class="btn btn-ghost" href="dashboard.html?program=${PROG_PRODUK[k][0]}&v=tryout">Buka Try Out</a>`;
+      ${k === "FULL_PSI" ? '<a class="btn btn-ghost" href="psikotes.html?program=psi">Buka Psikotes</a>' : `<a class="btn btn-ghost" href="dashboard.html?program=${PROG_PRODUK[k][0]}&v=tryout">Buka Try Out</a>`}`;
     return `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-rinci="${k}" aria-haspopup="dialog">Lihat rincian<span class="sr-only"> ${esc(nama(k))}</span></button>`;
   }
   function gambarKartu() {
@@ -317,13 +319,10 @@
     const g = $("paketGrid"), q = (s) => [...g.querySelectorAll(s)];
     const harga = q(".pk2-harga"), atas = q(".pk2-atas"), desk = q(".pk2-desk");
     [...harga, ...atas, ...desk].forEach((x) => (x.style.minHeight = ""));
-    const kolom = getComputedStyle(g).gridTemplateColumns.split(" ").length;
-    if (kolom < 2) return;
-    for (const daftar of [harga, atas, desk]) {
-      for (let i = 0; i < daftar.length; i += kolom) {
-        const baris = daftar.slice(i, i + kolom), t = Math.max(...baris.map((x) => x.getBoundingClientRect().height));
-        baris.forEach((x) => (x.style.minHeight = t + "px"));
-      }
+    const kartu = q(".pk2"), baris = [...new Set(kartu.map((x) => x.offsetTop))].map((t) => kartu.filter((x) => x.offsetTop === t)).filter((b) => b.length > 1);
+    for (const daftar of [harga, atas, desk]) for (const b of baris) {
+      const isi = daftar.filter((x) => b.includes(x.closest(".pk2"))), t = Math.max(0, ...isi.map((x) => x.getBoundingClientRect().height));
+      isi.forEach((x) => (x.style.minHeight = t + "px"));
     }
   }
   let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(sejajarkan, 120); });
@@ -353,13 +352,15 @@
   let tutupRinci = null;
   function bukaRinci(k, pembuka) {
     const sudah = dimiliki(k), bag = sebagian(k);
-    const catatan = k === "FULL_KOMBO" && bag.length && !sudah
-      ? `<p class="pp-syarat"><b>Kamu sudah punya Full Akses ${App.PROGRAM[bag[0]].nama}.</b> Untuk menambah program lain dengan harga penyesuaian, hubungi admin lewat WhatsApp.</p>` : "";
+    const adaPsi = (PROG_PRODUK[k] || []).includes("psi"), to = (PROG_PRODUK[k] || []).filter((g) => g !== "psi").map((g) => App.PROGRAM[g].nama);
+    const catatan = (PROG_PRODUK[k] || []).length > 1 && bag.length && !sudah
+      ? `<p class="pp-syarat"><b>Kamu sudah punya akses ${bag.map((g) => App.PROGRAM[g].nama).join(" dan ")}.</b> Untuk menambah program lain dengan harga penyesuaian, hubungi admin lewat WhatsApp.</p>`
+      : k === "FULL_SKB" && H.FULL_PSI && !sudah ? `<p class="pp-syarat">Paket ini belum termasuk Psikotes.${H.FULL_SKBPSI ? ` Untuk keduanya, pilih ${esc(nama("FULL_SKBPSI"))}.` : ""}</p>` : "";
     const tombol = sudah ? `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>`
       : k === "PER_TO" ? `<button class="btn btn-primary" type="button" data-pilih-to>Pilih Try Out</button>`
       : `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-beli="${k}">Beli ${esc(nama(k))}</button>`;
     $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + catatan +
-      `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `Berlaku untuk seluruh Try Out ${(PROG_PRODUK[k] || []).map((g) => App.PROGRAM[g].nama).join(" dan ")}, termasuk batch baru selama masa aktif.`}
+      `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `${to.length ? `Berlaku untuk seluruh Try Out ${to.join(" dan ")}, termasuk batch baru selama masa aktif.` : ""}${adaPsi ? " Semua tes psikotes bisa diulang selama masa aktif." : ""}`.trim()}
         Masa aktif ${BLN} bulan sejak pembayaran berhasil. ${email ? `Akses dibuka ke akun ${esc(email)}.` : "Akses dibuka ke akun yang kamu pakai saat membeli."}</p>`;
     $("mRinciJudul").textContent = "Rincian " + nama(k);
     const d = $("mRinciIsi").querySelector("details"); if (d) d.open = true;
@@ -383,8 +384,8 @@
   }
   $("bdA").onchange = $("bdB").onchange = gambarBanding;
   $("btnBanding").onclick = (e) => {
-    $("bdA").value = FULL.includes(prog === "skb" ? "FULL_SKB" : "FULL_SKD") ? (prog === "skb" ? "FULL_SKB" : "FULL_SKD") : PRODUK[0];
-    $("bdB").value = PRODUK.includes("FULL_KOMBO") ? "FULL_KOMBO" : PRODUK[1] || PRODUK[0];
+    $("bdA").value = FULL.includes(SATU[prog]) ? SATU[prog] : PRODUK[0];
+    $("bdB").value = prog === "psi" && H.FULL_SKBPSI ? "FULL_SKBPSI" : PRODUK.includes("FULL_KOMBO") ? "FULL_KOMBO" : PRODUK[1] || PRODUK[0];
     gambarBanding();
     tutupBanding = App.bukaDialog($("mBanding"), { pembuka: e.currentTarget });
   };

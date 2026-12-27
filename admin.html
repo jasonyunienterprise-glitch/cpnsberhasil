@@ -9,15 +9,15 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=66"></script>
-<script src="app.js?v=66"></script>
-<script src="ulasan.js?v=66"></script>
-<script src="psikotes-mesin.js?v=66"></script>
-<script src="psikotes-admin.js?v=66"></script>
-<script src="materi-otomatis.js?v=66" defer></script>
-<script src="taksonomi-otomatis.js?v=66"></script>
+<script src="config.js?v=67"></script>
+<script src="app.js?v=67"></script>
+<script src="ulasan.js?v=67"></script>
+<script src="psikotes-mesin.js?v=67"></script>
+<script src="psikotes-admin.js?v=67"></script>
+<script src="materi-otomatis.js?v=67" defer></script>
+<script src="taksonomi-otomatis.js?v=67"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -416,7 +416,7 @@
         <p class="small muted" style="margin:0 0 12px">Untuk pembeli yang sudah membayar tetapi belum punya akun. Pembeli membuka tautan, mendaftar, dan akses langsung terbuka. Satu tautan untuk satu akun.</p>
         <form id="fAkt">
           <div class="grid grid-3">
-            <div><label for="akProduk">Paket yang dibayar</label><select id="akProduk"><option value="FULL_SKD">Full Akses SKD</option><option value="FULL_SKB">Full Akses SKB Hukum</option><option value="FULL_KOMBO">Full Akses SKD + SKB Hukum</option><option value="PER_TO">Satu Try Out</option></select></div>
+            <div><label for="akProduk">Paket yang dibayar</label><select id="akProduk"><option value="FULL_SKD">Full Akses SKD</option><option value="FULL_SKB">Full Akses SKB Hukum</option><option value="FULL_PSI">Psikotes</option><option value="FULL_SKBPSI">SKB Hukum + Psikotes</option><option value="FULL_KOMBO">Paket Komplit</option><option value="PER_TO">Satu Try Out</option></select></div>
             <div><label for="akNama">Nama pembeli</label><input id="akNama" maxlength="80" required autocomplete="off"></div>
             <div><label for="akWa">Nomor WA</label><input id="akWa" type="tel" maxlength="25" placeholder="08…" autocomplete="off"></div>
             <div id="akToBox" class="hidden"><label for="akTo">Try Out</label><select id="akTo"></select></div>
@@ -471,7 +471,7 @@
         <p class="small muted" style="margin:0 0 12px">Memberi Full Akses ke peserta peringkat 1 sampai N di paket ini (urutan sama dengan halaman Ranking: skor tertinggi, lalu waktu tercepat). Full Akses membuka semua Try Out, Mini Try Out, dan materi program itu, termasuk yang baru dibuat nanti. Peserta yang sudah punya Full Akses aktif yang sama tidak diberi dobel.</p>
         <div class="grid grid-3" style="align-items:end">
           <div><label for="hdSampai">Peringkat 1 sampai</label><input type="number" id="hdSampai" min="1" max="500" value="3"></div>
-          <div><label for="hdProg">Hadiah</label><select id="hdProg"><option value="SKD">Full Akses SKD CPNS</option><option value="SKB">Full Akses SKB Hukum</option></select></div>
+          <div><label for="hdProg">Hadiah</label><select id="hdProg"><option value="SKD">Full Akses SKD CPNS</option><option value="SKB">Full Akses SKB Hukum</option><option value="PSI">Psikotes</option></select></div>
           <div><label for="hdHari">Masa aktif (hari)</label><input type="number" id="hdHari" min="1" max="3650" value="365"></div>
         </div>
         <div id="hdDaftar" style="margin-top:12px"></div>
@@ -608,6 +608,7 @@
               <option value="promo_sesuai">Penawaran sesuai program</option>
               <option value="promo_skd">Belum punya Full Akses SKD</option>
               <option value="promo_skb">Belum punya Full Akses SKB</option>
+              <option value="promo_psi">Belum punya Psikotes</option>
               <option value="promo_kombo">Belum punya keduanya</option>
             </optgroup>
             <optgroup label="Pemilik Full Akses">
@@ -644,7 +645,9 @@
               <option value="paket_sesuai">Pembelian sesuai program peserta</option>
               <option value="paket_skd">Pembelian Full Akses SKD</option>
               <option value="paket_skb">Pembelian Full Akses SKB</option>
-              <option value="paket_kombo">Pembelian Full Akses SKD + SKB</option>
+              <option value="paket_psi">Pembelian Psikotes</option>
+              <option value="paket_skbpsi">Pembelian SKB Hukum + Psikotes</option>
+              <option value="paket_kombo">Pembelian Paket Komplit</option>
               <option value="ranking">Halaman ranking</option>
               <option value="beranda">Beranda website</option>
               <option value="lain">Link lain…</option>
@@ -3143,7 +3146,7 @@
   async function bukaAkses(id, nama) {
     aksUser = id; $("aksBox").classList.remove("hidden"); $("aksJudul").textContent = "Akses · " + nama;
     const { data: semuaKat } = await sb.from("categories").select("id,program,nama").order("program").order("urutan");
-    $("aksTo").innerHTML = `<optgroup label="Full Akses (semua Try Out, Mini Try Out, dan materi program)"><option value="p:SKD">Full Akses SKD CPNS</option><option value="p:SKB">Full Akses SKB Hukum</option></optgroup><optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(namaKat(t))}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
+    $("aksTo").innerHTML = `<optgroup label="Full Akses (semua Try Out, Mini Try Out, dan materi program)"><option value="p:SKD">Full Akses SKD CPNS</option><option value="p:SKB">Full Akses SKB Hukum</option><option value="p:PSI">Psikotes</option><option value="p:SKB+PSI">SKB Hukum + Psikotes</option><option value="p:SKD+SKB+PSI">Paket Komplit (SKD, SKB Hukum, Psikotes)</option></optgroup><optgroup label="Try out">${tryouts.map((t) => `<option value="t:${t.id}">[${esc(namaKat(t))}] ${esc(t.judul)}</option>`).join("")}</optgroup>` +
       ((semuaKat || []).length ? `<optgroup label="Materi (per kategori)">${semuaKat.map((c) => `<option value="c:${c.id}">[${c.program === "SKB" ? "SKB Hukum" : "SKD"}] Materi ${esc(c.nama)}</option>`).join("")}</optgroup>` : "");
     $("aksList").innerHTML = '<div class="loading">Memuat…</div>';
     try {
@@ -3174,8 +3177,10 @@
     try {
       const [jenisAks, idAks] = $("aksTo").value.split(":");
       if (jenisAks === "p") {
-        const r = await App.rpc("admin_beri_full_akses", { p_users: [aksUser], p_program: idAks, p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : 365, p_alasan: $("aksAlasan").value.trim() });
-        App.toast(r.diberikan ? "Full Akses diberikan sampai " + App.fmtTgl(r.berakhir) : "Peserta ini sudah punya Full Akses yang sama atau lebih lama");
+        // paket gabungan dibuka per program; yang sudah dimiliki dilewati server
+        let r = null;
+        for (const pr of idAks.split("+")) { const x = await App.rpc("admin_beri_full_akses", { p_users: [aksUser], p_program: pr, p_hari: $("aksHari").value ? Math.round(+$("aksHari").value) : 365, p_alasan: $("aksAlasan").value.trim() }); r = { ...x, diberikan: x.diberikan + (r ? r.diberikan : 0) }; }
+        App.toast(r.diberikan ? "Akses diberikan sampai " + App.fmtTgl(r.berakhir) : "Peserta ini sudah punya Full Akses yang sama atau lebih lama");
         $("aksAlasan").value = ""; $("aksHari").value = "";
         return bukaAkses(aksUser, $("aksJudul").textContent.replace(/^Akses · /, ""));
       }
@@ -3205,7 +3210,7 @@
   const namaProgKD = () => (kd.prog === "SKB" ? "SKB Hukum" : "SKD");
   // tujuan "Halaman pembelian" (v3_24): disimpan sebagai tujuan_paket, di form dipegang sebagai "paket:KODE"
   const PAKET_KD = [["SEMUA", "Paket & Pembelian (semua paket)"], ["FULL_SKD", "Full Akses SKD"], ["FULL_SKB", "Full Akses SKB Hukum"],
-    ["FULL_KOMBO", "Full Akses SKD + SKB Hukum"], ["PER_TO", "Beli per Try Out"], ["BUNDLING", "Bundling Try Out"]];
+    ["FULL_PSI", "Psikotes"], ["FULL_SKBPSI", "SKB Hukum + Psikotes"], ["FULL_KOMBO", "Paket Komplit"], ["PER_TO", "Beli per Try Out"], ["BUNDLING", "Bundling Try Out"]];
   const namaPaketKD = (k) => (PAKET_KD.find((x) => x[0] === k) || [k, k])[1];
   const salinKD = (o) => {
     const x = JSON.parse(JSON.stringify(o || { mode: "otomatis" }));
@@ -3545,7 +3550,10 @@
 
   // ================= HARGA PAKET: Deskripsi & fasilitas (editor kartu produk) | Harga & promo =================
   const KP_BATAS = { nama: 54, label: 24, deskripsi: 180, fas: 85, nFas: 12 };
-  const KP_PRODUK = [["FULL_SKD", "Full Akses SKD"], ["FULL_SKB", "Full Akses SKB Hukum"], ["FULL_KOMBO", "Paket Komplit"], ["PER_TO", "Beli per Try Out"]];
+  const KP_PRODUK = [["FULL_SKD", "Full Akses SKD"], ["FULL_SKB", "Full Akses SKB Hukum"], ["FULL_PSI", "Psikotes"], ["FULL_SKBPSI", "SKB Hukum + Psikotes"], ["FULL_KOMBO", "Paket Komplit"], ["PER_TO", "Beli per Try Out"]];
+  // selisih paket gabungan dibanding membeli tiap programnya; Psikotes baru masuk Paket Komplit setelah penjualannya dibuka
+  const hematPaket = (k, h) => { const psi = h.FULL_PSI && h.FULL_PSI.aktif !== false ? ["FULL_PSI"] : [], g = { FULL_KOMBO: ["FULL_SKD", "FULL_SKB", ...psi], FULL_SKBPSI: ["FULL_SKB", "FULL_PSI"] }[k];
+    return g && h[k] && g.every((x) => h[x]) ? Math.max(0, g.reduce((n, x) => n + +h[x].harga, 0) - h[k].harga) : 0; };
   const ADA_HTML = /<\s*[a-zA-Z/!]/;
   let kpData = null, kpHarga = {}, kpKode = "FULL_SKD", kpAsal = null, kpTutup = null, kpMigrasi = true, kpSub = "konten";
   const kpBaris = () => (kpData || []).find((x) => x.kode === kpKode) || { kode: kpKode, versi: 0 };
@@ -3604,7 +3612,7 @@
     $("kpTambah").textContent = baris.length >= KP_BATAS.nFas ? `Maksimal ${KP_BATAS.nFas} fasilitas` : "Tambah fasilitas";
     const h = kpHarga[kpKode];
     const kartu = App.kartuProduk(kpKode, kpBaca(), h, { satuan: kpKode === "PER_TO", tombol: `<span class="btn ${kpKode === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" aria-hidden="true">Lihat rincian</span>`,
-      hemat: kpKode === "FULL_KOMBO" && kpHarga.FULL_SKD && kpHarga.FULL_SKB && h ? Math.max(0, kpHarga.FULL_SKD.harga + kpHarga.FULL_SKB.harga - h.harga) : 0 });
+      hemat: hematPaket(kpKode, kpHarga) });
     $("kpKartu").innerHTML = kartu;
     kpStatus();
   }
@@ -3684,7 +3692,7 @@
     if (kpData && !paksa) { kpSegarkan(); return; }
     kpPesan("");
     try {
-      const [d, H] = await Promise.all([App.rpc("admin_konten_paket"), App.rpc("admin_daftar_harga").catch(() => [])]);
+      const [d, H] = await Promise.all([App.rpc("admin_konten_paket"), App.rpc("admin_daftar_harga").catch(() => []), App.harga().catch(() => ({}))]);
       kpData = d || []; kpHarga = {};
       (H || []).forEach((h) => (kpHarga[h.kode] = { ...h, harga: h.harga_berlaku ?? h.harga, promo_aktif: h.harga_berlaku != null && h.harga_berlaku < h.harga_dasar }));
       kpMigrasi = true;
@@ -3954,7 +3962,7 @@
           <div><label>Promo mulai (WIB, opsional)</label><input name="mulai" type="datetime-local" value="${keLokal(h.promo_mulai)}"></div>
           <div><label>Promo berakhir (WIB, opsional)</label><input name="akhir" type="datetime-local" value="${keLokal(h.promo_berakhir)}"></div>
         </div>
-        <label class="check"><input type="checkbox" name="aktif" ${h.aktif ? "checked" : ""}> Tampilkan paket ini ke peserta</label>
+        <label class="check"><input type="checkbox" name="aktif" ${h.aktif ? "checked" : ""} ${h.kode === "FULL_PSI" ? "disabled" : ""}> Tampilkan paket ini ke peserta</label>${h.kode === "FULL_PSI" ? '<p class="small muted" style="margin:4px 0 0">Dibuka atau ditutup lewat menu Psikotes, bagian Penjualan.</p>' : ""}
         <div class="row" style="margin-top:12px"><button class="btn btn-primary" type="submit">Simpan harga</button>
           ${h.harga_promo != null ? '<button class="btn btn-ghost" type="button" data-stop>Hentikan promo</button>' : ""}
           <span class="small muted">Terakhir diubah ${tglA(h.diubah_at)}</span></div>
@@ -3993,10 +4001,10 @@
   let fuAkses = null;                    // Map user_id → { skd, skb } Full Akses aktif
   let fuSetujuWa = new Map();            // user_id → setuju menerima info lewat WA
   const fuTerima = new Map();            // nama pesan → Set user_id yang sudah menerimanya 30 hari terakhir
-  const PROMO = { promo_sesuai: "Penawaran sesuai program", promo_skd: "Promo Full Akses SKD", promo_skb: "Promo Full Akses SKB", promo_kombo: "Promo Full Akses SKD + SKB" };
+  const PROMO = { promo_sesuai: "Penawaran sesuai program", promo_skd: "Promo Full Akses SKD", promo_skb: "Promo Full Akses SKB", promo_psi: "Promo Psikotes", promo_kombo: "Promo Full Akses SKD + SKB" };
   const fuPromo = () => $("fuSeg").value in PROMO;
   // ---- program peserta: paket terpilih, lalu Try Out yang pernah diikuti, lalu minat di profilnya (v3_28)
-  const NAMA_FULL = { skd: "Full Akses SKD", skb: "Full Akses SKB Hukum", kombo: "Full Akses SKD + SKB Hukum" };
+  const NAMA_FULL = { skd: "Full Akses SKD", skb: "Full Akses SKB Hukum", psi: "Psikotes", skbpsi: "SKB Hukum + Psikotes", get kombo() { return fuHarga && fuHarga.FULL_PSI ? "Paket Komplit (SKD, SKB Hukum, Psikotes)" : "Full Akses SKD + SKB Hukum"; } };
   const adaIkut = () => !fuData.length || "ikut_skd" in fuData[0];
   function minat(p) {
     const t = fuPaket();
@@ -4016,16 +4024,16 @@
   // pesan promo untuk satu program tertentu (kata kunci harga atau tautannya)
   function programPesan() {
     const isi = $("fuPesan").value, l = isi.includes("{link}") ? $("fuLinkTipe").value : "";
-    return ["kombo", "skd", "skb"].find((k) => isi.includes(`{harga_${k}}`)) || (/^paket_(skd|skb|kombo)$/.test(l) ? l.slice(6) : null);
+    return ["kombo", "skbpsi", "skd", "skb", "psi"].find((k) => isi.includes(`{harga_${k}}`)) || (/^paket_(skd|skb|kombo|psi|skbpsi)$/.test(l) ? l.slice(6) : null);
   }
   // alasan pesan ini tidak cocok untuk orang ini, atau "" bila cocok
   function tidakCocok(p) {
     const ak = (fuAkses && fuAkses.get(p.id)) || {}, nm = p.nama || p.email || "Peserta ini";
     if (pesanSesuai() && !tawaran(p)) return `${nm} sudah punya Full Akses yang cocok.`;
     const k = programPesan(); if (!k || fuPromo()) return "";
-    if (k === "kombo" ? ak.skd && ak.skb : ak[k]) return `${nm} sudah punya ${NAMA_FULL[k]}.`;
+    if (k === "kombo" ? ak.skd && ak.skb && (ak.psi || !(fuHarga && fuHarga.FULL_PSI)) : k === "skbpsi" ? ak.skb && ak.psi : ak[k]) return `${nm} sudah punya ${NAMA_FULL[k]}.`;
     const m = minat(p);
-    return k !== "kombo" && m.length && !m.includes(k) ? `Pesan ini menawarkan ${NAMA_FULL[k]}, padahal ${fuPaket() ? "paket yang dipilih" : nm + (p.ikut_skd || p.ikut_skb ? " hanya ikut" : " berminat ke")} ${m[0] === "skb" ? "SKB Hukum" : "SKD"}.` : "";
+    return !["kombo", "psi"].includes(k) && m.length && !m.includes(k === "skbpsi" ? "skb" : k) ? `Pesan ini menawarkan ${NAMA_FULL[k]}, padahal ${fuPaket() ? "paket yang dipilih" : nm + (p.ikut_skd || p.ikut_skb ? " hanya ikut" : " berminat ke")} ${m[0] === "skb" ? "SKB Hukum" : "SKD"}.` : "";
   }
   // Penerima dicek per pesan. Khusus sapaan umum (semua / pendaftar baru): hanya yang belum pernah dihubungi.
   const fuPerPesan = () => !["semua", "baru24"].includes($("fuSeg").value) || pesanSesuai() || !!programPesan();
@@ -4045,7 +4053,7 @@
       $("fuList").innerHTML = `<div class="alert alert-warn" style="margin:10px">${/admin_pengingat|PGRST202|schema cache|does not exist/i.test(((e && e.message) || "") + " " + (e && e.code)) ? "Pengingat butuh pembaruan database. Jalankan <b>migrations/v3_24_iklan_pengingat.sql</b> di Supabase (SQL Editor), lalu muat ulang." : esc(App.pesanError(e))}</div>`;
     }
   }
-  const JENIS_AKT = { tryout: "Try Out", materi: "materi", pembahasan: "pembahasan" };
+  const JENIS_AKT = { tryout: "Try Out", materi: "materi", pembahasan: "pembahasan", psikotes: "psikotes" };
   const isBaru = (p) => Date.now() - new Date(p.created_at).getTime() < HARI;
 
   function normWa(n) {
@@ -4066,9 +4074,11 @@
       case "peserta": return p && p.attempt_id ? o + (p.to_selesai ? "hasil.html?a=" : "ujian.html?a=") + p.attempt_id : daftar;
       case "ranking": return o + "ranking.html";
       case "beranda": return o;
-      case "paket_sesuai": { const k = tawaran(p) || "skd"; return o + (k === "kombo" ? "paket.html?produk=FULL_KOMBO" : `paket.html?program=${k}&produk=FULL_${k.toUpperCase()}`); }
+      case "paket_sesuai": { const k = tawaran(p) || "skd"; return o + (k === "psi" ? "paket.html?program=psi&produk=FULL_PSI" : k === "kombo" ? "paket.html?produk=FULL_KOMBO" : `paket.html?program=${k}&produk=FULL_${k.toUpperCase()}`); }
       case "paket_skd": return o + "paket.html?program=skd&produk=FULL_SKD";
       case "paket_skb": return o + "paket.html?program=skb&produk=FULL_SKB";
+      case "paket_psi": return o + "paket.html?program=psi&produk=FULL_PSI";
+      case "paket_skbpsi": return o + "paket.html?program=psi&produk=FULL_SKBPSI";
       case "paket_kombo": return o + "paket.html?produk=FULL_KOMBO";
       case "lain": return $("fuLinkUrl").value.trim();
     }
@@ -4080,7 +4090,7 @@
     const v = { hari: ig ? ig.hari_tidak_aktif : "beberapa", nama: nama || "kak", panggilan: nama.trim().split(/\s+/)[0] || "", tryout: t ? t.judul : "", skor: p && p.to_total != null ? p.to_total : "-",
                 link: linkPesan(p), grup: App.K.LINK_GRUP || "", ...kataHarga() };
     const k = tawaran(p) || "skd";
-    Object.assign(v, { penawaran: NAMA_FULL[k], program: { skd: "SKD", skb: "SKB Hukum", kombo: "SKD dan SKB Hukum" }[k], harga: v["harga_" + k], batas: v["batas_" + k], hemat: k === "kombo" ? v.hemat_kombo : "", kabar: kabarPesan(p) });
+    Object.assign(v, { penawaran: NAMA_FULL[k], program: { skd: "SKD", skb: "SKB Hukum", psi: "Psikotes", kombo: "SKD dan SKB Hukum" }[k], harga: v["harga_" + k], batas: v["batas_" + k], hemat: k === "kombo" ? v.hemat_kombo : "", kabar: kabarPesan(p) });
     ["harga", "batas", "hemat"].forEach((x) => { if (v[x] === undefined) delete v[x]; });
     // baris yang isinya hanya kata kunci kosong (mis. {batas_skd} saat tidak ada promo) ikut hilang
     return $("fuPesan").value.split("\n").map((b) => { const t = b.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)); return b.trim() && !t.trim() ? null : t; })
@@ -4094,7 +4104,7 @@
     return selesai ? `Terima kasih sudah mengerjakan *${judul}*.${skor != null ? ` Skor kakak ${skor}.` : ""}` : `Kakak sudah mulai mengerjakan *${judul}*.`;
   }
   // ---- harga dari Harga Paket (Admin). Diambil ulang tiap menu dibuka, dimuat ulang, atau kembali dari WhatsApp.
-  const HARGA_FU = { skd: "FULL_SKD", skb: "FULL_SKB", kombo: "FULL_KOMBO" };
+  const HARGA_FU = { skd: "FULL_SKD", skb: "FULL_SKB", kombo: "FULL_KOMBO", psi: "FULL_PSI", skbpsi: "FULL_SKBPSI" };
   const PERLU_HARGA = /\{(harga|batas|hemat)(_\w+)?\}/;
   function kataHarga() {
     const v = { masa: App.K.MASA_AKTIF_BULAN || 12 }; if (!fuHarga) return v;
@@ -4104,7 +4114,7 @@
       v["harga_" + k] = promo ? `~${App.rupiah(h.harga_dasar)}~ *${App.rupiah(h.harga)}*` : `*${App.rupiah(h.harga)}*`;
       v["batas_" + k] = promo && h.promo_berakhir ? "Harga promo sampai " + new Date(h.promo_berakhir).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }) : "";
     });
-    const a = fuHarga.FULL_SKD, b = fuHarga.FULL_SKB, c = fuHarga.FULL_KOMBO, beda = a && b && c ? +a.harga + +b.harga - +c.harga : 0;
+    const beda = hematPaket("FULL_KOMBO", fuHarga);
     v.hemat_kombo = beda > 0 ? `Lebih hemat ${App.rupiah(beda)} dibanding beli terpisah` : "";
     return v;
   }
@@ -4139,7 +4149,7 @@
     fuUbah = false; previewFu(); muatTerima();
   }
   $("fuKunci").innerHTML = [["nama", "Nama lengkap"], ["panggilan", "Nama depan"], ["link", "Link"], ["grup", "Link grup"], ["tryout", "Judul paket"], ["skor", "Skor paket"], ["hari", "Hari tidak aktif"], ["kabar", "Try Out terakhir"], ["penawaran", "Paket yang cocok"], ["program", "Program yang cocok"], ["harga", "Harga yang cocok"], ["batas", "Batas promo yang cocok"], ["hemat", "Hemat (bila dua program)"],
-    ["harga_skd", "Harga Full SKD"], ["harga_skb", "Harga Full SKB"], ["harga_kombo", "Harga SKD + SKB"], ["batas_skd", "Batas promo SKD"], ["batas_skb", "Batas promo SKB"], ["batas_kombo", "Batas promo SKD + SKB"], ["hemat_kombo", "Hemat SKD + SKB"], ["masa", "Masa aktif (bulan)"]]
+    ["harga_skd", "Harga Full SKD"], ["harga_skb", "Harga Full SKB"], ["harga_kombo", "Harga Paket Komplit"], ["harga_psi", "Harga Psikotes"], ["harga_skbpsi", "Harga SKB + Psikotes"], ["batas_skd", "Batas promo SKD"], ["batas_skb", "Batas promo SKB"], ["batas_kombo", "Batas promo Komplit"], ["batas_psi", "Batas promo Psikotes"], ["hemat_kombo", "Hemat Paket Komplit"], ["masa", "Masa aktif (bulan)"]]
     .map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("");
   $("fuKunci").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -4226,7 +4236,7 @@
       if (q && ![p.nama, p.email, p.no_wa, p.provinsi, p.id].some((x) => (x || "").toLowerCase().includes(q))) return false;
       if (setuju && !fuSetujuWa.get(p.id)) return false;
       if (fuPromo() && adaPaket && !p.to_mulai) return false;
-      if (cocok && !(seg === "promo_kombo" ? p.ikut_skd && p.ikut_skb : p["ikut_" + seg.slice(6)])) return false;
+      if (cocok && seg !== "promo_psi" && !(seg === "promo_kombo" ? p.ikut_skd && p.ikut_skb : p["ikut_" + seg.slice(6)])) return false;
       const ak = (fuAkses && fuAkses.get(p.id)) || {};
       switch (seg) {
         case "baru24": return isBaru(p);
@@ -4240,8 +4250,9 @@
         case "promo_sesuai": return !!fuAkses && adaIkut() && !!tawaran(p);
         case "promo_skd": return !!fuAkses && !ak.skd;
         case "promo_skb": return !!fuAkses && !ak.skb;
+        case "promo_psi": return !!fuAkses && !ak.psi;
         case "promo_kombo": return !!fuAkses && !ak.skd && !ak.skb;
-        case "punya_full": return !!(ak.skd || ak.skb);
+        case "punya_full": return !!(ak.skd || ak.skb || ak.psi);
         case "ingat": return !!(fuIngat && fuIngat.has(p.id));
       }
       return true;
@@ -4346,11 +4357,12 @@
   async function muatAksesFu() {
     const semua = async (buat) => { const l = []; for (let a = 0; ; a += 1000) { const { data, error } = await buat().range(a, a + 999); if (error) throw error; l.push(...(data || [])); if (!data || data.length < 1000) return l; } };
     try {
-      const [en, pr] = await Promise.all([
-        semua(() => sb.from("entitlements").select("user_id,program,mulai,berakhir").eq("status", "aktif").in("program", ["SKD", "SKB"]).order("id")),
-        semua(() => sb.from("profiles").select("id,wa_info").eq("wa_info", true).order("id"))]);
+      const [en, pr, jual] = await Promise.all([
+        semua(() => sb.from("entitlements").select("user_id,program,mulai,berakhir,created_at").eq("status", "aktif").in("program", ["SKD", "SKB", "PSI"]).order("id")),
+        semua(() => sb.from("profiles").select("id,wa_info").eq("wa_info", true).order("id")),
+        App.rpc("admin_psikotes_jual").catch(() => null)]);   // null: v3_38 belum dijalankan
       const m = new Map(), kini = Date.now();
-      en.forEach((e) => { if (new Date(e.mulai) > kini || (e.berakhir && new Date(e.berakhir) <= kini)) return; const x = m.get(e.user_id) || {}; x[e.program.toLowerCase()] = true; m.set(e.user_id, x); });
+      en.forEach((e) => { if (new Date(e.mulai) > kini || (e.berakhir && new Date(e.berakhir) <= kini)) return; const x = m.get(e.user_id) || {}; x[e.program.toLowerCase()] = true; if (e.program === "SKB" && !(jual && jual.sejak && new Date(e.created_at) >= new Date(jual.sejak))) x.psi = true; m.set(e.user_id, x); });
       fuAkses = m; fuSetujuWa = new Map(pr.map((x) => [x.id, true]));
     } catch (e) { fuAkses = null; }
   }

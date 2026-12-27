@@ -128,7 +128,8 @@ try {
     CATATAN_TERLALU_PANJANG: "Catatan maksimal 500 karakter.",
     TERLALU_BANYAK: "Batas 30 laporan per hari sudah tercapai. Coba lagi besok.",
     BATAS_TERSIMPAN: "Batas 500 soal tersimpan sudah tercapai. Hapus beberapa soal dulu.",
-    PSIKOTES_TERKUNCI: "Tes ini terbuka dengan Full Akses SKB Hukum.",
+    PSIKOTES_TERKUNCI: "Tes ini belum terbuka di akun Anda. Lihat halaman Paket & Pembelian untuk membukanya.",
+    ATUR_DI_PSIKOTES: "Buka atau tutup penjualan paket ini lewat menu Psikotes, bagian Penjualan.",
     BELUM_SETUJU: "Setujui penyimpanan hasil dulu sebelum membuat laporan.",
     LAPORAN_TERLALU_BANYAK: "Batas 30 laporan per hari sudah tercapai. Coba lagi besok.",
     BELUM_ADA_HASIL: "Kerjakan minimal satu tes dulu, lalu buat laporan.",
@@ -586,15 +587,19 @@ try {
   const badgeJenis = (j) => '<span class="badge ' + (j === "SKB" ? "b-skb" : j === "MINI" ? "b-mini" : "b-skd") + '">' + esc(jenisLabel(j)) + "</span>";
 
 
-  // ---------- Program (SKD / SKB Hukum) ----------
+  // ---------- Program (SKD / SKB Hukum / Psikotes) ----------
   const PROGRAM = {
     skd: { kode: "SKD", nama: "SKD", panjang: "Seleksi Kompetensi Dasar", sub: "TWK, TIU, TKP" },
     skb: { kode: "SKB", nama: "SKB Hukum", panjang: "Seleksi Kompetensi Bidang Hukum", sub: "Hukum Perdata, Pidana, Tata Negara, dan lainnya" },
+    psi: { kode: "PSI", nama: "Psikotes", panjang: "Latihan Psikotes", sub: "Kraepelin, Pauli, gaya kerja, dan lainnya" },
   };
-  const keyProgram = (v) => { v = String(v || "").toLowerCase(); return v === "skb" ? "skb" : v === "skd" ? "skd" : null; };
+  const keyProgram = (v) => { v = String(v || "").toLowerCase(); return PROGRAM[v] ? v : null; };
+  // Psikotes hanya punya halaman tes dan halaman paket; di halaman lain dipakai program SKD atau SKB Hukum
+  const halamanPsi = () => /\/(paket|psikotes)(\.html)?$/.test(location.pathname);
   // urutan: ?program= di URL, pilihan terakhir, minat di profil, lalu SKD
   function programAktif(prof) {
     let p = keyProgram(param("program"));
+    if (p === "psi") { if (halamanPsi()) return p; p = null; }
     if (!p && param("jenis") === "SKB") p = "skb";
     // pratinjau kartu di halaman admin tidak mengubah program pilihan admin
     if (p) { if (param("pratinjau") !== "kartu") try { localStorage.setItem("cb_program", p); } catch (e) {} return p; }
@@ -602,14 +607,14 @@ try {
     if (p) return p;
     return prof && prof.program_minat === "SKB" ? "skb" : "skd";
   }
-  function simpanProgram(p) { try { localStorage.setItem("cb_program", keyProgram(p) || "skd"); } catch (e) {} }
+  function simpanProgram(p) { if (p === "psi") return; try { localStorage.setItem("cb_program", keyProgram(p) || "skd"); } catch (e) {} }
   function pasangTema(p) {
     p = keyProgram(p) || "skd";
-    document.body.classList.remove("tema-skd", "tema-skb");
+    document.body.classList.remove("tema-skd", "tema-skb", "tema-psi");
     document.body.classList.add("tema-" + p);
     return p;
   }
-  const programDariKode = (kode) => (String(kode || "").toUpperCase() === "SKB" ? "skb" : "skd");
+  const programDariKode = (kode) => ({ SKB: "skb", PSI: "psi" }[String(kode || "").toUpperCase()] || "skd");
 
 
   // ---------- WhatsApp admin ----------
@@ -630,11 +635,16 @@ try {
 
   // Pemilih program (SKD / SKB Hukum): tetap di halaman setara, parameter lain dipertahankan
   // kecuali m (materi tertentu) dan t (paket tertentu) yang hanya berlaku untuk satu program.
+  // Psikotes tidak punya halaman setara: dari dan ke Psikotes selalu ke halaman utamanya.
+  function alamatProgram(k, hal) {
+    if (k === "psi") return "psikotes.html?program=psi";
+    if (hal === "psikotes.html") return "dashboard.html?program=" + k;
+    const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.delete("topik"); u.set("program", k);
+    return hal + "?" + u.toString();
+  }
   function pemilihProgram(prog, path, kelas) {
-    const sisa = new URLSearchParams(location.search); sisa.delete("m"); sisa.delete("t"); sisa.delete("topik");
-    return '<nav class="prog-seg ' + kelas + '" aria-label="Pilih program">' + ["skd", "skb"].map((k) => {
-      sisa.set("program", k);
-      return '<a href="' + path + "?" + sisa.toString() + '" data-prog="' + k + '" class="ps-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + '><span class="ps-dot" aria-hidden="true"></span>' + PROGRAM[k].nama + "</a>";
+    return '<nav class="prog-seg ' + kelas + '" aria-label="Pilih program">' + ["skd", "skb", "psi"].map((k) => {
+      return '<a href="' + esc(alamatProgram(k, path)) + '" data-prog="' + k + '" class="ps-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + '><span class="ps-dot" aria-hidden="true"></span>' + PROGRAM[k].nama + "</a>";
     }).join("") + "</nav>";
   }
 
@@ -642,8 +652,7 @@ try {
   function segarkanPemilihProgram() {
     const hal = location.pathname.split("/").pop() || "index.html";
     document.querySelectorAll(".prog-seg a[data-prog]").forEach((a) => {
-      const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.delete("topik"); u.set("program", a.dataset.prog);
-      a.href = hal + "?" + u.toString();
+      a.href = alamatProgram(a.dataset.prog, hal);
     });
   }
 
@@ -661,7 +670,15 @@ try {
     const keTryout = !["tryout", "riwayat"].includes(v) && (location.hash === "#tryout" || !!param("t"));
     const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
     // opts.adminShell: halaman admin memakai bilah atas sendiri (breadcrumb, cari, Peserta) tanpa navigasi peserta
-    const items = opts.adminShell ? [] : s
+    const bg = param("bagian") || "", psi = "psikotes.html?program=psi", diPsi = path === "psikotes.html", lap = bg === "laporan" || !!param("laporan"), riw = bg === "riwayat" || !!param("hasil");
+    const items = opts.adminShell ? [] : s && prog === "psi"
+      ? [
+          [psi, "edit", "Tes", diPsi && !lap && !riw],
+          [psi + "&bagian=laporan", "chart", "Laporan", diPsi && lap],
+          [psi + "&bagian=riwayat", "clock", "Riwayat", diPsi && riw],
+          ["paket.html" + q, "ticket", "Paket", path === "paket.html", true],   // hanya di bilah bawah HP; di sidebar sudah ada Paket & Pembelian
+        ]
+      : s
       ? [
           // urutan menu: Dashboard, Materi, Try Out, Riwayat, Ranking.
           // "Try Out" = dashboard.html?v=tryout (tab Mini Try Out / Try Out Lengkap); tautan lama tetap berlaku
@@ -669,7 +686,6 @@ try {
           ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v && !keTryout],
           ["materi.html" + q, "book", "Materi", path === "materi.html"],
           ["dashboard.html" + qv("tryout"), "clipboard", "Try Out", path === "dashboard.html" && (v === "tryout" || keTryout)],
-          ...(prog === "skb" ? [["psikotes.html" + q, "edit", "Psikotes", path === "psikotes.html"]] : []),
           ["dashboard.html" + qv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
           ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
         ]
@@ -684,7 +700,7 @@ try {
       (opts.adminKiri || "") +
       (s && prog ? (opts.switcher !== false ? pemilihProgram(prog, path, "tb-prog") : '<div class="tb-ctx"><span class="tb-dot"></span>Program ' + PROGRAM[prog].nama + "</div>") : "") +
       '<nav class="topnav" aria-label="Navigasi utama">' +
-      items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
+      items.filter((i) => !i[4]).map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ' class="nav-text">' + i[2] + "</a>").join("") +
       '<div class="tb-aksi">' + (opts.adminKanan || "") + (opts.adminShell ? "" : tombolWa()) + tombolSwitch() +
       (s
         ? '<div class="menu-wrap"><button class="avatar" id="btnAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">' + esc(inisial) + "</button>" +
@@ -701,8 +717,7 @@ try {
     if (s && !opts.adminShell) {
       bn = document.createElement("nav");
       bn.id = "bottomnav"; bn.className = "bottomnav"; bn.setAttribute("aria-label", "Navigasi bawah");
-      // lima menu di HP; Psikotes dibuka dari pintasan di dashboard
-      bn.innerHTML = items.filter((i) => i[2] !== "Psikotes").map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
+      bn.innerHTML = items.map((i) => '<a href="' + i[0] + '"' + cur(i[3]) + ">" + ico(i[1]) + i[2] + "</a>").join("");
       document.body.appendChild(bn);
       document.body.classList.add("has-bottomnav");
     }
@@ -720,7 +735,7 @@ try {
         '<div class="sb-head"><a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
         '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
         // pemilih program dipindah ke bagian atas (topbar); sidebar berisi menu utama dan akun
-        '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + items.map(sbItem).join("") + "</nav>" +
+        '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + items.filter((i) => !i[4]).map(sbItem).join("") + "</nav>" +
         '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Akun">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil &amp; privasi", false]) +
@@ -931,10 +946,22 @@ try {
       FULL_KOMBO: { nama: "Full Akses SKD + SKB Hukum", label: "Dua program",
         deskripsi: "Persiapan seleksi CPNS yang lebih menyeluruh melalui latihan SKD dan SKB Hukum dalam satu akses. Dilengkapi soal terkurasi, referensi pengalaman seleksi, pembahasan, serta sistem pemeringkatan untuk membantu mengukur kesiapan.",
         fasilitas: f(["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum", ...umum]) },
+      FULL_PSI: { nama: "Psikotes", label: "Semua formasi",
+        deskripsi: "Kenali bentuk tes psikotes dan latih kecepatan, ketelitian, serta penalaran Anda sebelum SKB. Bisa dipakai pelamar formasi apa pun.",
+        fasilitas: f(["31 latihan: Kraepelin, Pauli, pola gambar, gaya kerja, dan lainnya", "Analisis hasil di setiap tes", "Laporan pribadi sesuai tujuan formasi", `Akses aktif selama ${b} bulan`]) },
+      FULL_SKBPSI: { nama: "SKB Hukum + Psikotes", label: "Siap SKB",
+        deskripsi: "Untuk pelamar formasi hukum yang menyiapkan SKB sekaligus psikotes.",
+        fasilitas: f(["Semua isi Full Akses SKB Hukum", "Semua latihan psikotes", "Laporan psikotes pribadi", `Akses aktif selama ${b} bulan`]) },
       PER_TO: { nama: "Beli per Try Out", label: "Satu sesi",
         deskripsi: "Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.",
         fasilitas: f(["Satu Try Out Lengkap pilihanmu", "Pembahasan per soal", "Ranking peserta di paket yang sama", `Akses aktif selama ${b} bulan`]) },
     };
+    // setelah penjualan Psikotes dibuka, Paket Komplit berisi tiga program
+    if (kode === "FULL_KOMBO" && _harga && _harga.FULL_PSI) {
+      D.FULL_KOMBO = { nama: "Paket Komplit", label: "Paling hemat", deskripsi: "SKD, SKB Hukum, dan Psikotes dalam satu akses, dari seleksi pertama sampai SKB.",
+        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "Semua latihan psikotes dan laporan pribadi", ...umum]) };
+      if (!/psikotes/i.test(nama || "")) nama = "";
+    }
     const r = JSON.parse(JSON.stringify(D[kode] || { nama: kode, label: "", deskripsi: "", fasilitas: [] }));
     if (nama) r.nama = nama;   // nama lama dari Harga Paket
     return r;
@@ -947,10 +974,10 @@ try {
     try { const d = await rpc("konten_paket_publik"); if (d && typeof d === "object") terbit = d; } catch (e) { /* migrasi v3.23 belum dijalankan */ }
     const H = await harga().catch(() => ({}));
     _konten = {};
-    ["FULL_SKD", "FULL_SKB", "FULL_KOMBO", "PER_TO"].forEach((k) => (_konten[k] = terbit[k] && terbit[k].nama ? terbit[k] : kontenBawaan(k, H[k] && H[k].nama)));
+    ["FULL_SKD", "FULL_SKB", "FULL_PSI", "FULL_SKBPSI", "FULL_KOMBO", "PER_TO"].forEach((k) => (_konten[k] = terbit[k] && terbit[k].nama ? terbit[k] : kontenBawaan(k, H[k] && H[k].nama)));
     return _konten;
   }
-  const GAYA_PRODUK = { FULL_SKD: ["skd", "grad"], FULL_SKB: ["skb", "scale"], FULL_KOMBO: ["kombo", "layers"], PER_TO: ["satuan", "ticket"] };
+  const GAYA_PRODUK = { FULL_SKD: ["skd", "grad"], FULL_SKB: ["skb", "scale"], FULL_KOMBO: ["kombo", "layers"], FULL_PSI: ["psi", "edit"], FULL_SKBPSI: ["skbpsi", "layers"], PER_TO: ["satuan", "ticket"] };
   // Satu komponen kartu produk untuk halaman peserta, pratinjau admin, dan perbandingan.
   // h = harga dari daftar_harga; o: { tombol: html, hemat: angka rupiah (Paket Komplit), satuan: true untuk "/ Try Out" }
   // Kartu iklan (Admin → Tampilan Dashboard, tujuan "Halaman pembelian"). Dipakai di dashboard dan beranda.
@@ -982,7 +1009,7 @@ try {
       <header class="pk2-kepala"><span class="pk2-ic">${ico(ik)}</span>${isi.label ? `<span class="pk2-label">${esc(isi.label)}</span>` : ""}<h3>${esc(isi.nama || "")}</h3></header>
       <div class="pk2-badan">
         <div class="pk2-atas">${harga}<p class="pk2-masa">${ico("cal")}${o.satuan ? `Per Try Out, aktif ${BLN_AKTIF()} bulan` : `${BLN_AKTIF()} bulan sejak pembayaran`}</p>${promoInfo}
-        ${o.hemat > 0 ? `<p class="pk2-banding">Lebih hemat ${rupiah(o.hemat)} dibanding beli SKD dan SKB Hukum terpisah</p>` : ""}</div>
+        ${o.hemat > 0 ? `<p class="pk2-banding">Lebih hemat ${rupiah(o.hemat)} dibanding beli terpisah</p>` : ""}</div>
         ${isi.deskripsi ? `<p class="pk2-desk">${esc(isi.deskripsi)}</p>` : ""}
         <ul class="pk2-fas" aria-label="Fasilitas ${esc(isi.nama || "")}">${fas.slice(0, 3).map(li).join("")}</ul>
         ${fas.length > 3 ? `<details class="pk2-lagi"><summary>Fasilitas lainnya (${fas.length - 3})</summary><ul class="pk2-fas">${fas.slice(3).map(li).join("")}</ul></details>` : ""}

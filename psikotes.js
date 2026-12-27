@@ -1,7 +1,7 @@
 // Latihan Psikotes (peserta): daftar tes, pengerjaan, dan hasil. Soal, waktu, dan penilaian dari server.
 const Psikotes = (() => {
   const M = PsiMesin, esc = App.esc, $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
-  let box, D, J = null, LAP = [], UID = "", jeda = null, tombolKey = null, jaga = false;
+  let box, D, H = {}, J = null, LAP = [], UID = "", jeda = null, tombolKey = null, jaga = false;
 
   const KET = { "Kecepatan dan ketelitian": "Kerja cepat dan stabil di bawah tekanan waktu", "Verbal": "Hubungan kata, kosakata, dan pengetahuan", "Angka dan logika": "Berhitung, membaca pola, menarik kesimpulan",
     "Gambar dan ingatan": "Pola visual, ruang, dan daya ingat", "Kepribadian": "Kecenderungan cara bekerja, tanpa jawaban benar atau salah", "Menggambar": "Latihan dan cek mandiri, tanpa skor" };
@@ -20,7 +20,7 @@ const Psikotes = (() => {
   const lencana = (t, n = TK) => `<span class="badge ${n[t][1]}">${n[t][0]}</span>`;
   const jam = (d) => Math.floor(d / 60) + ":" + String(d % 60).padStart(2, "0"), lama = (d) => d < 60 ? d + " detik" : Math.floor(d / 60) + " menit" + (d % 60 ? " " + d % 60 + " detik" : "");
   const CATATAN = `<p class="ps-sumber">Hasil ini untuk latihan, bukan hasil psikotes resmi. Batas rendah, sedang, dan tinggi ditentukan CPNS Berhasil.</p>`;
-  const URL0 = "psikotes.html?program=skb", tesnya = (id) => D.tes.find((t) => t.id === id);
+  const URL0 = "psikotes.html?program=psi", tesnya = (id) => D.tes.find((t) => t.id === id);
   const ruang = { ambil: (id) => { try { return JSON.parse(localStorage.getItem("cb_psi_" + id)) || {}; } catch (e) { return {}; } }, simpan: (id, x) => { try { localStorage.setItem("cb_psi_" + id, JSON.stringify(x)); } catch (e) {} }, hapus: (id) => { try { localStorage.removeItem("cb_psi_" + id); } catch (e) {} } };
 
   function pasang(html, judul) {
@@ -29,11 +29,19 @@ const Psikotes = (() => {
     const h = $("h1", box); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
   const pergi = (q, ganti) => { history[ganti ? "replaceState" : "pushState"](null, "", URL0 + q); return rute(); };
+  // menu yang aktif mengikuti halaman tanpa muat ulang
+  function tandaiMenu() {
+    const n = App.param("laporan") || App.param("bagian") === "laporan" ? "Laporan" : App.param("hasil") || App.param("bagian") === "riwayat" ? "Riwayat" : "Tes";
+    $$("#sidebar .sb-utama a, #bottomnav a, .topnav .nav-text", document).forEach((a) => (a.textContent.trim() === n ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  }
   async function rute() {
+    tandaiMenu();
     const h = App.param("hasil"), t = App.param("tes"), l = App.param("laporan");
     if (h) return bukaHasil(h);
     if (J && l) return bukaLaporan(l);
     if (J && App.param("bagian") === "tujuan") return halTujuan();
+    if (App.param("bagian") === "laporan") return halLaporan();
+    if (App.param("bagian") === "riwayat") return halRiwayat();
     if (t && tesnya(t) && tesnya(t).terbuka) return siap(tesnya(t));
     return menu();
   }
@@ -44,21 +52,36 @@ const Psikotes = (() => {
   }
   const bar = (j, waktu = true) => `<div class="ps-bar"><h1>${j}</h1>${waktu ? `<span class="ps-waktu" role="timer" aria-label="Sisa waktu"></span>` : ""}</div>`;
   const kaki = (id) => `<div class="ps-aksi"><a class="btn btn-primary" href="${URL0}&tes=${id}" data-ke="&tes=${id}">Ulangi latihan</a>${J && J.tujuan.length && D.akses && D.riwayat.length ? '<button type="button" class="btn btn-ghost" data-laporan>Buat laporan</button>' : ""}<a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`;
-  const alamatPaket = "paket.html?program=skb";
+  // selama penjualan paket Psikotes belum dibuka, psikotes masih ikut Full Akses SKB Hukum
+  const dijual = () => H.FULL_PSI, namaPaket = () => dijual() ? "paket Psikotes" : "Full Akses SKB Hukum";
+  const tombolPaket = () => dijual() ? `<a class="btn btn-amber" href="paket.html?program=psi&produk=FULL_PSI">Lihat paket, mulai ${App.rupiah(H.FULL_PSI.harga)}</a>` : '<a class="btn btn-amber" href="paket.html?program=skb">Lihat Full Akses</a>';
 
   // ---------- daftar tes ----------
   const isiTes = (t) => [t.jumlah ? t.jumlah + (t.jenis === "pasangan" ? " pasangan" : t.jenis === "disc" ? " nomor" : " soal") : "", t.menit ? t.menit + " menit" : ""].filter(Boolean).join(", ");
   function menu() {
     const grup = [...new Set(D.tes.map((t) => t.grup))], akhir = (id) => D.riwayat.find((r) => r.tes_id === id), gratis = D.tes.filter((t) => t.gratis && t.aktif).map((t) => t.nama);
     pasang(`<header class="ph"><h1>Latihan Psikotes</h1><p>Pilih satu tes, kerjakan dengan waktu, lalu baca hasil dan analisisnya.</p></header>
-      ${D.akses || !D.tes.length ? "" : `<div class="card ps-kunci"><p><b>${gratis.length ? esc(gratis.join(" dan ")) + " bisa dicoba gratis." : "Semua tes terbuka dengan Full Akses SKB Hukum."}</b>${gratis.length ? " Tes lainnya" + (J && J.tujuan.length ? " dan laporan lengkap" : "") + " terbuka dengan Full Akses SKB Hukum." : ""}</p><a class="btn btn-amber" href="${alamatPaket}">Lihat Full Akses</a></div>`}
+      ${D.akses || !D.tes.length ? "" : `<div class="card ps-kunci"><p><b>${gratis.length ? esc(gratis.join(" dan ")) + " bisa dicoba gratis." : `Semua tes terbuka dengan ${namaPaket()}.`}</b>${gratis.length ? " Tes lainnya" + (J && J.tujuan.length ? " dan laporan lengkap" : "") + ` terbuka dengan ${namaPaket()}.` : ""}</p>${tombolPaket()}</div>`}
       ${kartuTujuan()}
-      ${LAP.length ? `<section class="ps-grup"><div><h2>Laporan</h2><p>Isinya tetap seperti saat dibuat</p></div><ul>${LAP.map((l) => `<li class="ps-baris"><div><b>${esc(l.nama)}</b><span>${App.fmtTgl(l.dibuat)}${l.formasi ? ". " + esc(l.formasi) : ""}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&laporan=${l.id}" data-ke="&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama)}, ${App.fmtTgl(l.dibuat)}">Lihat</a></li>`).join("")}</ul></section>` : ""}
       ${grup.map((g) => `<section class="ps-grup"><div><h2>${esc(g)}</h2><p>${KET[g] || ""}</p></div><ul>${D.tes.filter((t) => t.grup === g).map((t) => { const r = akhir(t.id), i = isiTes(t);
-        return `<li class="ps-baris"><div><b>${esc(t.nama)}</b>${t.aktif ? "" : ' <span class="badge b-warn">Nonaktif</span>'}<span>${esc(t.deskripsi)}${i ? `. ${i}` : ""}</span>${r ? `<a href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}">Terakhir: ${esc(M.ringkas(t.jenis, r.hasil))}</a>` : ""}</div>${t.terbuka ? `<a class="btn btn-primary btn-sm" href="${URL0}&tes=${t.id}" data-ke="&tes=${t.id}" aria-label="Buka ${esc(t.nama)}">Buka</a>` : `<span class="ps-gembok">${App.ico("lock")}Full Akses</span>`}</li>`; }).join("")}</ul></section>`).join("") || '<div class="card"><p style="margin:0">Belum ada tes yang dibuka.</p></div>'}
-      ${D.riwayat.length ? `<section class="ps-grup"><div><h2>Riwayat</h2><p>${D.riwayat.length >= 60 ? "60 latihan terakhir" : D.riwayat.length + " latihan"}</p></div><ul id="psRiwayat"></ul></section>` : ""}
+        return `<li class="ps-baris"><div><b>${esc(t.nama)}</b>${t.aktif ? "" : ' <span class="badge b-warn">Nonaktif</span>'}<span>${esc(t.deskripsi)}${i ? `. ${i}` : ""}</span>${r ? `<a href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}">Terakhir: ${esc(M.ringkas(t.jenis, r.hasil))}</a>` : ""}</div>${t.terbuka ? `<a class="btn btn-primary btn-sm" href="${URL0}&tes=${t.id}" data-ke="&tes=${t.id}" aria-label="Buka ${esc(t.nama)}">Buka</a>` : `<span class="ps-gembok">${App.ico("lock")}Terkunci</span>`}</li>`; }).join("")}</ul></section>`).join("") || '<div class="card"><p style="margin:0">Belum ada tes yang dibuka.</p></div>'}
       ${D.tes.some((t) => ["pasangan", "disc"].includes(t.jenis)) ? `<p class="ps-sumber">Pernyataan pada tes kepribadian ditulis CPNS Berhasil dan bukan butir PAPI Kostick atau DISC asli.</p>` : ""}`);
-    const rw = $("#psRiwayat"); if (rw) { let n = 8; const f = () => { rw.innerHTML = D.riwayat.slice(0, n).map((r) => { const t = tesnya(r.tes_id); return t ? `<li class="ps-baris"><div><b>${esc(t.nama)}</b><span>${App.fmtTgl(r.selesai)}. ${esc(M.ringkas(t.jenis, r.hasil))}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}" aria-label="Lihat hasil ${esc(t.nama)}, ${App.fmtTgl(r.selesai)}">Lihat</a></li>` : ""; }).join("") + (D.riwayat.length > n ? '<li><button type="button" class="btn btn-ghost btn-sm">Tampilkan semua</button></li>' : ""); const b = $("button", rw); if (b) b.onclick = () => { n = 60; f(); }; }; f(); }
+  }
+
+  // ---------- daftar laporan dan riwayat ----------
+  const kosong = (t, p, aksi) => `<div class="card ps-kosong"><h2>${t}</h2><p>${p}</p><div class="ps-aksi">${aksi}</div></div>`;
+  const keTes = `<a class="btn btn-primary" href="${URL0}" data-ke="">Pilih tes</a>`;
+  function halLaporan() {
+    const bisa = J && J.tujuan.length && D.akses && D.riwayat.length;
+    pasang(`<header class="ph"><h1>Laporan</h1><p>Gabungan hasil tes Anda, dibandingkan dengan tujuan yang Anda pilih.</p></header>
+      ${LAP.length ? `${kartuTujuan()}<section class="ps-grup"><div><h2>Laporan Anda</h2><p>Isinya tetap seperti saat dibuat</p></div><ul>${LAP.map((l) => `<li class="ps-baris"><div><b>${esc(l.nama)}</b><span>${App.fmtTgl(l.dibuat)}${l.formasi ? ". " + esc(l.formasi) : ""}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&laporan=${l.id}" data-ke="&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama)}, ${App.fmtTgl(l.dibuat)}">Lihat</a></li>`).join("")}</ul></section>`
+        : !D.akses ? kosong("Belum ada laporan", `Laporan pribadi terbuka dengan ${namaPaket()}.`, tombolPaket())
+        : bisa ? kartuTujuan() : kosong("Belum ada laporan", J && J.tujuan.length ? "Kerjakan minimal satu tes, lalu buat laporan dari hasilnya." : "Laporan sedang disiapkan. Hasil tes Anda tetap tersimpan di Riwayat.", keTes)}`, "Laporan Psikotes");
+  }
+  function halRiwayat() {
+    pasang(`<header class="ph"><h1>Riwayat</h1><p>${D.riwayat.length ? (D.riwayat.length >= 60 ? "60 latihan terakhir Anda." : D.riwayat.length + " latihan yang sudah selesai.") : "Hasil setiap latihan tersimpan di sini."}</p></header>
+      ${D.riwayat.length ? '<section class="ps-grup ps-penuh"><ul id="psRiwayat"></ul></section>' : kosong("Belum ada riwayat", "Kerjakan satu tes untuk melihat hasil dan analisisnya.", keTes)}`, "Riwayat Psikotes");
+    const rw = $("#psRiwayat"); if (rw) { let n = 20; const f = () => { rw.innerHTML = D.riwayat.slice(0, n).map((r) => { const t = tesnya(r.tes_id); return t ? `<li class="ps-baris"><div><b>${esc(t.nama)}</b><span>${App.fmtTgl(r.selesai)}. ${esc(M.ringkas(t.jenis, r.hasil))}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&hasil=${r.id}" data-ke="&hasil=${r.id}" aria-label="Lihat hasil ${esc(t.nama)}, ${App.fmtTgl(r.selesai)}">Lihat</a></li>` : ""; }).join("") + (D.riwayat.length > n ? '<li><button type="button" class="btn btn-ghost btn-sm">Tampilkan semua</button></li>' : ""); const b = $("button", rw); if (b) b.onclick = () => { n = 60; f(); }; }; f(); }
   }
 
   // ---------- tujuan, persetujuan, dan laporan ----------
@@ -276,6 +299,7 @@ const Psikotes = (() => {
     try { D = await App.rpc("psikotes_daftar"); }
     catch (e) { const belumAda = /PGRST202|could not find the function/i.test(((e && e.message) || "") + " " + ((e && e.code) || ""));
       box.innerHTML = `<header class="ph"><h1>Latihan Psikotes</h1></header>${belumAda ? '<div class="card"><p style="margin:0">Latihan psikotes sedang disiapkan.</p></div>' : `<div class="alert alert-bad">${esc(App.pesanError(e))} <button type="button" class="btn btn-ghost btn-sm">Coba lagi</button></div>`}`; const b = $("button", box); if (b) b.onclick = () => mulai(el, uid); return; }
+    H = await App.harga().catch(() => ({})) || {};
     // laporan butuh v3_36; bila belum ada, latihan tetap berjalan seperti biasa
     try { [J, LAP] = await Promise.all([App.rpc("psikotes_tujuan_daftar"), App.rpc("psikotes_laporan_daftar")]); } catch (e) { J = null; LAP = []; }
     box.addEventListener("click", (e) => { const l = e.target.closest("[data-laporan]"); if (l) return buatLaporan(l); const a = e.target.closest("[data-ke]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); pergi(a.dataset.ke); });

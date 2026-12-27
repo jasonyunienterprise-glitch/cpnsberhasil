@@ -13,11 +13,11 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=66"></script>
-<script src="app.js?v=66"></script>
-<script src="ulasan.js?v=66"></script>
+<script src="config.js?v=67"></script>
+<script src="app.js?v=67"></script>
+<script src="ulasan.js?v=67"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -64,6 +64,11 @@
           <div><div class="tag">Latihan singkat</div><h2 style="margin:4px 0 0">Mini Try Out</h2>
             <p>20–30 soal per sesi untuk latihan cepat, langsung dinilai otomatis.</p></div>
           <a class="btn btn-sm" href="#tryout" data-filter="MINI">Lihat Mini Try Out</a>
+        </div>
+        <div class="card prog psi hidden" id="kartuPsi">
+          <div><div class="tag">Semua formasi</div><h2 style="margin:4px 0 0">Psikotes</h2>
+            <p>Kraepelin, Pauli, pola gambar, dan gaya kerja, lengkap dengan analisis hasil.</p></div>
+          <a class="btn btn-sm" href="paket.html?program=psi&amp;produk=FULL_PSI">Lihat paket Psikotes</a>
         </div>
       </div>
     </section>
@@ -124,6 +129,7 @@
   App.footer(document.getElementById("foot"));
   document.getElementById("lnkIG").href = App.K.INSTAGRAM;
   document.getElementById("lnkGrup").href = App.K.LINK_GRUP;
+  App.harga().then((h) => document.getElementById("kartuPsi").classList.toggle("hidden", !h.FULL_PSI)).catch(() => {});
   if (s) { const b = document.getElementById("btnMulai"); b.textContent = "Lanjutkan latihan"; b.href = "dashboard.html"; }
 
   // jam di lembar jawaban ikut berjalan; berhenti saat tidak terlihat atau peserta memilih "kurangi gerakan"

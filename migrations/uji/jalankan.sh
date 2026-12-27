@@ -137,3 +137,12 @@ $P -d uji_cpns -f ../v3_36_isi_tujuan.sql > /dev/null
 $P -d uji_cpns -f ../v3_36_isi_tujuan.sql > /dev/null
 [ "$S2" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")" ] && echo '1000. SEMUA tabel dan hasil lama tidak berubah oleh v3.36' || { echo 'GAGAL 1000'; exit 1; }
 $P -d uji_cpns -f 35_uji_v3_36.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# v3.38 tidak boleh mengubah tabel lama, hasil psikotes, maupun harga paket lama
+HARGA="select md5(string_agg(h::text, '|' order by kode)) from public.harga_paket h where kode not in ('FULL_PSI', 'FULL_SKBPSI')"
+S3=$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$HARGA")
+$P -d uji_cpns -f ../v3_38_program_psikotes.sql > /dev/null
+$P -d uji_cpns -f ../v3_38_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_38_program_psikotes.sql > /dev/null
+$P -d uji_cpns -f ../v3_38_program_psikotes.sql > /dev/null   # harus aman dijalankan ulang
+[ "$S3" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$HARGA")" ] && echo '1020. SEMUA tabel, hasil, dan harga lama tidak berubah oleh v3.38' || { echo 'GAGAL 1020'; exit 1; }
+$P -d uji_cpns -f 36_uji_v3_38.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
