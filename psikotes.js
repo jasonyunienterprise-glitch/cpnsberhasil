@@ -164,7 +164,7 @@ const Psikotes = (() => {
       const awal = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, 400, 400); g.fillStyle = "#111"; g.lineWidth = 6; RANGSANG[i](g); }; awal();
       const titik = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 400 / r.height]; };
       c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); a = titik(e); g.lineWidth = 4; garis(g, a, a); gores[i]++; if (!urut.includes(i)) urut.push(i); catat(); };
-      c.onpointermove = (e) => { if (!a) return; const q = titik(e); garis(g, a, q); a = q; }; c.onpointerup = c.onpointercancel = () => (a = null);
+      c.onpointermove = (e) => { if (!a) return; for (const k of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) { const q = titik(k); garis(g, a, q); a = q; } }; c.onpointerup = c.onpointercancel = () => (a = null);
       $("button", c.parentNode).onclick = () => { awal(); gores[i] = 0; urut.splice(urut.indexOf(i), 1); catat(); };
     });
     const u = () => { const gb = $$(".wt-kisi canvas").map((c) => c.toDataURL()), n = gores.filter(Boolean).length;
