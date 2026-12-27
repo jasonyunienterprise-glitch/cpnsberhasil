@@ -2708,3 +2708,10 @@ html.gelap .mk-topik{color:var(--aksen)}
 .pa-tinjau{display:grid;grid-template-columns:230px 1fr auto;gap:10px;align-items:end;margin-top:8px}.pa-tinjau label{margin:0;font-size:14px}.pa-tinjau input,.pa-tinjau select{margin:0}.pa-tinjau .btn{min-height:46px}
 @media(max-width:600px){.pa-opsi{grid-template-columns:1fr}.pa-komp>div,.pa-tinjau{grid-template-columns:1fr}}
 html.gelap{--pa-tinta:var(--aksen)}
+
+/* Psikotes di sidebar; di layar tanpa sidebar pintunya ada di menu profil */
+.sb-nav a.sb-anak{padding-left:44px;font-size:14px;position:relative}
+.sb-nav a.sb-anak svg{width:17px;height:17px}
+body.sb-mini .sb-nav a.sb-anak{padding-left:0}
+.menu a.menu-psi[aria-current=page]{background:var(--sky)}
+@media(min-width:1024px){body.has-sidebar .menu a.menu-psi{display:none!important}}

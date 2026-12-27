@@ -607,6 +607,8 @@ try {
     if (p) return p;
     return prof && prof.program_minat === "SKB" ? "skb" : "skd";
   }
+  // program SKD/SKB terakhir, untuk menu utama saat berada di Psikotes
+  function programUtama() { let p = null; try { p = keyProgram(localStorage.getItem("cb_program")); } catch (e) {} return p === "skb" ? "skb" : "skd"; }
   function simpanProgram(p) { if (p === "psi") return; try { localStorage.setItem("cb_program", keyProgram(p) || "skd"); } catch (e) {} }
   function pasangTema(p) {
     p = keyProgram(p) || "skd";
@@ -635,15 +637,14 @@ try {
 
   // Pemilih program (SKD / SKB Hukum): tetap di halaman setara, parameter lain dipertahankan
   // kecuali m (materi tertentu) dan t (paket tertentu) yang hanya berlaku untuk satu program.
-  // Psikotes tidak punya halaman setara: dari dan ke Psikotes selalu ke halaman utamanya.
+  // Psikotes tidak ada di pemilih atas: masuknya lewat sidebar (di HP lewat menu profil). Dari halaman Psikotes, pemilih ini membawa ke Dashboard program.
   function alamatProgram(k, hal) {
-    if (k === "psi") return "psikotes.html?program=psi";
     if (hal === "psikotes.html") return "dashboard.html?program=" + k;
     const u = new URLSearchParams(location.search); u.delete("m"); u.delete("t"); u.delete("topik"); u.set("program", k);
     return hal + "?" + u.toString();
   }
   function pemilihProgram(prog, path, kelas) {
-    return '<nav class="prog-seg ' + kelas + '" aria-label="Pilih program">' + ["skd", "skb", "psi"].map((k) => {
+    return '<nav class="prog-seg ' + kelas + '" aria-label="Pilih program">' + ["skd", "skb"].map((k) => {
       return '<a href="' + esc(alamatProgram(k, path)) + '" data-prog="' + k + '" class="ps-' + k + (k === prog ? " on" : "") + '"' + (k === prog ? ' aria-current="true"' : "") + '><span class="ps-dot" aria-hidden="true"></span>' + PROGRAM[k].nama + "</a>";
     }).join("") + "</nav>";
   }
@@ -668,9 +669,21 @@ try {
     const v = param("v") || "";
     // tautan lama dashboard.html?t=<paket> atau #tryout (tanpa v) dibuka di halaman Try Out
     const keTryout = !["tryout", "riwayat"].includes(v) && (location.hash === "#tryout" || !!param("t"));
-    const qv = (x) => (prog ? "?program=" + prog + "&v=" + x : "?v=" + x);
     // opts.adminShell: halaman admin memakai bilah atas sendiri (breadcrumb, cari, Peserta) tanpa navigasi peserta
     const bg = param("bagian") || "", psi = "psikotes.html?program=psi", diPsi = path === "psikotes.html", lap = bg === "laporan" || !!param("laporan"), riw = bg === "riwayat" || !!param("hasil");
+    // menu utama satu program: Dashboard, Materi, Try Out, Riwayat, Ranking.
+    // "Try Out" = dashboard.html?v=tryout (tab Mini Try Out / Try Out Lengkap); tautan lama tetap berlaku
+    // dan menu tetap aktif di kedua tab (tipe= tidak ikut diperiksa).
+    const menuProgram = (g) => {
+      const gq = g ? "?program=" + g : "", gv = (x) => (g ? "?program=" + g + "&v=" + x : "?v=" + x);
+      return [
+        ["dashboard.html" + gq, "home", "Dashboard", path === "dashboard.html" && !v && !keTryout],
+        ["materi.html" + gq, "book", "Materi", path === "materi.html"],
+        ["dashboard.html" + gv("tryout"), "clipboard", "Try Out", path === "dashboard.html" && (v === "tryout" || keTryout)],
+        ["dashboard.html" + gv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
+        ["ranking.html" + gq, "trophy", "Ranking", path === "ranking.html"],
+      ];
+    };
     const items = opts.adminShell ? [] : s && prog === "psi"
       ? [
           [psi, "edit", "Tes", diPsi && !lap && !riw],
@@ -679,16 +692,7 @@ try {
           ["paket.html" + q, "ticket", "Paket", path === "paket.html", true],   // hanya di bilah bawah HP; di sidebar sudah ada Paket & Pembelian
         ]
       : s
-      ? [
-          // urutan menu: Dashboard, Materi, Try Out, Riwayat, Ranking.
-          // "Try Out" = dashboard.html?v=tryout (tab Mini Try Out / Try Out Lengkap); tautan lama tetap berlaku
-          // dan menu tetap aktif di kedua tab (tipe= tidak ikut diperiksa).
-          ["dashboard.html" + q, "home", "Dashboard", path === "dashboard.html" && !v && !keTryout],
-          ["materi.html" + q, "book", "Materi", path === "materi.html"],
-          ["dashboard.html" + qv("tryout"), "clipboard", "Try Out", path === "dashboard.html" && (v === "tryout" || keTryout)],
-          ["dashboard.html" + qv("riwayat"), "clock", "Riwayat", (path === "dashboard.html" && v === "riwayat") || path === "hasil.html" || path === "latihan.html"],
-          ["ranking.html" + q, "trophy", "Ranking", path === "ranking.html"],
-        ]
+      ? menuProgram(prog)
       : [
           ["index.html#program", "book", "Program", false],
           ["index.html#tryout", "file", "Try Out", false],
@@ -707,6 +711,8 @@ try {
           '<div class="menu hidden" id="menuProfil" role="menu"><div class="who">' + esc(nama) + "</div>" +
           '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
           '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
+          // layar tanpa sidebar: pintu masuk Psikotes ada di sini
+          (prog ? '<a href="psikotes.html?program=psi" role="menuitem" class="menu-psi"' + cur(diPsi) + ">" + ico("edit") + "Psikotes</a>" : "") +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
         : path === "masuk.html" ? "" : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
@@ -735,7 +741,10 @@ try {
         '<div class="sb-head"><a class="sb-brand" href="dashboard.html"><img src="logo-sm.png" alt="' + esc(K.NAMA_SITUS) + '" width="75" height="40"></a>' +
         '<button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar"></button></div>' +
         // pemilih program dipindah ke bagian atas (topbar); sidebar berisi menu utama dan akun
-        '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + items.filter((i) => !i[4]).map(sbItem).join("") + "</nav>" +
+        '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + (prog === "psi" ? menuProgram(programUtama()) : items).map(sbItem).join("") + "</nav>" +
+        // Psikotes: di bawah menu utama; rinciannya terbuka saat berada di Psikotes
+        (prog ? '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Psikotes"><a href="' + psi + '" class="sb-psi' + (prog === "psi" ? " buka" : "") + '"' + (diPsi && !lap && !riw ? ' aria-current="page"' : "") + ' data-tip="Psikotes">' + ico("edit") + '<span class="sb-teks">Psikotes</span></a>' +
+          (prog === "psi" ? items.filter((i) => !i[4]).slice(1).map((i) => sbItem(i).replace("<a ", '<a class="sb-anak" ')).join("") : "") + "</nav>" : "") +
         '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Akun">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
         sbItem(["dashboard.html" + q + "#profil", "user", "Profil &amp; privasi", false]) +
