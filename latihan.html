@@ -12,10 +12,11 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
+<script src="tampilan.js?v=68"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=67"></script>
-<script src="app.js?v=67"></script>
+<script src="config.js?v=68"></script>
+<script src="app.js?v=68"></script>
 </head>
 <body class="tanpa-wa">
 <header class="topbar" id="top"></header>
@@ -30,7 +31,7 @@
   App.footer($("foot"));
 
   // ---- ambil soal ----
-  let semua = [], judul = "", kembali = "dashboard.html", prog = App.programAktif(p);
+  let semua = [], topikL = "", skorAwal = "", judul = "", kembali = "dashboard.html", prog = App.programAktif(p);
   const statusSoal = (q, j) => {
     if (q.bobot) { const top = Math.max(...Object.values(q.bobot)); return !j ? "kosong" : (q.bobot[j] || 0) >= top ? "benar" : "salah"; }
     return !j ? "kosong" : j === q.kunci ? "benar" : "salah";
@@ -40,9 +41,12 @@
       if (!idA) throw new Error("TIDAK_DITEMUKAN");
       const h = await App.rpc("hasil", { p_attempt: idA });
       prog = App.programDariKode(h.program || (h.jenis === "SKB" ? "SKB" : "SKD"));
-      judul = h.judul; kembali = "hasil.html?a=" + encodeURIComponent(idA);
+      judul = h.judul; skorAwal = h.skor && h.skor.total != null ? " " + h.skor.total : ""; kembali = "hasil.html?a=" + encodeURIComponent(idA);
       if (!h.pembahasan_dibuka) { tampilKosong("Latihan ulang terbuka setelah pembahasan dibuka", `Pembahasan Try Out ini dibuka ${App.fmtTgl(h.selesai_tryout)}.`); return; }
       semua = (h.soal || []).map((q, i) => ({ ...q, no: i + 1, attempt_id: idA, judul: h.judul })).filter((q) => statusSoal(q, q.jawab) !== "benar");
+      // ?topik=<kategori>|<topik>: hanya soal topik itu; topik yang tidak dikenal diabaikan
+      const tp = App.param("topik"), satu = tp ? semua.filter((q) => q.subtes + "|" + (q.topik || "") === tp) : [];
+      if (satu.length) { semua = satu; topikL = satu[0].topik; }
     } else {
       const d = await App.rpc("soal_tersimpan_saya");
       semua = (d || []).map((q) => ({ ...q, no: q.nomor, tersimpan: true }));
@@ -91,7 +95,7 @@
     const pct = Math.round(100 * cur / daftar.length);
     box.innerHTML = `<a href="${kembali}" class="small">‹ ${mode === "salah" ? "Kembali ke hasil" : "Kembali"}</a>
       <div class="latih-kepala"><h1>${mode === "salah" ? "Latihan ulang" : "Soal tersimpan"}</h1>
-        <p class="small muted">${mode === "salah" ? esc(App.namaTO(judul)) + " · " : ""}Tidak memengaruhi skor dan ranking.</p></div>
+        <p class="small muted">${mode === "salah" ? esc(App.namaTO(judul)) + (topikL ? ", topik " + esc(topikL) : "") + " · " : ""}Tidak memengaruhi skor dan ranking.</p></div>
       ${mode === "tersimpan" && paket.length > 1 ? `<select id="fPaket" style="width:auto;margin-bottom:12px" aria-label="Pilih paket"><option value="">Semua paket (${semua.length} soal)</option>${paket.map((j) => `<option ${daftar.every((q) => q.judul === j) && daftar.length ? "selected" : ""}>${esc(j)}</option>`).join("")}</select>` : ""}
       <div class="latih-progres"><span class="num">Soal ${cur + 1} dari ${daftar.length}</span><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
       <section class="card latih-kartu tanpa-salin" aria-labelledby="lNo">
@@ -132,6 +136,7 @@
       <section class="card latih-akhir"><h1 tabindex="-1" id="akJudul">Latihan selesai</h1>
         <p class="latih-skor"><b class="num">${benar}</b> dari <b class="num">${daftar.length}</b> soal tepat${daftar.some((q) => q.bobot) ? " (TKP dihitung tepat bila memilih poin tertinggi)" : ""}.</p>
         <p class="muted">${ulang.length ? `${ulang.length} soal masih perlu diulang.` : "Semua soal sudah tepat. Lanjutkan dengan Try Out atau materi berikutnya."}</p>
+        ${mode === "salah" && window.TAMPILAN && TAMPILAN.latihan ? `<p class="muted">Skor Try Out-mu tetap${skorAwal}. Latihan ini tidak tercatat di riwayat dan ranking.</p>` : ""}
         <div class="row">${ulang.length ? `<button type="button" class="btn btn-primary" id="btnUlang">Ulangi ${ulang.length} soal yang belum tepat</button>` : ""}
           <a class="btn btn-ghost" href="${kembali}">${mode === "salah" ? "Kembali ke hasil" : "Ke dashboard"}</a>
           <a class="btn btn-ghost" href="materi.html?program=${prog}">Buka materi</a></div></section>`;
