@@ -79,4 +79,8 @@ html.tb .tema-skd [data-view=tryout] .kt-panel{border-radius:20px;box-shadow:non
   .kt-info{padding:20px}.kt-info .btn{width:100%}
 }
 
+/* Psikotes hanya di sidebar. Di layar tanpa sidebar (HP, tablet) pintasannya tetap ada. */
+@media(min-width:1024px){html.tb [data-view=beranda] .keg[href^="psikotes.html"]{display:none}html.tb [data-view=beranda] .kegiatan{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:761px) and (max-width:1023px){html.tb [data-view=beranda] .kegiatan:has(.keg:nth-child(4)) .keg:nth-child(n+3){border-top:1px solid var(--line)}html.tb [data-view=beranda] .kegiatan:has(.keg:nth-child(4)) .keg:nth-child(3){border-left:0}}
+@media(max-width:600px){html.tb .tema-skd [data-view=tryout] .ds-to>.ds-aksi .btn{padding-inline:10px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){[data-view] .btn,.topik-cepat a,.keg{transition:none!important}}
