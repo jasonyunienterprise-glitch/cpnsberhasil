@@ -130,6 +130,7 @@ try {
     BATAS_TERSIMPAN: "Batas 500 soal tersimpan sudah tercapai. Hapus beberapa soal dulu.",
     PSIKOTES_TERKUNCI: "Tes ini terbuka dengan Full Akses SKB Hukum.",
     BELUM_SETUJU: "Setujui penyimpanan hasil dulu sebelum membuat laporan.",
+    LAPORAN_TERLALU_BANYAK: "Batas 30 laporan per hari sudah tercapai. Coba lagi besok.",
     BELUM_ADA_HASIL: "Kerjakan minimal satu tes dulu, lalu buat laporan.",
     TUJUAN_TIDAK_VALID: "Isi nama tujuan dan minimal satu kompetensi. Batas Selaras harus lebih besar dari batas Mendekati, paling besar 2.",
     PENINJAU_WAJIB: "Status ini butuh nama peninjau. Untuk sumber resmi, isi juga tautan dokumennya.",

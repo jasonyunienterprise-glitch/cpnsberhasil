@@ -84,5 +84,16 @@ drop function if exists public._psikotes_kedaluwarsa();
 drop function if exists public._psikotes_mutu(public.psikotes_hasil, text);
 drop function if exists public._psikotes_tingkat(jsonb, jsonb, text);
 drop function if exists public._psikotes_naik(numeric, jsonb, numeric, numeric);
+create or replace function public.admin_psikotes_hasil(p_tes text default null, p_cari text default null, p_mulai int default 0)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare q text := '%' || lower(btrim(coalesce(p_cari, ''))) || '%';
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  return (with pilih as (select h.id, h.tes_id, h.mode, h.selesai, h.hasil, p.nama nama_akun, u.email
+      from public.psikotes_hasil h join public.profiles p on p.id = h.user_id left join auth.users u on u.id = h.user_id
+      where h.selesai is not null and (p_tes is null or h.tes_id = p_tes) and (lower(coalesce(p.nama, '')) like q or lower(coalesce(u.email, '')) like q))
+    select json_build_object('total', (select count(*) from pilih), 'hasil', coalesce((select json_agg(x) from
+      (select id, tes_id, mode, selesai, hasil, nama_akun nama, email from pilih order by selesai desc limit 50 offset greatest(p_mulai, 0)) x), '[]'::json)));
+end $$;
 commit;
 notify pgrst, 'reload schema';

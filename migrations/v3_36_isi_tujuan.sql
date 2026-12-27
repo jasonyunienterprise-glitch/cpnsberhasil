@@ -1,4 +1,5 @@
 -- Isi v3.36: kaitan tes dengan kompetensi, dan dua tujuan pertama (Calon Hakim, Umum). Jalankan setelah v3_36_psikotes_laporan.sql.
+-- Kedua tujuan masuk sebagai draf: hanya akun admin yang melihatnya sampai admin menekan Tampilkan di Admin, Psikotes, Tujuan.
 -- Aman dijalankan ulang: yang sudah ada dibiarkan. Untuk mengubah naskah yang sudah terbit, tambahkan versi baru.
 begin;
 insert into public.psikotes_peta (tes_id, kompetensi, ukuran, alasan)
@@ -595,7 +596,7 @@ insert into public.psikotes_tujuan (kode, versi, nama, keterangan, kriteria, sum
  },
  "tidak_diukur": "Kejujuran, integritas, keadilan, dan kemandirian hakim dari tekanan pihak lain. Siapkan lewat rekam jejak dan latihan wawancara.",
  "bidang": "tugas hakim"
-}'::jsonb, 10, true),
+}'::jsonb, 10, false),
 ('umum', 1, 'Umum, semua formasi', 'Untuk formasi yang belum punya peta sendiri. Hasil dibandingkan dengan kemampuan kerja dasar.', 'internal', '[
  {
   "nama": "CPNS Berhasil",
@@ -1144,7 +1145,7 @@ insert into public.psikotes_tujuan (kode, versi, nama, keterangan, kriteria, sum
  },
  "tidak_diukur": "Kejujuran, integritas, dan semangat melayani. Siapkan lewat rekam jejak dan latihan wawancara.",
  "bidang": "pekerjaan"
-}'::jsonb, 90, true)
+}'::jsonb, 90, false)
 on conflict (kode, versi) do nothing;
 -- Nama tes yang dikenal ditaruh di depan judul. Judul yang sudah pernah diubah admin tidak disentuh.
 update public.psikotes_tes t set nama = v.baru, deskripsi = v.ket from (values
@@ -1155,4 +1156,4 @@ update public.psikotes_tes t set nama = v.baru, deskripsi = v.ket from (values
   ('orang', 'Menggambar orang', 'Model DAP: menggambar orang', 'Panduan, waktu, dan cek mandiri'),
   ('pohon', 'Menggambar pohon', 'Model BAUM: menggambar pohon', 'Panduan, waktu, dan cek mandiri')) v(id, lama, baru, ket) where t.id = v.id and t.nama = v.lama;
 commit;
-select (select count(*) from public.psikotes_peta) kaitan_tes, (select count(*) from public.psikotes_tujuan where terbit) tujuan_terbit;
+select (select count(*) from public.psikotes_peta) kaitan_tes, (select count(*) from public.psikotes_tujuan) tujuan, (select count(*) from public.psikotes_tujuan where terbit) tampil_ke_peserta;

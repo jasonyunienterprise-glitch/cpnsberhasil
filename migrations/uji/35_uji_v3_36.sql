@@ -92,7 +92,7 @@ do $$ declare k text := '"kompetensi":[{"id":"logis","nama":"Logis","peran":"uta
   assert pg_temp.galat(format('select public.admin_psikotes_tujuan(''uji-c'', %L)', '{"nama":"Uji c","kriteria":"resmi","sumber":[{"nama":"Tanpa tautan","untuk":"x"}],' || k || '}')) = 'PENINJAU_WAJIB';
   assert public.admin_psikotes_tujuan('uji-c', ('{"nama":"Uji c","kriteria":"ahli","sumber":[{"nama":"Nama Psikolog","untuk":"Peninjauan"}],' || k || '}')::jsonb) = 1;
   perform public.admin_psikotes_tujuan_terbit('uji-c', 1, true); assert public.psikotes_tujuan_daftar()::text like '%Uji c%';
-  perform public.admin_psikotes_tujuan_terbit('uji-c', 1, false); assert public.psikotes_tujuan_daftar()::text not like '%Uji c%';
+  perform public.admin_psikotes_tujuan_terbit('uji-c', 1, false); perform pg_temp.sebagai(2); assert public.psikotes_tujuan_daftar()::text not like '%Uji c%'; perform pg_temp.sebagai(99);
   assert pg_temp.galat($q$select public.admin_psikotes_tujuan_terbit('tidak-ada', 1, true)$q$) = 'TIDAK_DITEMUKAN';
   j := public.admin_psikotes_laporan('ps2'); assert (j->>'total')::int = 2 and json_array_length(j->'laporan') = 2 and j::text not like '%"isi"%';
   assert public.admin_psikotes_laporan('%')->>'total' = '0';
@@ -101,6 +101,22 @@ do $$ declare k text := '"kompetensi":[{"id":"logis","nama":"Logis","peran":"uta
   perform public.admin_psikotes_peta('u-kre', 'teliti', 'belum tervalidasi', null);
   perform pg_temp.sebagai(2); assert pg_temp.galat($q$select public.admin_psikotes_peta('u-kre', 'teliti', 'tervalidasi', 'x')$q$) = 'KHUSUS_ADMIN';
   assert pg_temp.galat('select public.admin_psikotes_laporan()') = 'KHUSUS_ADMIN' and pg_temp.galat($q$select public.admin_psikotes_tujuan_terbit('uji-c', 1, true)$q$) = 'KHUSUS_ADMIN';
+end $$;
+
+\echo '1011. Draf hanya untuk admin, batas 30 laporan per hari, sifat peserta tidak ada di daftar admin'
+do $$ declare k text := '"kompetensi":[{"id":"logis","nama":"Logis","peran":"utama","target":{"selaras":1.5,"dekat":0.75}}]'; u uuid; n int; begin
+  perform pg_temp.sebagai(99); perform public.admin_psikotes_tujuan('uji-d', ('{"nama":"Uji d",' || k || '}')::jsonb);
+  assert public.psikotes_tujuan_daftar()::text like '%Uji d%', 'admin melihat draf';
+  assert pg_temp.galat($q$select public.psikotes_buat_laporan('uji-d')$q$) in ('BELUM_SETUJU', 'BELUM_ADA_HASIL'), 'admin boleh mencoba draf';
+  perform pg_temp.sebagai(2); assert public.psikotes_tujuan_daftar()::text not like '%Uji d%';
+  perform public.psikotes_izin('v1', true); assert pg_temp.galat($q$select public.psikotes_buat_laporan('uji-d')$q$) = 'TIDAK_DITEMUKAN';
+  u := auth.uid();
+  insert into public.psikotes_laporan (user_id, tujuan, versi_tujuan, versi_hitung, isi) select u, 'uji-d', 1, 1, '{"tes":[],"kompetensi":[]}' from generate_series(1, 30);
+  assert pg_temp.galat($q$select public.psikotes_buat_laporan('uji', 'formasi lain sekali')$q$) = 'LAPORAN_TERLALU_BANYAK';
+  delete from public.psikotes_laporan where tujuan = 'uji-d';
+  insert into public.psikotes_hasil (user_id, tes_id, selesai, hasil) values (u, 'u-pil', now(), '{"profil":{"Ketelitian":9}}');
+  perform pg_temp.sebagai(99); assert public.admin_psikotes_hasil()::text like '%tertutup%' and public.admin_psikotes_hasil()::text not like '%Ketelitian": 9%';
+  delete from public.psikotes_hasil where hasil = '{"profil":{"Ketelitian":9}}';
 end $$;
 
 \echo '1007b. Masa simpan: hanya hasil dan laporan yang lebih tua dari 24 bulan yang terhapus'

@@ -201,9 +201,9 @@ declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'BELUM_LOGIN'; end if;
   return json_build_object('izin', (select json_build_object('versi', versi, 'disetujui', disetujui) from public.psikotes_izin where user_id = uid and dicabut is null),
-    'tujuan', coalesce((select json_agg(json_build_object('kode', x.kode, 'versi', x.versi, 'nama', x.nama, 'keterangan', x.keterangan, 'kriteria', x.kriteria,
+    'tujuan', coalesce((select json_agg(json_build_object('kode', x.kode, 'versi', x.versi, 'terbit', x.terbit, 'nama', x.nama, 'keterangan', x.keterangan, 'kriteria', x.kriteria,
         'sumber', x.sumber, 'kompetensi', x.kompetensi, 'tes', x.naskah->'tes') order by x.urutan, x.nama)
-      from (select distinct on (kode) * from public.psikotes_tujuan where terbit order by kode, versi desc) x), '[]'::json));
+      from (select distinct on (kode) * from public.psikotes_tujuan where terbit or public.is_admin() order by kode, versi desc) x), '[]'::json));
 end $$;
 
 -- true = setuju, false = cabut. Mencabut tidak menghapus hasil; untuk itu ada psikotes_hapus
@@ -225,7 +225,7 @@ begin
   if uid is null then raise exception 'BELUM_LOGIN'; end if;
   if not public._psikotes_akses(uid, false) then raise exception 'PSIKOTES_TERKUNCI'; end if;
   if not exists (select 1 from public.psikotes_izin where user_id = uid and dicabut is null) then raise exception 'BELUM_SETUJU'; end if;
-  select * into t from public.psikotes_tujuan where kode = p_tujuan and terbit order by versi desc limit 1;
+  select * into t from public.psikotes_tujuan where kode = p_tujuan and (terbit or public.is_admin()) order by versi desc limit 1;   -- draf hanya untuk uji coba admin
   if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
   perform pg_advisory_xact_lock(hashtextextended('psikotes_laporan:' || uid, 0));
 
@@ -258,6 +258,7 @@ begin
   -- data tidak berubah: laporan terakhir dipakai lagi
   select id into v_id from public.psikotes_laporan where user_id = uid and tujuan = t.kode and versi_tujuan = t.versi and versi_hitung = 1 and formasi = v_formasi and isi = v_isi order by dibuat desc limit 1;
   if v_id is null then
+    if (select count(*) from public.psikotes_laporan where user_id = uid and dibuat > now() - interval '1 day') >= 30 then raise exception 'LAPORAN_TERLALU_BANYAK'; end if;
     insert into public.psikotes_laporan (user_id, tujuan, versi_tujuan, versi_hitung, formasi, isi) values (uid, t.kode, t.versi, 1, v_formasi, v_isi) returning id into v_id;
   end if;
   return public.psikotes_laporan_lihat(v_id);
@@ -349,6 +350,19 @@ begin
   return (with x as (select l.id, l.dibuat, l.formasi, l.tujuan, l.versi_tujuan, t.nama tujuan_nama, p.nama, p.email, jsonb_array_length(l.isi->'tes') jumlah
       from public.psikotes_laporan l join public.profiles p on p.id = l.user_id join public.psikotes_tujuan t on t.kode = l.tujuan and t.versi = l.versi_tujuan where p.nama ilike c or p.email ilike c)
     select json_build_object('total', (select count(*) from x), 'laporan', coalesce((select json_agg(y order by y.dibuat desc) from (select * from x order by dibuat desc offset greatest(p_mulai, 0) limit 50) y), '[]'::json)));
+end $$;
+
+-- daftar hasil untuk admin: gaya kerja dan gaya perilaku tidak ikut dikirim. Membukanya lewat psikotes_lihat, yang tercatat di Log Audit
+create or replace function public.admin_psikotes_hasil(p_tes text default null, p_cari text default null, p_mulai int default 0)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare q text := '%' || lower(btrim(coalesce(p_cari, ''))) || '%';
+begin
+  if not public.is_admin() then raise exception 'KHUSUS_ADMIN'; end if;
+  return (with pilih as (select h.id, h.tes_id, h.mode, h.selesai, h.hasil, p.nama nama_akun, u.email
+      from public.psikotes_hasil h join public.profiles p on p.id = h.user_id left join auth.users u on u.id = h.user_id
+      where h.selesai is not null and (p_tes is null or h.tes_id = p_tes) and (lower(coalesce(p.nama, '')) like q or lower(coalesce(u.email, '')) like q))
+    select json_build_object('total', (select count(*) from pilih), 'hasil', coalesce((select json_agg(x) from
+      (select id, tes_id, mode, selesai, case when hasil ? 'profil' then '{"profil": {}, "tertutup": true}'::jsonb else hasil end hasil, nama_akun nama, email from pilih order by selesai desc limit 50 offset greatest(p_mulai, 0)) x), '[]'::json)));
 end $$;
 
 -- status peninjauan kaitan tes dengan kompetensi
