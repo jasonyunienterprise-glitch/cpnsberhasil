@@ -1,0 +1,57 @@
+/* Tombol CPNS Berhasil. Dimuat di halaman peserta, TIDAK di ruang ujian (ujian.html) maupun Admin.
+   Aktif lewat kelas html.tmb dari tampilan.js; matikan dengan `tombol: false`.
+   Dialog konfirmasi mulai ujian (#modal di dashboard) sengaja dikecualikan karena termasuk alur ujian.
+
+   Empat peran, satu bentuk:
+     .btn-amber    langkah utama halaman (emas, satu per kelompok)
+     .btn-primary  aksi utama di dalam kartu atau formulir (navy, hijau, atau petrol mengikuti program)
+     .btn-ghost    aksi pendamping: isian tipis tanpa garis tepi
+     .btn-danger   menghapus atau membatalkan
+   Tanda khas: tombol yang membuka lembar ujian membawa bulatan jawaban. Bulatan terisi saat disentuh. */
+:where(html.tmb) .btn:where(:not(#modal *)){
+  --isi:color-mix(in srgb,var(--navy) 8%,transparent);--isi-2:color-mix(in srgb,var(--navy) 14%,transparent);
+  border-radius:999px;border-color:transparent;padding:11px 22px;font-weight:600;letter-spacing:-.012em;box-shadow:none;
+  transition:background-color .18s,color .18s,transform .2s cubic-bezier(.3,.7,.3,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:where(html.tmb) .btn-sm:where(:not(#modal *)){padding:7px 17px}
+html.tmb .btn:where(:not(#modal *)):active:not(:disabled){transform:scale(.965);transition-duration:.06s}
+html.tmb .btn:where(:not(#modal *)):focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:999px}
+html.tmb .btn:where(:not(#modal *)):disabled{opacity:1;background:color-mix(in srgb,var(--ink) 6%,transparent);color:color-mix(in srgb,var(--ink) 58%,transparent);border-color:transparent}
+
+:where(html.tmb) .btn-primary:where(:not(#modal *)):hover:not(:disabled){background:color-mix(in srgb,var(--navy) 87%,#fff)}
+:where(html.tmb) .btn-start:where(:not(#modal *)){background:var(--navy);border-color:transparent;color:#fff}
+:where(html.tmb) .btn-start:where(:not(#modal *)):hover:not(:disabled){background:color-mix(in srgb,var(--navy) 87%,#fff)}
+:where(html.tmb) .btn-ghost:where(:not(#modal *)){background:var(--isi)}
+:where(html.tmb) .btn-ghost:where(:not(#modal *)):hover:not(:disabled){background:var(--isi-2);border-color:transparent}
+:where(html.tmb) .btn-danger:where(:not(#modal *)){background:var(--bad-bg);color:var(--bad)}
+:where(html.tmb) .btn-danger:where(:not(#modal *)):hover:not(:disabled){background:color-mix(in srgb,var(--bad) 18%,var(--card));color:var(--bad)}
+html.tmb .btn-ghost.btn-hapus:hover:not(:disabled){border-color:transparent}
+html.tmb .btn-simpan[aria-pressed="true"]{border-color:transparent}
+html.tmb .pp-tombol .btn{background:var(--isi);border-color:transparent;color:var(--navy)}
+html.tmb .pp-tombol .btn:hover{background:var(--isi-2)}
+html.tmb .prog .btn{background:var(--isi);border-color:transparent}
+html.tmb .gbtn{background:#fff;border-color:var(--line-2)}
+html.tmb .gbtn:hover:not(:disabled){background:#F4F6FA;border-color:var(--line-2)}
+
+/* bulatan jawaban: hanya untuk tombol menuju lembar ujian */
+html.tmb .btn:is([data-mulai],[href^="ujian.html"],.btn-bulat):where(:not(#modal *))::before{
+  content:"";flex:none;width:15px;height:15px;border-radius:50%;margin-left:-3px;border:2px solid currentColor;
+  background:radial-gradient(circle,currentColor 98%,transparent) center/0 0 no-repeat;transition:background-size .2s cubic-bezier(.3,.7,.3,1)}
+html.tmb .btn:is([data-mulai],[href^="ujian.html"],.btn-bulat):where(:not(#modal *)):is(:hover,:focus-visible,:active)::before{background-size:140% 140%}
+html.tmb .btn:is([data-mulai],[href^="ujian.html"]):where(:not(#modal *)) svg{display:none}
+
+/* paket terkunci: tombolnya lebih tenang daripada paket yang siap dikerjakan */
+:where(html.tmb) .ds-to .btn-primary[href^="paket.html"]{background:var(--isi);color:var(--navy)}
+:where(html.tmb) .ds-to .btn-primary[href^="paket.html"]:hover:not(:disabled){background:var(--isi-2);color:var(--navy)}
+html.gelap.tmb .ds-to .btn-primary[href^="paket.html"]{background:var(--isi);color:var(--ink)}
+/* papan angka psikotes: tuts, bukan kotak bergaris */
+html.tmb .kr-tombol button{border:0;border-radius:18px;background:color-mix(in srgb,var(--navy) 8%,var(--card));font-weight:600;transition:background-color .15s,transform .12s}
+html.tmb .kr-tombol button:active{background:var(--navy);color:#fff;transform:scale(.95)}
+
+/* mode malam */
+html.gelap.tmb .btn{--isi:rgba(255,255,255,.1);--isi-2:rgba(255,255,255,.16)}
+html.gelap.tmb .btn-ghost:where(:not(#modal *)),html.gelap.tmb .prog .btn,html.gelap.tmb .pp-tombol .btn{background:var(--isi);border-color:transparent}
+html.gelap.tmb .btn-ghost:where(:not(#modal *)):hover:not(:disabled),html.gelap.tmb .prog .btn:hover,html.gelap.tmb .pp-tombol .btn:hover{background:var(--isi-2);border-color:transparent}
+html.gelap.tmb .btn-danger:where(:not(#modal *)){background:var(--bad-bg);color:var(--bad)}
+html.tmb .lt-pilih{border-radius:999px;border-color:transparent;font-weight:600}
+html.gelap.tmb .kr-tombol button{background:rgba(255,255,255,.1)}
+@media(prefers-reduced-motion:reduce){html.tmb .btn:active:not(:disabled),html.tmb .kr-tombol button:active{transform:none}}
