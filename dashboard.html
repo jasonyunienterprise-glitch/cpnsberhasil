@@ -12,10 +12,12 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="tampilan.css?v=68">
+<script src="tampilan.js?v=68"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=67"></script>
-<script src="app.js?v=67"></script>
+<script src="config.js?v=68"></script>
+<script src="app.js?v=68"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -54,10 +56,12 @@
         </section>
         <aside class="promo hidden" id="promo" aria-labelledby="promoJudul"></aside>
       </div>
+      <section class="sesi hidden" id="sesi" aria-labelledby="sesiJudul"></section>
       <section aria-labelledby="kegJudul">
         <h2 class="sec-h" id="kegJudul">Pilih kegiatan</h2>
         <nav class="kegiatan" id="kegiatan" aria-labelledby="kegJudul"></nav>
       </section>
+      <section class="topik-cepat hidden" id="topikCepat" aria-labelledby="tcJudul"></section>
       <div class="dash-bawah">
         <section class="panel" id="panelProgres" aria-labelledby="pgJudul"><h2 id="pgJudul">Progres belajar</h2><div class="loading small">Memuat…</div></section>
         <section class="panel" id="panelHasil" aria-labelledby="hsJudul"><h2 id="hsJudul">Hasil terakhir</h2><div class="loading small">Memuat…</div></section>
@@ -78,6 +82,7 @@
         </div>
       </section>
       <div class="kt-hasil" id="fHasil" aria-live="polite"></div>
+      <div id="infoKunci"></div>
       <div id="daftar"><div class="loading">Memuat…</div></div>
     </div>
 
@@ -375,6 +380,15 @@
       ${t.attempt_selesai && !mini ? skorMini(t) : ""}${catatan}
       ${aksi ? `<div class="ds-aksi">${aksi}</div>` : ""}</article>`;
   }
+  const TB = !!(window.TAMPILAN && TAMPILAN.halaman);
+  // SKD, semua simulasi lengkap terkunci: sebutkan sebabnya dan tunjukkan Mini Try Out yang bisa dikerjakan sekarang
+  function infoKunci(full, mini) {
+    const sisa = full.filter((t) => !["selesai", "tutup"].includes(keadaan(t))), siapM = mini.filter((t) => ["siap", "lanjut"].includes(keadaan(t))).length;
+    if (!TB || prog !== "skd" || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; return; }
+    const habis = sisa.every((t) => keadaan(t) !== "kunci"), v = sisa.some((t) => keadaan(t) === "kunci" && aksesTO(t).k === "voucher");
+    $("infoKunci").innerHTML = `<div class="kt-info"><div><b>Semua simulasi lengkap masih terkunci</b><p>${habis ? "Masa aksesmu sudah berakhir." : `Paket ini terbuka dengan pembelian${v ? " atau kode voucher" : ""}.`}${siapM ? ` Sambil menunggu, ada ${siapM} Mini Try Out yang bisa kamu kerjakan.` : ""}</p></div>
+      ${siapM ? `<a class="btn" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI">Lihat Mini Try Out</a>` : ""}</div>`;
+  }
   function pasangAksi(box) {
     box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
     box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = () => bukaVoucher(semua.find((t) => t.id === b.dataset.voucher), b)));
@@ -547,6 +561,7 @@
       html = bagian.join("");
     }
     $("daftar").innerHTML = html;
+    infoKunci(full, mini);
     pasangAksi($("daftar"));
     $("daftar").querySelectorAll("[data-reset]").forEach((b) => (b.onclick = resetFilter));
     if ($("btnResetF")) $("btnResetF").onclick = resetFilter;
@@ -792,8 +807,8 @@
 
   // Rekomendasi Latihan. Manual (admin) bila paketnya masih bisa dipakai peserta ini; selain itu otomatis:
   // Try Out gratis → gratis dengan voucher → Mini Try Out gratis → harga promo Full Akses yang sedang berjalan.
-  async function kartuPromo(d) {
-    const el = $("promo");
+  async function kartuPromo(d, hindari) {
+    const el = $("promo"); let idP = "";
     const kl = KARTU.latihan, tk = kl && semua.find((t) => t.id === kl.tujuan);
     let html = "";
     // iklan ke halaman Paket & Pembelian (v3_24): harga tetap dari Harga & promo
@@ -801,7 +816,7 @@
       el.innerHTML = App.kartuIklan(kl, prog);
       el.classList.remove("hidden"); $("rek").parentElement.classList.remove("tanpa-promo");
       jagaGambar(el, "", "Rekomendasi Latihan");
-      return;
+      return "";
     }
     if (PRATINJAU && kl) {
       if (!kl.tujuan) catatPv("Rekomendasi Latihan: pilih paket tujuan agar kartu bisa diterbitkan.");
@@ -811,17 +826,17 @@
       else if (["kedaluwarsa", "dicabut"].includes(tk.status_akses)) catatPv("Rekomendasi Latihan: akses akun ini ke paket tujuan kedaluwarsa/dicabut. Peserta dengan status yang sama melihat rekomendasi otomatis.");
     }
     if (bisaDipromosikan(tk) || (PRATINJAU && tk)) {
-      const ak = aksesTO(tk);
+      const ak = aksesTO(tk); idP = tk.id;
       html = isiKartuLatihan(tk, { label: kl.label || (ak.k === "voucher" ? "Gratis dengan voucher" : ak.k === "gratis" ? (tipeTO(tk) === "MINI" ? "Coba Mini Try Out" : "Try Out gratis") : "Rekomendasi latihan"),
         judul: kl.judul, deskripsi: kl.deskripsi, tombol: kl.tombol, gambar: kl.gambar });
     } else {
-      const aktif = (t) => !t.attempt_id && !["kedaluwarsa", "dicabut"].includes(t.status_akses) && (t.pakai_jadwal === false || new Date(t.selesai) > new Date());
+      const aktif = (t) => !t.attempt_id && t.id !== hindari && !["kedaluwarsa", "dicabut"].includes(t.status_akses) && (t.pakai_jadwal === false || new Date(t.selesai) > new Date());
       const awal = (a, b) => new Date(a.mulai || 0) - new Date(b.mulai || 0);
       const full = semua.filter((t) => aktif(t) && tipeTO(t) !== "MINI");
       const tg = full.filter((t) => aksesTO(t).k === "gratis").sort(awal)[0], tv = full.filter((t) => aksesTO(t).k === "voucher").sort(awal)[0];
       const tm = semua.filter((t) => aktif(t) && tipeTO(t) === "MINI" && aksesTO(t).k !== "bayar" && d.terbuka(t))[0];
       if (tg || tv || tm) {
-        const t = tg || tv || tm, ak = aksesTO(t), mini = t === tm;
+        const t = tg || tv || tm, ak = aksesTO(t), mini = t === tm; idP = t.id;
         html = isiKartuLatihan(t, { label: mini ? "Coba Mini Try Out" : ak.k === "voucher" ? "Try Out gratis dengan voucher" : "Try Out gratis",
           deskripsi: ak.k === "voucher" ? "" : mini ? "Latihan singkat dengan pembahasan, gratis untuk semua peserta." : "Gratis untuk semua peserta. Lengkapi profil sebelum mulai.",
           tombol: ak.k === "voucher" && !t.punya_akses ? "Gunakan voucher" : mini ? "Coba Mini Try Out" : "Lihat paket gratis" });
@@ -833,12 +848,33 @@
           <p class="promo-desk">Semua Try Out, Mini Try Out, dan materi ${App.esc(PG.nama)}.</p>
           <p class="promo-harga"><b>${App.rupiah(h.harga)}</b> <s>${App.rupiah(h.harga_dasar)}</s></p></div>
           <a class="btn promo-btn" href="paket.html?program=${prog}">Lihat paket</a>`;
+        else if (hindari) html = `<div class="promo-isi"><p class="promo-tag">${I("list")}Katalog latihan</p><h2 id="promoJudul">Mini Try Out ${App.esc(PG.nama)}</h2><p class="promo-desk">Pilih topik lain dan lihat paket yang tersedia.</p></div>
+          <a class="btn promo-btn" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI">Lihat Mini Try Out</a>`;
       }
     }
     el.innerHTML = html;
     el.classList.toggle("hidden", !html);
     $("rek").parentElement.classList.toggle("tanpa-promo", !html);
     jagaGambar(el, "", "Rekomendasi Latihan");
+    return idP;
+  }
+
+  // Satu sesi yang benar-benar bisa dikerjakan akun ini. Tombolnya membuka instruksi yang sudah ada; pengerjaan baru dibuat setelah "Mulai sekarang".
+  function sesiCepat(d, jalan, dipakai) {
+    const el = $("sesi"), t = jalan ? null : d.siap.filter((x) => !dipakai.includes(x.id)).sort((a, b) => (tipeTO(b) === "MINI") - (tipeTO(a) === "MINI") || cmpSiap(a, b))[0];
+    el.classList.toggle("hidden", !t); if (!t) { el.innerHTML = ""; return; }
+    const mini = tipeTO(t) === "MINI", tp = mini ? (TX ? (TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : "") : namaTopikL(topik(t))) : "";
+    el.innerHTML = `<div><p>${mini ? "Mini Try Out" : "Try Out Lengkap"}${tp ? ", " + App.esc(tp) : ""}</p><h2 id="sesiJudul">${App.esc(App.namaTO(t.judul, prog))}</h2>
+      <ul><li class="siap">Siap dikerjakan</li><li>${t.jumlah_soal} soal</li><li>${t.durasi_menit} menit</li></ul></div>
+      <button type="button" class="btn btn-primary" data-mulai="${t.id}">Mulai latihan</button>`;
+    pasangAksi(el);
+  }
+  // SKB Hukum: jalan pintas ke rumpun yang memang punya Mini Try Out
+  function topikCepat() {
+    if (!TX) return;
+    const mini = semua.filter((t) => tipeTO(t) === "MINI" && TX.ada(TX.paket[t.id])), l = daftarTopik(mini).map((k) => [k, mini.filter((t) => topik(t) === k).length]);
+    $("topikCepat").classList.toggle("hidden", !l.length);
+    $("topikCepat").innerHTML = l.length ? `<h2 class="sec-h" id="tcJudul">Latihan per rumpun</h2><ul>${l.map(([k, n]) => `<li><a href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(k)}">${App.esc(namaTopikL(k))} <span>${n} paket</span></a></li>`).join("")}</ul>` : "";
   }
 
   // Pengingat belajar untuk pemilik Full Akses yang beberapa hari tidak latihan / membaca materi (v3_24).
@@ -864,7 +900,6 @@
     await kartuSiap;
     if (PRATINJAU) $("lanjut").insertAdjacentHTML("afterbegin", `<div class="alert alert-warn small" id="pvInfo" style="margin-bottom:12px">Pratinjau kartu dari Admin → Tampilan Dashboard. Tampil ke peserta setelah diterbitkan.
       <p class="hidden" style="margin:6px 0 2px"><b>Catatan:</b></p><ul style="margin:0;padding-left:18px"></ul></div>`);
-    kartuPromo(d);
     ingatBelajar(d);
     const kat = (await ambilMateri()) || [];
     const semuaM = kat.flatMap((c) => c.materi.map((m) => ({ ...m, buka: c.terbuka || m.gratis, kat: c.nama })));
@@ -899,6 +934,9 @@
     $("rek").classList.toggle("rek-panjang", String(r.j).length > 56);
     jagaGambar($("rek"), ILUS, "Rekomendasi Belajar");
     pasangAksi($("rek"));
+    // dua rekomendasi otomatis tidak menunjuk paket yang sama
+    const idRek = ($("rek").querySelector("[data-mulai]") || { dataset: {} }).dataset.mulai;
+    kartuPromo(d, TB ? idRek : "").then((idPromo) => { if (TB) { sesiCepat(d, sesi, [idRek, idPromo]); topikCepat(); } });
 
     const pct = bisa.length ? Math.round(100 * sudah / bisa.length) : 0;
     $("panelProgres").innerHTML = `<h2 id="pgJudul">Progres belajar</h2>` + (bisa.length
