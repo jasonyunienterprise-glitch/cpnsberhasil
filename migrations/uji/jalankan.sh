@@ -146,3 +146,12 @@ $P -d uji_cpns -f ../v3_38_program_psikotes.sql > /dev/null
 $P -d uji_cpns -f ../v3_38_program_psikotes.sql > /dev/null   # harus aman dijalankan ulang
 [ "$S3" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$HARGA")" ] && echo '1020. SEMUA tabel, hasil, dan harga lama tidak berubah oleh v3.38' || { echo 'GAGAL 1020'; exit 1; }
 $P -d uji_cpns -f 36_uji_v3_38.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# v3.39 tidak boleh mengubah tabel lama, soal psikotes, maupun hasil peserta
+SOAL="select md5(string_agg(jsonb_build_array(id, tes_id, nomor, soal, gambar, opsi, kunci, pembahasan, cek, catatan)::text, '|' order by id)) from public.psikotes_soal"
+S4=$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$SOAL")
+$P -d uji_cpns -f ../v3_39_audit_soal.sql > /dev/null
+$P -d uji_cpns -f ../v3_39_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_39_audit_soal.sql > /dev/null
+$P -d uji_cpns -f ../v3_39_audit_soal.sql > /dev/null   # harus aman dijalankan ulang
+[ "$S4" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$SOAL")" ] && echo '1030. SEMUA tabel, soal, dan hasil lama tidak berubah oleh v3.39' || { echo 'GAGAL 1030'; exit 1; }
+$P -d uji_cpns -f 37_uji_v3_39.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

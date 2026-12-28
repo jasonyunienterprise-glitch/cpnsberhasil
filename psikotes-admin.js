@@ -1,7 +1,7 @@
 // Admin → Psikotes: pengaturan tes, kunci dan pembahasan, serta hasil peserta. Setiap perubahan tercatat di Log Audit.
 const PsiAdmin = (() => {
   const esc = App.esc, M = PsiMesin, $ = (q, r = document) => r.querySelector(q);
-  let box, tes = [], tab = "tes", fTes = "", fJenis = "cek", hTes = "", hCari = "", hMulai = 0, lCari = "", lMulai = 0;
+  let box, bank = null, tes = [], tab = "tes", fTes = "", fJenis = "cek", hTes = "", hCari = "", hMulai = 0, lCari = "", lMulai = 0;
   const BATAS = { cepat: ["Kecepatan", "jawaban per menit"], teliti: ["Ketelitian", "% benar"], goyang: ["Naik turun", "%, makin kecil makin stabil"], tahan: ["Ketahanan", "% paruh akhir"], skor: ["Nilai", "0 sampai 100"], aspek: ["Aspek", "kali dipilih, dari 9"] };
   const galat = (e) => /PGRST20|schema cache|does not exist|could not find/i.test(((e && e.message) || "") + " " + ((e && e.code) || "")) ? "Menu ini aktif setelah migrations/v3_33_psikotes.sql dijalankan di Supabase (SQL Editor)." : App.pesanError(e);
   const ambil = async (q) => { const { data, error } = await q; if (error) throw error; return data || []; };
@@ -9,8 +9,8 @@ const PsiAdmin = (() => {
   async function buka(el) {
     box = el; box.innerHTML = '<div class="loading">Memuat…</div>';
     try {
-      const [t, s] = await Promise.all([ambil(App.sb.from("psikotes_tes").select("*").order("urutan")), semuaSoal("tes_id,kunci,cek")]);
-      tes = t.map((x) => { const l = s.filter((y) => y.tes_id === x.id); return { ...x, jumlah: l.length, kosong: l.filter((y) => y.kunci == null).length, cek: l.filter((y) => y.cek && y.kunci != null).length }; });
+      const [t, s] = await Promise.all([ambil(App.sb.from("psikotes_tes").select("*").order("urutan")), semuaSoal("id,tes_id,kunci,cek,status,aktif,masalah").then((x) => ((bank = x), x)).catch(() => ((bank = null), semuaSoal("tes_id,kunci,cek")))]);   // tanpa v3_39: daftar kunci lama
+      tes = t.map((x) => { const l = s.filter((y) => y.tes_id === x.id); return { ...x, jumlah: l.length, kosong: l.filter((y) => y.kunci == null).length, cek: l.filter((y) => y.kunci != null && (bank ? PsiBank.perlu(y, x) : y.cek)).length }; });
       kerangka();
     } catch (e) { box.innerHTML = `<div class="card"><div class="alert alert-warn" style="margin:0">${esc(galat(e))}</div></div>`; }
   }
@@ -19,10 +19,14 @@ const PsiAdmin = (() => {
 
   function kerangka() {
     if (!tes.length) { box.innerHTML = '<div class="card"><p style="margin:0">Belum ada tes. Jalankan ketiga berkas isi psikotes di Supabase (SQL Editor), lalu buka menu ini lagi.</p></div>'; return; }
-    box.innerHTML = `<div class="seg pa-bagian" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Soal dan kunci"], ["hasil", "Hasil peserta"], ["laporan", "Laporan peserta"], ["tujuan", "Tujuan"], ["peta", "Peninjauan"], ["jual", "Penjualan"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="seg pa-bagian" role="group" aria-label="Bagian psikotes" style="margin-bottom:14px">${[["tes", "Tes"], ["soal", "Bank soal"], ["hasil", "Hasil peserta"], ["laporan", "Laporan peserta"], ["tujuan", "Tujuan"], ["peta", "Peninjauan"], ["jual", "Penjualan"]].map(([k, n]) => `<button type="button" data-k="${k}" class="${tab === k ? "on" : ""}" aria-pressed="${tab === k}">${n}${k === "soal" ? ' <span class="pb-n" id="paN" hidden></span>' : ""}</button>`).join("")}</div><div class="card" id="paBagian" aria-live="polite"></div>`;
     $(".seg", box).onclick = (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.k; kerangka(); $(`[data-k=${tab}]`, box).focus(); } };
-    ({ tes: daftarTes, soal: daftarSoal, hasil: daftarHasil, laporan: daftarLaporan, tujuan: daftarTujuan, peta: daftarPeta, jual: penjualan })[tab]();
+    lencanaCek(tes.reduce((a, t) => a + t.cek + t.kosong, 0));
+    ({ tes: daftarTes, soal: bank ? bankSoal : daftarSoal, hasil: daftarHasil, laporan: daftarLaporan, tujuan: daftarTujuan, peta: daftarPeta, jual: penjualan })[tab]();
   }
+
+  const lencanaCek = (n) => { const x = $("#paN"); if (x) { x.textContent = n; x.hidden = !n; x.title = `${n} soal perlu dicek`; } };
+  const bankSoal = () => PsiBank.buka($("#paBagian"), tes, bank, (n) => { lencanaCek(n); tes.forEach((t) => { const l = bank.filter((y) => y.tes_id === t.id); t.cek = l.filter((y) => y.kunci != null && PsiBank.perlu(y, t)).length; t.kosong = l.filter((y) => y.kunci == null).length; }); });
 
   // ---------- tes ----------
   function daftarTes() {
@@ -66,7 +70,7 @@ const PsiAdmin = (() => {
     };
   }
 
-  // ---------- soal dan kunci ----------
+  // ---------- soal dan kunci (dipakai selama v3_39 belum dijalankan) ----------
   async function daftarSoal() {
     const el = $("#paBagian"), pakai = tes.filter((t) => ["pilihan", "isian"].includes(t.jenis));
     el.innerHTML = `<div class="pa-sar"><select id="paTes" aria-label="Tes"><option value="">Semua tes</option>${pakai.map((t) => `<option value="${t.id}">${esc(t.nama)} (${t.jumlah})</option>`).join("")}</select><select id="paJenis" aria-label="Status kunci"><option value="cek">Perlu dicek</option><option value="kosong">Belum ada kunci</option><option value="semua">Semua soal</option></select></div><p class="small muted" id="paInfo"></p><ul class="pa-list" id="paSoal"></ul><button type="button" class="btn btn-ghost" id="paLagi" hidden>Muat lagi</button>`;

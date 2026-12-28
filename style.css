@@ -2708,6 +2708,31 @@ html.gelap .mk-topik{color:var(--aksen)}
 .pa-tinjau{display:grid;grid-template-columns:230px 1fr auto;gap:10px;align-items:end;margin-top:8px}.pa-tinjau label{margin:0;font-size:14px}.pa-tinjau input,.pa-tinjau select{margin:0}.pa-tinjau .btn{min-height:46px}
 @media(max-width:600px){.pa-opsi{grid-template-columns:1fr}.pa-komp>div,.pa-tinjau{grid-template-columns:1fr}}
 html.gelap{--pa-tinta:var(--aksen)}
+/* Admin: Bank soal psikotes (psikotes-bank.js, prefiks pb-) */
+.pb-sub{display:flex;gap:4px 22px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-6px 0 16px}
+.pb-sub button{border:0;background:none;padding:0 0 2px;min-height:44px;font:600 15px var(--font);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.pb-sub button:hover{color:var(--ink)}.pb-sub button.on{color:var(--pa-tinta,var(--navy));border-bottom-color:currentColor;font-weight:700}
+.pb-n{display:inline-block;min-width:22px;padding:0 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}.pb-n[hidden]{display:none}
+.pb-saring>div,.pb-saring details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 12px}
+.pb-saring label{margin:0;display:grid;gap:4px;font-size:14px;font-weight:600;min-width:0}.pb-saring select,.pb-saring input{margin:0;width:100%;min-width:0}
+.pb-saring summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px;color:var(--pa-tinta,var(--navy));text-decoration:underline;text-underline-offset:3px}.pb-saring details[open]{margin-bottom:12px}
+.pb-list>li.pb-soal{padding:0;overflow-wrap:anywhere}
+.pb-judul{display:grid;gap:4px;width:100%;padding:14px 0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pb-judul:hover .pb-tanya{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.pb-asal{font-size:14px;color:var(--muted)}.pb-tanya{font-weight:700}.pb-tanda{display:flex;gap:6px;flex-wrap:wrap}
+.pb-rinci,.pb-soal>.pa-form{padding:0 0 20px;margin:0}.pb-rinci p{margin:8px 0 0}
+.pb-list+.btn[hidden]{display:none}
+html.gelap .pb-sub button.on,html.gelap .pb-saring summary{color:var(--ink)}
+#pbIsi h3{margin:24px 0 10px}
+.pb-alasan{background:var(--sky);border-radius:8px;padding:10px 14px}.pb-alasan.cek{background:var(--warn-bg)}
+.pb-banding{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pb-banding>.pb-versi{border:1px solid var(--line-2);border-radius:10px;padding:14px 16px;min-width:0}
+.pb-versi h4{margin:0 0 6px;font-size:15px}.pb-versi img,.pb-soal .pa-form img{display:block;max-width:100%;width:420px;background:#fff;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.pb-teks{white-space:pre-line}
+.pb-opsi{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}.pb-opsi li{display:grid;grid-template-columns:22px 1fr;padding:3px 8px;border-radius:6px}.pb-opsi li.kunci{background:var(--ok-bg);color:var(--ok);font-weight:700}
+.pb-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pb-lama ul{list-style:none;margin:14px 0 0;padding:0}.pb-lama li{border-top:1px solid var(--line);padding:12px 0}.pb-lama .btn{margin-top:10px}
+.pb-tabel td:not(:first-child),.pb-tabel th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.pb-banding{grid-template-columns:1fr}.pb-sub{flex-wrap:nowrap;overflow-x:auto;gap:20px}.pb-sub button{white-space:nowrap;flex:none}.pb-aksi .btn{flex:1 1 auto}}
 
 /* Psikotes di sidebar; di layar tanpa sidebar pintunya ada di menu profil */
 .sb-nav a.sb-anak{padding-left:44px;font-size:14px;position:relative}
