@@ -9,16 +9,16 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=73">
+<link rel="stylesheet" href="style.css?v=74">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=73"></script>
-<script src="app.js?v=73"></script>
-<script src="ulasan.js?v=73"></script>
-<script src="psikotes-mesin.js?v=73"></script>
-<script src="psikotes-bank.js?v=73"></script>
-<script src="psikotes-admin.js?v=73"></script>
-<script src="materi-otomatis.js?v=73" defer></script>
-<script src="taksonomi-otomatis.js?v=73"></script>
+<script src="config.js?v=74"></script>
+<script src="app.js?v=74"></script>
+<script src="ulasan.js?v=74"></script>
+<script src="psikotes-mesin.js?v=74"></script>
+<script src="psikotes-bank.js?v=74"></script>
+<script src="psikotes-admin.js?v=74"></script>
+<script src="materi-otomatis.js?v=74" defer></script>
+<script src="taksonomi-otomatis.js?v=74"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -605,6 +605,11 @@
               <option value="belum_to">Belum pernah ikut Try Out</option>
               <option value="sudah_to">Pernah ikut Try Out</option>
             </optgroup>
+            <optgroup label="Voucher review">
+              <option value="v_ajak">Sudah selesai Try Out, belum review</option>
+              <option value="v_pakai">Punya voucher review, belum dipakai</option>
+              <option value="v_pesan">Sudah pesan, belum bayar</option>
+            </optgroup>
             <optgroup label="Promo Full Akses">
               <option value="promo_sesuai">Penawaran sesuai program</option>
               <option value="promo_skd">Belum punya Full Akses SKD</option>
@@ -643,6 +648,7 @@
               <option value="dashboard">Dashboard peserta</option>
               <option value="tryout">Daftar Try Out (sesuai paket terpilih)</option>
               <option value="peserta">Halaman ujian/hasil milik peserta (paket terpilih)</option>
+              <option value="review">Halaman review Try Out peserta</option>
               <option value="paket_sesuai">Pembelian sesuai program peserta</option>
               <option value="paket_skd">Pembelian Full Akses SKD</option>
               <option value="paket_skb">Pembelian Full Akses SKB</option>
@@ -3995,6 +4001,10 @@
   // ================= FOLLOW UP WA =================
   const FU_STATUS = { baru: ["Belum dihubungi", "b-info"], dihubungi: ["Dihubungi", "b-warn"], dibalas: ["Dibalas", "b-ok"], tidak_aktif: ["Tidak aktif", "b-bad"] };
   const HARI = 24 * 3600e3;
+  const KATA = [["nama", "Nama lengkap"], ["panggilan", "Nama depan"], ["link", "Link"], ["grup", "Link grup"], ["tryout", "Judul paket"], ["skor", "Skor paket"], ["hari", "Hari tidak aktif"], ["kabar", "Try Out terakhir"], ["penawaran", "Paket yang cocok"], ["program", "Program yang cocok"], ["harga", "Harga yang cocok"], ["batas", "Batas promo yang cocok"], ["hemat", "Hemat (bila dua program)"],
+    ["harga_skd", "Harga Full SKD"], ["harga_skb", "Harga Full SKB"], ["harga_kombo", "Harga Paket Komplit"], ["harga_psi", "Harga Psikotes"], ["harga_skbpsi", "Harga SKB + Psikotes"], ["batas_skd", "Batas promo SKD"], ["batas_skb", "Batas promo SKB"], ["batas_kombo", "Batas promo Komplit"], ["batas_psi", "Batas promo Psikotes"], ["hemat_kombo", "Hemat Paket Komplit"], ["masa", "Masa aktif (bulan)"],
+    ["tryout_review", "Try Out yang direview"], ["hadiah_review", "Nilai voucher bila review"], ["batas_review", "Batas periode review"], ["voucher", "Voucher miliknya"], ["voucher_sampai", "Voucher berlaku sampai"], ["harga_voucher", "Harga setelah voucher"],
+    ["kode_pesanan", "Kode pesanan"], ["paket_pesanan", "Paket yang dipesan"], ["harga_pesanan", "Harga pesanan"], ["potongan_pesanan", "Potongan pesanan"], ["total_pesanan", "Total pesanan"], ["info_voucher", "Info voucher naik"]];
   let fuData = [], fuTpls = [], fuTplId = null, fuMuatKe = 0, fuSiap = false, fuUbah = false;
   const fuTerkirim = new Set();
   let fuTautan = App.param("u");         // dari pemberitahuan Telegram "Pendaftar baru"
@@ -4003,7 +4013,13 @@
   let fuSetujuWa = new Map();            // user_id → setuju menerima info lewat WA
   const fuTerima = new Map();            // nama pesan → Set user_id yang sudah menerimanya 30 hari terakhir
   const PROMO = { promo_sesuai: "Penawaran sesuai program", promo_skd: "Promo Full Akses SKD", promo_skb: "Promo Full Akses SKB", promo_psi: "Promo Psikotes", promo_kombo: "Promo Full Akses SKD + SKB" };
+  const VOUCHER = { v_ajak: "Ajak review (dapat voucher)", v_pakai: "Voucher review siap dipakai", v_pesan: "Konfirmasi pembayaran" };   // v3_42
   const fuPromo = () => $("fuSeg").value in PROMO;
+  const fuIzin = () => fuPromo() || ["v_ajak", "v_pakai"].includes($("fuSeg").value);   // pesan promo: utamakan yang setuju menerima info
+  const adaVoucher = () => !fuData.length || "pot_nominal" in fuData[0];
+  const voucherAktif = (p) => !!(p && p.pot_nominal && !p.pot_dipakai && new Date(p.pot_berakhir) > new Date());
+  // {Panggilan} dan { panggilan } dibaca sama dengan {panggilan}
+  const fuIsi = () => $("fuPesan").value.replace(/\{\s*(\w+)\s*\}/g, (m, k) => `{${k.toLowerCase()}}`);
   // ---- program peserta: paket terpilih, lalu Try Out yang pernah diikuti, lalu minat di profilnya (v3_28)
   const NAMA_FULL = { skd: "Full Akses SKD", skb: "Full Akses SKB Hukum", psi: "Psikotes", skbpsi: "SKB Hukum + Psikotes", get kombo() { return fuHarga && fuHarga.FULL_PSI ? "Paket Komplit (SKD, SKB Hukum, Psikotes)" : "Full Akses SKD + SKB Hukum"; } };
   const adaIkut = () => !fuData.length || "ikut_skd" in fuData[0];
@@ -4021,10 +4037,10 @@
     const m = minat(p), perlu = (m.length ? m : ["skd"]).filter((k) => !ak[k]);
     return perlu.length === 2 ? "kombo" : perlu[0] || null;
   }
-  const pesanSesuai = () => /\{(penawaran|program|harga|batas|hemat)\}/.test($("fuPesan").value) || ($("fuLinkTipe").value === "paket_sesuai" && $("fuPesan").value.includes("{link}"));
+  const pesanSesuai = () => /\{(penawaran|program|harga|batas|hemat)\}/.test(fuIsi()) || ($("fuLinkTipe").value === "paket_sesuai" && fuIsi().includes("{link}"));
   // pesan promo untuk satu program tertentu (kata kunci harga atau tautannya)
   function programPesan() {
-    const isi = $("fuPesan").value, l = isi.includes("{link}") ? $("fuLinkTipe").value : "";
+    const isi = fuIsi(), l = isi.includes("{link}") ? $("fuLinkTipe").value : "";
     return ["kombo", "skbpsi", "skd", "skb", "psi"].find((k) => isi.includes(`{harga_${k}}`)) || (/^paket_(skd|skb|kombo|psi|skbpsi)$/.test(l) ? l.slice(6) : null);
   }
   // alasan pesan ini tidak cocok untuk orang ini, atau "" bila cocok
@@ -4038,7 +4054,7 @@
   }
   // Penerima dicek per pesan. Khusus sapaan umum (semua / pendaftar baru): hanya yang belum pernah dihubungi.
   const fuPerPesan = () => !["semua", "baru24"].includes($("fuSeg").value) || pesanSesuai() || !!programPesan();
-  const pakaiPaket = () => /\{(tryout|skor|kabar)\}/.test($("fuPesan").value) && fuPaket();
+  const pakaiPaket = () => /\{(tryout|skor|kabar)\}/.test(fuIsi()) && fuPaket();
   const kunciPesan = () => $("fuTplNama").value.trim() + (pakaiPaket() ? "|" + fuPaket().id : "");
   let fuIngat = null, fuIngatKe = 0; // Map id → baris admin_pengingat (v3_24)
   async function muatIngat() {
@@ -4072,7 +4088,8 @@
     const daftar = o + "dashboard.html?v=tryout" + (t ? "&program=" + App.programDariKode(t.program || t.jenis) + "&t=" + t.id : "");
     switch (tipe) {
       case "tryout": return daftar;
-      case "peserta": return p && p.attempt_id ? o + (p.to_selesai ? "hasil.html?a=" : "ujian.html?a=") + p.attempt_id : daftar;
+      case "peserta": { const T = toPesan(p); return T.attempt ? o + (T.selesai ? "hasil.html?a=" : "ujian.html?a=") + T.attempt : ""; }
+      case "review": return p && p.ulas_attempt ? o + "hasil.html?a=" + p.ulas_attempt : "";
       case "ranking": return o + "ranking.html";
       case "beranda": return o;
       case "paket_sesuai": { const k = tawaran(p) || "skd"; return o + (k === "psi" ? "paket.html?program=psi&produk=FULL_PSI" : k === "kombo" ? "paket.html?produk=FULL_KOMBO" : `paket.html?program=${k}&produk=FULL_${k.toUpperCase()}`); }
@@ -4085,17 +4102,59 @@
     }
     return o + "dashboard.html";
   }
-  function isiPesan(p) {
-    const t = fuPaket(), nama = (p && p.nama) || "";
-    const ig = p && fuIngat && fuIngat.get(p.id);
-    const v = { hari: ig ? ig.hari_tidak_aktif : "beberapa", nama: nama || "kak", panggilan: nama.trim().split(/\s+/)[0] || "", tryout: t ? t.judul : "", skor: p && p.to_total != null ? p.to_total : "-",
-                link: linkPesan(p), grup: App.K.LINK_GRUP || "", ...kataHarga() };
-    const k = tawaran(p) || "skd";
-    Object.assign(v, { penawaran: NAMA_FULL[k], program: { skd: "SKD", skb: "SKB Hukum", psi: "Psikotes", kombo: "SKD dan SKB Hukum" }[k], harga: v["harga_" + k], batas: v["batas_" + k], hemat: k === "kombo" ? v.hemat_kombo : "", kabar: kabarPesan(p) });
-    ["harga", "batas", "hemat"].forEach((x) => { if (v[x] === undefined) delete v[x]; });
-    // baris yang isinya hanya kata kunci kosong (mis. {batas_skd} saat tidak ada promo) ikut hilang
-    return $("fuPesan").value.split("\n").map((b) => { const t = b.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)); return b.trim() && !t.trim() ? null : t; })
-      .filter((b) => b !== null).join("\n").replace(/ +([,.!])/g, "$1").replace(/\n{3,}/g, "\n\n").trim();
+  // Try Out yang dibahas pesan: paket terpilih. Tanpa paket, pesan yang memuat {skor} memakai Try Out terakhir orang itu.
+  function toPesan(p) {
+    const t = fuPaket();
+    if (t) return { judul: t.judul, skor: p && p.to_selesai ? p.to_total : null, selesai: p && p.to_selesai, attempt: p && p.attempt_id };
+    return p && p.akhir_selesai && fuIsi().includes("{skor}") ? { judul: p.akhir_judul, skor: p.akhir_skor, selesai: true, attempt: p.akhir_attempt } : {};
+  }
+  // "BUDI santoso" dan "m. budi" menjadi "Budi"
+  function panggilan(nama) {
+    const k = String(nama || "").trim().split(/\s+/).filter(Boolean), x = k.find((w) => w.replace(/[^\p{L}]/gu, "").length > 1 && !/^(muh|moh|md|mhd|mohd)\.?$/i.test(w)) || k[0] || "";
+    return x === x.toLowerCase() || (x.length > 2 && x === x.toUpperCase()) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x;
+  }
+  const tglWib = (d) => new Date(d).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" });
+  // kalimat untuk pesanan lama yang akan lebih murah bila dipesan ulang (voucher sudah naik)
+  const infoVoucher = (nominal, total, produk) => total == null || !nominal ? "" : `Kabar baik, voucher kakak sekarang menjadi *${App.rupiah(nominal)}*. Kalau belum transfer, pesan ulang di halaman ini supaya totalnya menjadi *${App.rupiah(total)}*:\n${location.origin}/paket.html?program=${{ FULL_SKB: "skb", FULL_PSI: "psi", FULL_SKBPSI: "psi" }[produk] || "skd"}&produk=${produk}`;
+  const kataPesanan = (o) => ({ kode_pesanan: o.kode, paket_pesanan: o.paket, harga_pesanan: App.rupiah(o.harga), potongan_pesanan: App.rupiah(o.potongan), total_pesanan: App.rupiah(o.total), info_voucher: infoVoucher(o.nominal, o.totalKini, o.produk) });
+  // nilai tiap kata {}; yang tidak ada datanya untuk orang ini tidak ikut di sini
+  function dataPesan(p) {
+    const T = toPesan(p), ig = p && fuIngat && fuIngat.get(p.id), k = tawaran(p) || "skd", hrg = kataHarga(), h = fuHarga && fuHarga[HARGA_FU[k]];
+    const v = { hari: ig ? ig.hari_tidak_aktif : null, nama: String((p && p.nama) || "").trim() || "kak", panggilan: panggilan(p && p.nama), tryout: rapi1(T.judul), skor: T.skor, link: linkPesan(p), grup: App.K.LINK_GRUP, ...hrg,
+      penawaran: NAMA_FULL[k], program: { skd: "SKD", skb: "SKB Hukum", psi: "Psikotes", kombo: "SKD dan SKB Hukum" }[k], harga: hrg["harga_" + k], batas: hrg["batas_" + k] || "", hemat: k === "kombo" ? hrg.hemat_kombo || "" : "", kabar: kabarPesan(p) };
+    if (p) {
+      if (p.ulas_judul) v.tryout_review = rapi1(p.ulas_judul);
+      if (p.hadiah) { v.hadiah_review = App.rupiah(p.hadiah); v.batas_review = p.hadiah_sampai ? `Nominal ini untuk review sampai ${tglWib(new Date(p.hadiah_sampai) - 1)}.` : ""; }
+      if (voucherAktif(p)) {
+        v.voucher = App.rupiah(p.pot_nominal); v.voucher_sampai = App.fmtTgl(p.pot_berakhir);
+        if (h) v.harga_voucher = App.rupiah(Math.max(0, +h.harga - p.pot_nominal));
+      }
+      if (p.pesan_kode) Object.assign(v, kataPesanan({ kode: p.pesan_kode, paket: p.pesan_paket, produk: p.pesan_produk, harga: p.pesan_harga, potongan: p.pesan_potongan, total: p.pesan_total, nominal: p.pot_nominal, totalKini: p.pesan_total_kini }));
+    }
+    Object.keys(v).forEach((x) => { if (v[x] == null || (v[x] === "" && !BOLEH_KOSONG.test(x))) delete v[x]; });
+    return v;
+  }
+  const rapi1 = (x) => String(x || "").replace(/\s+/g, " ").trim();
+  const BOLEH_KOSONG = /^(panggilan|kabar|hemat.*|batas.*|info_voucher)$/;   // barisnya hilang sendiri bila kosong
+  // Baris yang isinya hanya kata kunci kosong (mis. {batas_skd} saat tidak ada promo) ikut hilang.
+  const susunPesan = (isi, v) => isi.split("\n").map((b) => { const t = b.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)); return b.trim() && !t.trim() ? null : t; })
+    .filter((b) => b !== null).join("\n").replace(/ +([,.!])/g, "$1").replace(/ {2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const isiPesan = (p) => susunPesan(fuIsi(), p && p.contoh ? { ...Object.fromEntries(KATA.map(([k, l]) => [k, `[${l}]`])), ...dataPesan(p) } : dataPesan(p));
+  // kata {} yang tidak dikenal (salah ketik): pesan ditahan untuk semua orang
+  const kataAsing = () => [...new Set([...fuIsi().matchAll(/\{([^{}\n]*)\}/g)].map((m) => m[1]).filter((k) => !KATA.some((x) => x[0] === k)))];
+  // alasan pesan belum bisa diisi lengkap untuk orang ini, atau ""
+  function kurangData(p) {
+    const asing = kataAsing(); if (asing.length) return `Kata {${asing[0]}} tidak dikenal. Perbaiki lewat Ubah pesan.`;
+    const isi = fuIsi(), v = dataPesan(p), k = KATA.map((x) => x[0]).find((x) => isi.includes(`{${x}}`) && !(x in v)); if (!k) return "";
+    const nm = p.nama || p.email || "Peserta ini";
+    if (k === "tryout" || (k === "link" && $("fuLinkTipe").value === "peserta") || (k === "skor" && !fuPaket() && !p.akhir_judul)) return fuPaket() ? `${nm} belum mengerjakan paket ini.` : "Pesan ini butuh paket Try Out. Pilih paketnya di atas.";
+    if (k === "hari") return "Pesan ini untuk kelompok Pengingat: Full Akses tapi tidak aktif.";
+    if (k === "skor") return `${nm} belum punya skor.`;
+    if (k === "link") return $("fuLinkTipe").value === "lain" ? "Isi dulu link lain untuk {link}." : `${nm} tidak punya Try Out yang bisa direview.`;
+    if (/^(harga|masa)(_(skd|skb|kombo|psi|skbpsi))?$/.test(k)) return fuHarga ? `Harga untuk {${k}} tidak ada di menu Harga Paket.` : "Harga belum termuat. Tekan Muat ulang.";
+    if (/voucher/.test(k)) return `${nm} tidak punya voucher review yang masih berlaku.`;
+    if (/pesanan/.test(k)) return `${nm} tidak punya pesanan yang menunggu pembayaran.`;
+    return `Data {${k}} tidak ada untuk ${nm}.`;
   }
   // satu kalimat tentang Try Out yang dikerjakan orang ini (paket terpilih, atau yang terakhir)
   function kabarPesan(p) {
@@ -4106,8 +4165,10 @@
   }
   // ---- harga dari Harga Paket (Admin). Diambil ulang tiap menu dibuka, dimuat ulang, atau kembali dari WhatsApp.
   const HARGA_FU = { skd: "FULL_SKD", skb: "FULL_SKB", kombo: "FULL_KOMBO", psi: "FULL_PSI", skbpsi: "FULL_SKBPSI" };
-  const PERLU_HARGA = /\{(harga|batas|hemat)(_\w+)?\}/;
+  const PERLU_HARGA = /\{(harga|batas|hemat)(_(?!review|pesanan)\w+)?\}/;
+  let kataHargaDari, kataHargaIsi;
   function kataHarga() {
+    if (kataHargaDari === fuHarga && kataHargaIsi) return kataHargaIsi;
     const v = { masa: App.K.MASA_AKTIF_BULAN || 12 }; if (!fuHarga) return v;
     Object.entries(HARGA_FU).forEach(([k, kode]) => {
       const h = fuHarga[kode]; if (!h) return;
@@ -4116,6 +4177,7 @@
       v["batas_" + k] = promo && h.promo_berakhir ? "Harga promo sampai " + new Date(h.promo_berakhir).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }) : "";
     });
     const beda = hematPaket("FULL_KOMBO", fuHarga);
+    kataHargaDari = fuHarga; kataHargaIsi = v;
     v.hemat_kombo = beda > 0 ? `Lebih hemat ${App.rupiah(beda)} dibanding beli terpisah` : "";
     return v;
   }
@@ -4149,9 +4211,7 @@
     $("fuTplInfo").textContent = t.oleh ? "Terakhir diubah " + App.fmtTgl(t.diubah) + " oleh " + t.oleh : "";
     fuUbah = false; previewFu(); muatTerima();
   }
-  $("fuKunci").innerHTML = [["nama", "Nama lengkap"], ["panggilan", "Nama depan"], ["link", "Link"], ["grup", "Link grup"], ["tryout", "Judul paket"], ["skor", "Skor paket"], ["hari", "Hari tidak aktif"], ["kabar", "Try Out terakhir"], ["penawaran", "Paket yang cocok"], ["program", "Program yang cocok"], ["harga", "Harga yang cocok"], ["batas", "Batas promo yang cocok"], ["hemat", "Hemat (bila dua program)"],
-    ["harga_skd", "Harga Full SKD"], ["harga_skb", "Harga Full SKB"], ["harga_kombo", "Harga Paket Komplit"], ["harga_psi", "Harga Psikotes"], ["harga_skbpsi", "Harga SKB + Psikotes"], ["batas_skd", "Batas promo SKD"], ["batas_skb", "Batas promo SKB"], ["batas_kombo", "Batas promo Komplit"], ["batas_psi", "Batas promo Psikotes"], ["hemat_kombo", "Hemat Paket Komplit"], ["masa", "Masa aktif (bulan)"]]
-    .map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("");
+  $("fuKunci").innerHTML = KATA.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("");
   $("fuKunci").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     const t = $("fuPesan"), a = t.selectionStart, z = t.selectionEnd, x = `{${b.dataset.k}}`;
@@ -4160,24 +4220,24 @@
   // penerima berikutnya: urutan daftar, nomor valid, belum menerima pesan ini, dan tidak menolak
   function fuBerikut(list = fuSaring()) {
     const kunci = kunciPesan(), dapat = fuTerima.get(kunci);
-    return list.filter((x) => normWa(x.no_wa) && x.fu_status !== "tidak_aktif" && !tidakCocok(x) && (fuPerPesan() ? !(dapat && dapat.has(x.id)) && !fuTerkirim.has(kunci + "|" + x.id) : x.fu_status === "baru" && !fuTerkirim.has(x.id)));
+    return list.filter((x) => normWa(x.no_wa) && x.fu_status !== "tidak_aktif" && !tidakCocok(x) && !kurangData(x) && (fuPerPesan() ? !(dapat && dapat.has(x.id)) && !fuTerkirim.has(kunci + "|" + x.id) : x.fu_status === "baru" && !fuTerkirim.has(x.id)));
   }
   // *tebal* ~coret~ _miring_ seperti di WhatsApp
   const gayaWa = (t) => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/~([^~\n]+)~/g, "<s>$1</s>").replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1<i>$2</i>");
   function previewFu() {
-    const list = fuSaring(), sisa = fuBerikut(list), p = sisa[0] || list.find((x) => normWa(x.no_wa)) || { nama: "Budi Santoso", to_total: 420 };
-    $("fuPreview").innerHTML = gayaWa(isiPesan(p));
-    const beda = list.filter((x) => normWa(x.no_wa) && tidakCocok(x));
+    const list = fuSaring(), sisa = fuBerikut(list), p = sisa[0] || list.find((x) => normWa(x.no_wa)) || { nama: "Budi Santoso", contoh: true };
+    $("fuPreview").innerHTML = gayaWa(isiPesan(p)).replace(/\{[^{}\n]*\}/g, "<mark>$&</mark>");
+    const alasan = (x) => tidakCocok(x) || kurangData(x), beda = list.filter((x) => normWa(x.no_wa) && alasan(x));
     $("fuBerikut").innerHTML = sisa.length ? `<b>${esc(sisa[0].nama || sisa[0].email || "Peserta")}</b><span>${sisa.length} orang lagi</span>`
       : beda.length ? "<b>Tidak ada penerima</b><span>yang cocok dengan pesan ini</span>" : list.length ? "<b>Semua sudah dikirimi</b><span>di kelompok ini</span>" : "<b>Tidak ada penerima</b><span>di kelompok ini</span>";
     $("fuNext").disabled = !sisa.length;
     const ganti = fuTpls.find((x) => x.nama === PROMO.promo_sesuai && x.id !== fuTplId);
     $("fuBeda").classList.toggle("hidden", !beda.length);
     if (beda.length) {
-      $("fuBeda").innerHTML = `${esc(tidakCocok(beda[0]))} ${beda.length === 1 ? "Orang ini dilewati." : `${beda.length} orang dilewati.`}${programPesan() && ganti ? ' <button type="button" id="fuGanti">Pakai penawaran sesuai program</button>' : ""}`;
+      $("fuBeda").innerHTML = `${esc(alasan(beda[0]))} ${beda.length === 1 ? "Orang ini dilewati." : `${beda.length} orang dilewati.`}${programPesan() && tidakCocok(beda[0]) && ganti ? ' <button type="button" id="fuGanti">Pakai penawaran sesuai program</button>' : ""}`;
       if ($("fuGanti")) $("fuGanti").onclick = () => { $("fuTpl").value = ganti.id; $("fuTpl").dispatchEvent(new Event("change")); };
     }
-    const pakaiHarga = PERLU_HARGA.test($("fuPesan").value);
+    const pakaiHarga = PERLU_HARGA.test(fuIsi());
     $("fuHarga").classList.toggle("hidden", !pakaiHarga);
     if (pakaiHarga) $("fuHarga").textContent = fuHarga ? "Harga mengikuti menu Harga Paket dan ikut berubah saat kamu mengubahnya." : "Harga belum termuat. Tekan Muat ulang sebelum mengirim.";
   }
@@ -4226,7 +4286,7 @@
 
   // ---- daftar peserta
   function fuSaring(tanpaStatus = false) {
-    const seg = $("fuSeg").value, st = tanpaStatus ? "" : fuStatus, setuju = fuPromo() && $("fuSetuju").checked, cocok = fuPromo() && seg !== "promo_sesuai" && $("fuCocok").checked && adaIkut(), q = $("fuCari").value.trim().toLowerCase(), adaPaket = !!$("fuTo").value;
+    const seg = $("fuSeg").value, st = tanpaStatus ? "" : fuStatus, setuju = fuIzin() && $("fuSetuju").checked, cocok = fuPromo() && seg !== "promo_sesuai" && $("fuCocok").checked && adaIkut(), q = $("fuCari").value.trim().toLowerCase(), adaPaket = !!$("fuTo").value;
     const dari = $("fuDari").value ? new Date($("fuDari").value + "T00:00:00+07:00") : null;
     const sampai = $("fuSampai").value ? new Date($("fuSampai").value + "T23:59:59+07:00") : null;
     return fuData.filter((p) => {
@@ -4248,6 +4308,9 @@
         case "selesai": return adaPaket && !!p.to_selesai;
         case "lulus": return adaPaket && p.to_lulus === true;
         case "tidak_lulus": return adaPaket && p.to_selesai && p.to_lulus === false;
+        case "v_ajak": return !!p.ulas_attempt && !p.sudah_ulas && !p.pot_nominal;
+        case "v_pakai": return voucherAktif(p) && !p.pesan_kode;
+        case "v_pesan": return !!p.pesan_kode;
         case "promo_sesuai": return !!fuAkses && adaIkut() && !!tawaran(p);
         case "promo_skd": return !!fuAkses && !ak.skd;
         case "promo_skb": return !!fuAkses && !ak.skb;
@@ -4263,7 +4326,10 @@
   function infoTo(p) {
     const ig = $("fuSeg").value === "ingat" && fuIngat && fuIngat.get(p.id);
     if (ig) return `<span class="badge b-warn">Tidak aktif ${ig.hari_tidak_aktif} hari</span> <span>${ig.terakhir_aktif ? `terakhir ${esc(JENIS_AKT[ig.aktivitas_terakhir] || ig.aktivitas_terakhir || "aktif")} ${App.fmtTgl(ig.terakhir_aktif)}` : "belum pernah latihan"}, Full Akses ${esc(ig.program || "")}${ig.wa_info ? "" : ", tidak mencentang info WA"}</span>`;
-    const t = fuPaket(), full = punyaFull(p);
+    const t = fuPaket(), full = punyaFull(p), seg = $("fuSeg").value;
+    if (seg === "v_ajak") return `<span class="badge b-warn">Belum review</span> <span>${esc(rapi1(p.ulas_judul))}</span>${full ? ` <span class="badge b-ok">${full}</span>` : ""}`;
+    if (seg === "v_pakai") return `<span class="badge b-ok">Voucher ${App.rupiah(p.pot_nominal)}</span> <span>sampai ${App.fmtTgl(p.pot_berakhir)}</span>${tawaran(p) ? ` <span class="badge b-info">Tawarkan ${NAMA_FULL[tawaran(p)]}</span>` : ""}${full ? ` <span class="badge b-ok">${full}</span>` : ""}`;
+    if (seg === "v_pesan") return `<span class="badge b-warn">Menunggu pembayaran</span> <span>${esc(p.pesan_kode)}, ${esc(p.pesan_paket)}, <b>${App.rupiah(p.pesan_total)}</b>, dipesan ${App.fmtTgl(p.pesan_pada)}</span>`;
     const umum = `<span>${+p.jumlah_to ? `${p.jumlah_to} Try Out, ${p.selesai_to} selesai${p.ikut_skd || p.ikut_skb ? ` (${[p.ikut_skd && "SKD", p.ikut_skb && "SKB"].filter(Boolean).join(" dan ")})` : ""}` : "Belum ikut Try Out"}</span>${$("fuSeg").value === "promo_sesuai" && tawaran(p) ? ` <span class="badge b-info">Tawarkan ${NAMA_FULL[tawaran(p)]}</span>` : ""}${full ? ` <span class="badge b-ok">${full}</span>` : ""}`;
     if (!t) return umum;
     return (!p.to_mulai ? '<span class="badge b-info">Belum ikut</span> ' : !p.to_selesai ? '<span class="badge b-warn">Mengerjakan</span> '
@@ -4276,7 +4342,7 @@
       .map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${k === fuStatus}">${l} <b>${k ? semuaSt.filter((p) => p.fu_status === k).length : semuaSt.length}</b></button>`).join("");
     $("fuJml").textContent = list.length + " orang";
     const tahan = (fuPromo() || $("fuSeg").value === "punya_full") && !fuAkses;
-    const kosong = $("fuSeg").value === "promo_sesuai" && !adaIkut() ? "Kelompok ini butuh migrations/v3_28_followup_sesuai_program.sql. Jalankan di Supabase, lalu tekan Muat ulang." : tahan ? "Data Full Akses belum termuat. Tekan Muat ulang." : fuPromo() && $("fuSetuju").checked ? "Tidak ada peserta yang cocok. Coba lepas centang saringan di atas." : "Tidak ada peserta di kelompok ini.";
+    const kosong = $("fuSeg").value in VOUCHER && !adaVoucher() ? "Kelompok ini butuh migrations/v3_42_followup_voucher.sql. Jalankan di Supabase, lalu tekan Muat ulang." : $("fuSeg").value === "promo_sesuai" && !adaIkut() ? "Kelompok ini butuh migrations/v3_28_followup_sesuai_program.sql. Jalankan di Supabase, lalu tekan Muat ulang." : tahan ? "Data Full Akses belum termuat. Tekan Muat ulang." : fuIzin() && $("fuSetuju").checked ? "Tidak ada peserta yang cocok. Coba lepas centang saringan di atas." : "Tidak ada peserta di kelompok ini.";
     $("fuList").innerHTML = list.length ? `<ul class="fu-orang">${list.slice(0, fuTampil).map((p) => {
       const wa = normWa(p.no_wa), nm = esc(p.nama || p.email || "Peserta");
       return `<li>
@@ -4318,10 +4384,8 @@
   function kirimWa(p) {
     const wa = normWa(p && p.no_wa);
     if (!wa) return App.toast("Nomor WA tidak valid");
-    const perluPaket = /\{(tryout|skor)\}/.test($("fuPesan").value) || ($("fuPesan").value.includes("{link}") && $("fuLinkTipe").value === "peserta");
-    if (perluPaket && !fuPaket()) return App.toast("Template ini butuh paket tryout. Pilih paketnya dulu di atas.");
-    if ($("fuLinkTipe").value === "lain" && $("fuPesan").value.includes("{link}") && !$("fuLinkUrl").value.trim()) return App.toast("Isi dulu link lain untuk {link}");
-    if (PERLU_HARGA.test($("fuPesan").value) && !hargaSegar()) { muatHargaFu(); return App.toast("Harga sedang diperbarui. Periksa pesannya, lalu tekan Kirim lagi."); }
+    if (PERLU_HARGA.test(fuIsi()) && !hargaSegar()) { muatHargaFu(); return App.toast("Harga sedang diperbarui. Periksa pesannya, lalu tekan Kirim lagi."); }
+    const kurang = kurangData(p); if (kurang) return App.toast(kurang, 6000);
     const alasan = tidakCocok(p); if (alasan && !confirm(alasan + "\n\nTetap kirim?")) return;
     const pesan = isiPesan(p), namaPesan = $("fuTplNama").value.trim(), kunci = kunciPesan();
     window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(pesan), "_blank", "noopener");
@@ -4400,18 +4464,19 @@
   $("fuSeg").onchange = () => {
     const ingat = $("fuSeg").value === "ingat";
     $("fuIngatBox").classList.toggle("hidden", !ingat);
-    $("fuPromoBox").classList.toggle("hidden", !fuPromo());
+    $("fuPromoBox").classList.toggle("hidden", !fuIzin());
     fuTampil = 40;
     if (segPerluPaket() && !$("fuTo").value) App.toast("Pilih paket tryout dulu untuk kelompok ini");
     // tiap kelompok punya pesan pasangannya; admin tetap bebas mengganti
-    $("fuCocokBox").classList.toggle("hidden", $("fuSeg").value === "promo_sesuai");
+    $("fuCocokBox").classList.toggle("hidden", !fuPromo() || $("fuSeg").value === "promo_sesuai");
     const PER_PAKET = { belum_to: "Sambutan pendaftar baru", baru24: "Sambutan pendaftar baru", belum_paket: "Ajak ikut tryout", proses: "Pengingat tryout belum selesai", selesai: "Setelah selesai tryout", lulus: "Setelah selesai tryout", tidak_lulus: "Setelah selesai tryout" };
     const n0 = PER_PAKET[$("fuSeg").value];
-    const pasangan = n0 ? [n0 + " (ringkas)", n0] : ingat ? ["Pengingat belajar (Full Akses) (ringkas)", "Pengingat belajar (Full Akses)"] : [PROMO[$("fuSeg").value]];
+    const pasangan = n0 ? [n0 + " (ringkas)", n0] : ingat ? ["Pengingat belajar (Full Akses) (ringkas)", "Pengingat belajar (Full Akses)"] : [PROMO[$("fuSeg").value] || VOUCHER[$("fuSeg").value]];
     const t = pasangan.map((n) => fuTpls.find((x) => x.nama === n)).find(Boolean);
     if (t && fuTplId !== t.id && !fuUbah) { $("fuTpl").value = t.id; $("fuTpl").dispatchEvent(new Event("change")); }
     if (ingat) return muatIngat();
     if (fuPromo() && !t && fuTpls.length) App.toast("Pesan promo belum ada. Jalankan migrations/v3_28 di Supabase, atau buat pesannya lewat Ubah pesan.", 7000);
+    if ($("fuSeg").value in VOUCHER && !t && fuTpls.length) App.toast("Pesan voucher belum ada. Jalankan migrations/v3_42 di Supabase, lalu muat ulang halaman.", 7000);
     renderFu(); muatTerima();
   };
   $("fuHari").onchange = muatIngat;
@@ -4465,8 +4530,15 @@
   async function muatPesananPot() {
     let l; try { l = (await App.rpc("admin_pesanan_potongan", { p_cari: $("rpCari").value.trim() || null })) || []; } catch (e) { $("rpList").innerHTML = `<li>${uaGalat(e)}</li>`; return; }
     const ST = { menunggu: ["b-warn", "Menunggu pembayaran"], aktif: ["b-ok", "Akses dibuka"], batal: ["b-bad", "Batal"] };
-    $("rpList").innerHTML = l.map((o) => `<li><div class="akt-isi"><b>${esc(o.kode)}</b> <span class="badge ${ST[o.status][0]}">${ST[o.status][1]}</span><p class="small muted">${esc(o.nama || "-")}, ${esc(o.email || "")}${o.no_wa ? ", " + esc(o.no_wa) : ""}<br>${esc(o.nama_paket)}: ${rpA(o.harga)} − ${rpA(o.potongan)} = <b>${rpA(o.total)}</b><br>Dipesan ${App.fmtTgl(o.created_at)}</p></div>
-      ${o.status === "menunggu" ? `<div class="akt-tombol"><button type="button" class="btn btn-primary btn-sm" data-rp="${o.id}" data-a="aktifkan">Buka akses</button><button type="button" class="btn btn-ghost btn-sm btn-hapus" data-rp="${o.id}" data-a="batal">Batalkan</button></div>` : ""}</li>`).join("") || `<li class="small muted">${$("rpCari").value.trim() ? "Tidak ada yang cocok." : "Belum ada pesanan dengan potongan."}</li>`;
+    // teksnya sama dengan pesan "Konfirmasi pembayaran" di Follow Up WA (v3_42)
+    const { data: tp } = await sb.from("followup_template").select("isi").eq("nama", VOUCHER.v_pesan).limit(1), tpl = tp && tp[0] && tp[0].isi;
+    const pesanWa = (o) => o.status === "aktif" ? `Halo kak ${panggilan(o.nama)} 👋\n\nPembayaran *${o.nama_paket}* sebesar *${rpA(o.total)}* sudah kami terima. Terima kasih 🙏\n\nAksesnya sudah terbuka di akun kakak. Mulai di sini:\n${location.origin}/dashboard.html\n\nSelamat berlatih, kak 💪`
+      : tpl && o.produk ? susunPesan(tpl.replace(/\{\s*(\w+)\s*\}/g, (m, k) => `{${k.toLowerCase()}}`), { panggilan: panggilan(o.nama), nama: rapi1(o.nama) || "kak", grup: App.K.LINK_GRUP, link: `${location.origin}/paket.html?produk=${o.produk}`, ...kataPesanan({ kode: o.kode, paket: o.nama_paket, produk: o.produk, harga: o.harga, potongan: o.potongan, total: o.total, nominal: o.voucher_kini, totalKini: o.total_kini }) }) : "";
+    const tombolWa = (o) => { const t = o.status === "batal" || !normWa(o.no_wa) ? "" : pesanWa(o); return t && !/\{[^{}\n]*\}/.test(t) ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" data-rpwa="${o.id}" href="https://wa.me/${normWa(o.no_wa)}?text=${encodeURIComponent(t)}">${o.status === "aktif" ? "Kabari lewat WA" : "Tanya pembayaran"}</a>` : ""; };
+    $("rpList").innerHTML = l.map((o) => `<li><div class="akt-isi"><b>${esc(o.kode)}</b> <span class="badge ${ST[o.status][0]}">${ST[o.status][1]}</span><p class="small muted">${esc(o.nama || "-")}, ${esc(o.email || "")}${o.no_wa ? ", " + esc(o.no_wa) : ""}<br>${esc(o.nama_paket)}: ${rpA(o.harga)} − ${rpA(o.potongan)} = <b>${rpA(o.total)}</b><br>Dipesan ${App.fmtTgl(o.created_at)}${o.total_kini != null ? `<br>Voucher naik menjadi ${rpA(o.voucher_kini)}. Bila dipesan ulang, totalnya <b>${rpA(o.total_kini)}</b>.` : ""}</p></div>
+      ${o.status === "aktif" ? `<div class="akt-tombol">${tombolWa(o)}</div>` : o.status === "menunggu" ? `<div class="akt-tombol"><button type="button" class="btn btn-primary btn-sm" data-rp="${o.id}" data-a="aktifkan">Buka akses</button>${tombolWa(o)}<button type="button" class="btn btn-ghost btn-sm btn-hapus" data-rp="${o.id}" data-a="batal">Batalkan</button></div>` : ""}</li>`).join("") || `<li class="small muted">${$("rpCari").value.trim() ? "Tidak ada yang cocok." : "Belum ada pesanan dengan potongan."}</li>`;
+    // tercatat di riwayat Follow Up WA orangnya
+    $("rpList").querySelectorAll("[data-rpwa]").forEach((x) => (x.onclick = () => { const o = l.find((y) => y.id === x.dataset.rpwa); if (o.user_id) App.rpc("admin_followup_tandai", { p_user: o.user_id, p_kirim: true, p_template: o.status === "aktif" ? "Akses dibuka" : VOUCHER.v_pesan, p_pesan: pesanWa(o) }).then(() => fuTerima.clear()).catch(() => {}); }));
     $("rpList").querySelectorAll("[data-rp]").forEach((x) => (x.onclick = async () => {
       const o = l.find((y) => y.id === x.dataset.rp), buka = x.dataset.a === "aktifkan";
       if (!confirm(buka ? `Pembayaran ${rpA(o.total)} dari ${o.nama || o.email} sudah masuk?\n\n${o.nama_paket} akan terbuka 365 hari.` : `Batalkan pesanan ${o.kode}? Potongannya tidak hangus.`)) return;
