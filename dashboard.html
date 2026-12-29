@@ -12,13 +12,13 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=72">
-<link rel="stylesheet" href="tampilan.css?v=72">
-<link rel="stylesheet" href="tombol.css?v=72">
-<script src="tampilan.js?v=72"></script>
+<link rel="stylesheet" href="style.css?v=73">
+<link rel="stylesheet" href="tampilan.css?v=73">
+<link rel="stylesheet" href="tombol.css?v=73">
+<script src="tampilan.js?v=73"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=72"></script>
-<script src="app.js?v=72"></script>
+<script src="config.js?v=73"></script>
+<script src="app.js?v=73"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -336,7 +336,7 @@
     const rank = t.ranking_dibuka ? `<a class="btn btn-ghost btn-sm" href="ranking.html?t=${t.id}">Lihat ranking</a>` : "";
     if (k === "selesai") {
       status = st("st-done", "check", mini && t.total != null ? "Selesai · Nilai " + t.total : "Selesai");
-      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">${TB && prog === "skd" ? "Lihat hasil" : "Lihat pembahasan"}</a>` + rank;
+      aksi = `<a class="btn btn-primary btn-sm" href="hasil.html?a=${t.attempt_id}">${TB ? "Lihat hasil" : "Lihat pembahasan"}</a>` + rank;
     } else if (k === "lanjut") {
       warna = "jalan";
       status = st("st-run", "clock", "Sedang dikerjakan");
@@ -382,10 +382,10 @@
       ${aksi ? `<div class="ds-aksi">${aksi}</div>` : ""}</article>`;
   }
   const TB = !!(window.TAMPILAN && TAMPILAN.halaman);
-  // SKD, semua simulasi lengkap terkunci: sebutkan sebabnya dan tunjukkan Mini Try Out yang bisa dikerjakan sekarang
+  // Semua simulasi lengkap terkunci: sebutkan sebabnya dan tunjukkan Mini Try Out yang bisa dikerjakan sekarang
   function infoKunci(full, mini) {
     const sisa = full.filter((t) => !["selesai", "tutup"].includes(keadaan(t))), siapM = mini.filter((t) => ["siap", "lanjut"].includes(keadaan(t))).length;
-    if (!TB || prog !== "skd" || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; $("infoKunci").classList.add("hidden"); return; }
+    if (!TB || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; $("infoKunci").classList.add("hidden"); return; }
     const habis = sisa.every((t) => keadaan(t) !== "kunci"), v = sisa.some((t) => keadaan(t) === "kunci" && aksesTO(t).k === "voucher");
     $("infoKunci").classList.remove("hidden");
     $("infoKunci").innerHTML = `<div class="kt-info"><div><b>Semua simulasi lengkap masih terkunci</b><p>${habis ? "Masa aksesmu sudah berakhir." : `Paket ini terbuka dengan pembelian${v ? " atau kode voucher" : ""}.`}${siapM ? ` Sambil menunggu, ada ${siapM} Mini Try Out yang bisa kamu kerjakan.` : ""}</p></div>

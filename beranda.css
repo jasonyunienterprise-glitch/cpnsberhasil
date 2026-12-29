@@ -62,7 +62,9 @@ html.gelap .bd{--navy:#A9C4FF;--navy-900:#EAF0FC;--blue:#A9C4FF;--emas:#E3A92B;-
 .pg-isi li{flex:var(--n) 1 0;min-width:0;border-top:6px solid #FFCE68;padding-top:10px;font-size:14px;color:rgba(255,255,255,.8)}
 .pg-isi b{display:block;font-size:22px;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .pg-isi li:nth-child(2){border-color:#8FB2F2}.pg-isi li:nth-child(3){border-color:#fff}
-.pg-rumpun{margin:28px 0 0!important;font-size:17px!important;line-height:1.75;max-width:44ch!important;color:#fff!important;border-top:6px solid #D9B15E;padding-top:14px}
+.pg-isi small{display:block;font-size:14px;color:rgba(255,255,255,.72)}
+.pg.skb .pg-isi li{border-color:#D9B15E}.pg.skb .pg-isi li:nth-child(2){border-color:#7CC3A6}.pg.skb .pg-isi li:nth-child(3){border-color:#fff}
+.pg>.pg-ket{font-size:14px;margin-top:16px;max-width:48ch}
 .pg-kaki{margin-top:auto;padding-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 .pg-kaki span{font-size:14px;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
 html .bd .pg .btn{background:#fff;color:#0A2658;min-height:48px}

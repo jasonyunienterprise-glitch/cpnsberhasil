@@ -1,9 +1,9 @@
-/* Tampilan baru: Dashboard SKD & SKB Hukum, katalog Try Out SKD, (halaman setelah ujian: hasil.css).
+/* Tampilan baru: Dashboard SKD & SKB Hukum, katalog Try Out SKD & SKB Hukum, (halaman setelah ujian: hasil.css).
    Hanya dimuat di dashboard.html. Hanya berlaku saat <html class="tb"> (lihat tampilan.js).
    Tidak ada aturan untuk body, topbar, atau dialog, supaya konfirmasi mulai dan ruang ujian tidak ikut berubah. */
 html.tb:not(.gelap) .tema-skd :is([data-view=beranda],[data-view=tryout]){--navy:#15489C;--navy-700:#0F3A80;--navy-900:#0A2658;--blue:#15489C;--blue-700:#0F3A80;--ink:#0F2347;--muted:#51607C;--line:#DEE5F0;--sky:#EAF1FB}
-html.tb:not(.gelap) .tema-skb [data-view=beranda]{--navy:#0F6550;--navy-700:#0B5241;--navy-900:#073D31;--blue:#0F6550;--blue-700:#0B5241;--ink:#0E2F27;--muted:#4F645C;--line:#DDE5E0;--sky:#E8F2EE}
-html.tb :is(.tema-skd [data-view=tryout],[data-view=beranda]) .btn{border-radius:999px;min-height:44px;padding-inline:20px;transition:background-color .18s,border-color .18s,color .18s}
+html.tb:not(.gelap) .tema-skb :is([data-view=beranda],[data-view=tryout]){--navy:#0F6550;--navy-700:#0B5241;--navy-900:#073D31;--blue:#0F6550;--blue-700:#0B5241;--ink:#0E2F27;--muted:#4F645C;--line:#DDE5E0;--sky:#E8F2EE}
+html.tb :is(:is(.tema-skd,.tema-skb) [data-view=tryout],[data-view=beranda]) .btn{border-radius:999px;min-height:44px;padding-inline:20px;transition:background-color .18s,border-color .18s,color .18s}
 
 /* ---------- Dashboard ---------- */
 html.tb [data-view=beranda] .rek{background:var(--navy-900);border-radius:24px;box-shadow:none}
@@ -44,46 +44,46 @@ html.tb [data-view=beranda] .pnl-skor b{font-size:36px;letter-spacing:-.03em}
   html.tb [data-view=beranda] .panel{padding:20px}
 }
 
-/* ---------- Katalog Try Out SKD: satu daftar per kelompok, bukan kartu lepas ---------- */
+/* ---------- Katalog Try Out SKD & SKB Hukum: satu daftar per kelompok, bukan kartu lepas ---------- */
 .kt-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin:8px 0 0;padding:20px 24px;border-radius:20px;background:var(--navy-900);color:#fff}
 .kt-info b{font-size:18px}.kt-info p{margin:2px 0 0;font-size:15px;color:rgba(255,255,255,.84);max-width:62ch}
 .kt-info .btn{background:#FFCE68;color:#1B1405}
 html.gelap .kt-info{border:1px solid var(--line)}
-html.tb .tema-skd [data-view=tryout] .kartu-grid{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-html.tb .tema-skd [data-view=tryout] .ds-to{display:grid;grid-template-columns:minmax(0,1fr) 168px 312px;grid-template-areas:"h st ak" "tag st ak" "meta st ak" "kpi kpi ak" "lls lls ak" "cat cat ak";gap:4px 24px;align-items:start;padding:20px 24px;border:0;border-radius:0;box-shadow:none;background:none}
-html.tb .tema-skd [data-view=tryout] .ds-to+.ds-to{border-top:1px solid var(--line)}
-html.tb .tema-skd [data-view=tryout] .ds-to.ds-jalan{background:var(--yellow-50)}
-html.tb .tema-skd [data-view=tryout] .ds-to>*{grid-column:auto;grid-row:auto;margin:0}
-html.tb .tema-skd [data-view=tryout] .ds-to>h3{grid-area:h;font-size:18px;line-height:1.35}
-html.tb .tema-skd [data-view=tryout] .ds-to>.ds-tag{grid-area:tag;gap:4px 12px}
-html.tb .tema-skd [data-view=tryout] .ds-to>.ds-st{grid-area:st;align-self:center}
-html.tb .tema-skd [data-view=tryout] .ds-to>.ds-meta{grid-area:meta;border:0;padding:0;gap:2px 16px;font-variant-numeric:tabular-nums}
-html.tb .tema-skd [data-view=tryout] .ds-to>.kpi{grid-area:kpi;display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:4px}
-html.tb .tema-skd [data-view=tryout] .ds-to>.kpi>div{display:flex;flex-direction:row-reverse;gap:6px;align-items:baseline;background:none;border:0;padding:0;color:var(--ink)}
-html.tb .tema-skd [data-view=tryout] .ds-to>.kpi b{font-size:16px;color:var(--ink)}
-html.tb .tema-skd [data-view=tryout] .ds-to>.kpi span{font-size:14px;color:var(--muted)}
-html.tb .tema-skd [data-view=tryout] .ds-to>.badge{grid-area:lls;justify-self:start}
-html.tb .tema-skd [data-view=tryout] .ds-to>.ds-catatan{grid-area:cat;font-size:14px;max-width:62ch}
-html.tb .tema-skd [data-view=tryout] .ds-to>.ds-aksi{grid-area:ak;align-self:center;justify-content:flex-end;max-width:320px}
-html.tb .tema-skd [data-view=tryout] .ds-tipe{background:none;color:var(--ink);padding:0;font-size:14px;font-weight:600}
-html.tb .tema-skd [data-view=tryout] .ds-akses{background:none;box-shadow:none;color:var(--muted);padding:0;font-size:14px;font-weight:600}
-html.tb .tema-skd [data-view=tryout] .ds-akses:is(.ds-gratis,.ds-aktif){color:var(--ok)}
-html.tb .tema-skd [data-view=tryout] .ds-aktif svg{stroke:currentColor}
-html.tb .tema-skd [data-view=tryout] .btn-start{background:var(--navy);border-color:var(--navy)}
-html.tb .tema-skd [data-view=tryout] .btn-start:hover{background:var(--navy-700)}
-html.tb .tema-skd [data-view=tryout] .kt-panel{border-radius:20px;box-shadow:none}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .kartu-grid{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to{display:grid;grid-template-columns:minmax(0,1fr) 168px 312px;grid-template-areas:"h st ak" "tag st ak" "meta st ak" "kpi kpi ak" "lls lls ak" "cat cat ak";gap:4px 24px;align-items:start;padding:20px 24px;border:0;border-radius:0;box-shadow:none;background:none}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to+.ds-to{border-top:1px solid var(--line)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to.ds-jalan{background:var(--yellow-50)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>*{grid-column:auto;grid-row:auto;margin:0}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>h3{grid-area:h;font-size:18px;line-height:1.35}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-tag{grid-area:tag;gap:4px 12px}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-st{grid-area:st;align-self:center}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-meta{grid-area:meta;border:0;padding:0;gap:2px 16px;font-variant-numeric:tabular-nums}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.kpi{grid-area:kpi;display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:4px}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.kpi>div{display:flex;flex-direction:row-reverse;gap:6px;align-items:baseline;background:none;border:0;padding:0;color:var(--ink)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.kpi b{font-size:16px;color:var(--ink)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.kpi span{font-size:14px;color:var(--muted)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.badge{grid-area:lls;justify-self:start}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-catatan{grid-area:cat;font-size:14px;max-width:62ch}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-aksi{grid-area:ak;align-self:center;justify-content:flex-end;max-width:320px}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-tipe{background:none;color:var(--ink);padding:0;font-size:14px;font-weight:600}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-akses{background:none;box-shadow:none;color:var(--muted);padding:0;font-size:14px;font-weight:600}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-akses:is(.ds-gratis,.ds-aktif){color:var(--ok)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-aktif svg{stroke:currentColor}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .btn-start{background:var(--navy);border-color:var(--navy)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .btn-start:hover{background:var(--navy-700)}
+html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .kt-panel{border-radius:20px;box-shadow:none}
 @media(max-width:1180px){
-  html.tb .tema-skd [data-view=tryout] .ds-to{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h st" "tag tag" "meta meta" "kpi kpi" "lls lls" "cat cat" "ak ak"}
-  html.tb .tema-skd [data-view=tryout] .ds-to>.ds-aksi{justify-content:flex-start;margin-top:10px;max-width:none}
+  html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h st" "tag tag" "meta meta" "kpi kpi" "lls lls" "cat cat" "ak ak"}
+  html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-aksi{justify-content:flex-start;margin-top:10px;max-width:none}
 }
 @media(max-width:600px){
-  html.tb .tema-skd [data-view=tryout] .ds-to{grid-template-columns:minmax(0,1fr);grid-template-areas:"st" "h" "tag" "meta" "kpi" "lls" "cat" "ak";padding:20px;gap:6px}
-  html.tb .tema-skd [data-view=tryout] .ds-to>.ds-aksi .btn{flex:1 1 140px}
+  html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to{grid-template-columns:minmax(0,1fr);grid-template-areas:"st" "h" "tag" "meta" "kpi" "lls" "cat" "ak";padding:20px;gap:6px}
+  html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-aksi .btn{flex:1 1 140px}
   .kt-info{padding:20px}.kt-info .btn{width:100%}
 }
 
 /* Psikotes hanya di sidebar. Di layar tanpa sidebar (HP, tablet) pintasannya tetap ada. */
 @media(min-width:1024px){html.tb [data-view=beranda] .keg[href^="psikotes.html"]{display:none}html.tb [data-view=beranda] .kegiatan{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(min-width:761px) and (max-width:1023px){html.tb [data-view=beranda] .kegiatan:has(.keg:nth-child(4)) .keg:nth-child(n+3){border-top:1px solid var(--line)}html.tb [data-view=beranda] .kegiatan:has(.keg:nth-child(4)) .keg:nth-child(3){border-left:0}}
-@media(max-width:600px){html.tb .tema-skd [data-view=tryout] .ds-to>.ds-aksi .btn{padding-inline:10px;white-space:nowrap}}
+@media(max-width:600px){html.tb :is(.tema-skd,.tema-skb) [data-view=tryout] .ds-to>.ds-aksi .btn{padding-inline:10px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){[data-view] .btn,.topik-cepat a,.keg{transition:none!important}}

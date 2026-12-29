@@ -9,16 +9,16 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=72"></script>
-<script src="app.js?v=72"></script>
-<script src="ulasan.js?v=72"></script>
-<script src="psikotes-mesin.js?v=72"></script>
-<script src="psikotes-bank.js?v=72"></script>
-<script src="psikotes-admin.js?v=72"></script>
-<script src="materi-otomatis.js?v=72" defer></script>
-<script src="taksonomi-otomatis.js?v=72"></script>
+<script src="config.js?v=73"></script>
+<script src="app.js?v=73"></script>
+<script src="ulasan.js?v=73"></script>
+<script src="psikotes-mesin.js?v=73"></script>
+<script src="psikotes-bank.js?v=73"></script>
+<script src="psikotes-admin.js?v=73"></script>
+<script src="materi-otomatis.js?v=73" defer></script>
+<script src="taksonomi-otomatis.js?v=73"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -1250,7 +1250,7 @@
       if (!p.soal) tambah(2, "Belum ada soal, padahal sudah tampil ke peserta", "soal");
       if (p.tanpa_kunci) tambah(2, `${p.tanpa_kunci} soal tanpa kunci jawaban`, "soal");
       if (p.program === "SKD" && p.tipe === "FULL" && p.soal && p.soal !== 110) tambah(1, `${p.soal} soal, standar SKD 110 soal`, "soal");
-      if (p.tipe === "MINI" && p.soal && (p.soal < 20 || p.soal > 30)) tambah(1, `${p.soal} soal, Mini TO disarankan 20–30 soal`, "soal");
+      if (p.tipe === "MINI" && p.soal && (p.soal < 20 || p.soal > (p.program === "SKB" ? 50 : 30))) tambah(1, `${p.soal} soal, Mini TO disarankan ${p.program === "SKB" ? "20–50" : "20–30"} soal`, "soal");
       if (p.soal && p.tanpa_pembahasan) tambah(1, `${p.tanpa_pembahasan} soal belum ada pembahasan`, "soal");
       if (p.pakai_jadwal && p.selesai && new Date(p.selesai).getTime() < kini) tambah(1, "Jadwal sudah ditutup " + App.fmtTgl(p.selesai) + ", paket masih tampil", "ubah");
       if (p.laporan_baru) tambah(1, `${p.laporan_baru} laporan soal baru`, "laporan");
@@ -1592,7 +1592,7 @@
     const t = tryouts.find((x) => x.id === id);
     $("soalInfo").innerHTML = `Soal saat ini: <b>${data.length}</b>${data.length ? " (" + App.urutSubtes(Object.keys(n)).map((k) => esc(k) + " " + n[k]).join(" · ") + ")" : ""}.` +
       (urutExcel(id) ? " Urutan soal = urutan yang dikerjakan peserta (sesuai baris Excel)." : "") +
-      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? " Mini Try Out: disarankan 20–30 soal." : "");
+      (t && t.jenis === "SKD" ? " Standar SKD: TWK 30 · TIU 35 · TKP 45 = 110 soal." : t && t.jenis === "MINI" ? (t.program === "SKB" ? " Mini Try Out SKB Hukum: disarankan 20–50 soal." : " Mini Try Out: disarankan 20–30 soal.") : "");
   }
   $("soalTo").onchange = infoSoal;
 

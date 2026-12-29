@@ -1,8 +1,8 @@
-// Saklar tampilan baru (Dashboard SKD & SKB Hukum, katalog Try Out SKD, halaman setelah ujian, dan tombol).
+// Saklar tampilan baru (Dashboard SKD & SKB Hukum, katalog Try Out, halaman setelah ujian, dan tombol).
 // Untuk kembali ke tampilan lama, ubah nilainya menjadi false. Tidak ada data yang ikut berubah.
 // Berkas ini tidak dimuat di ruang ujian. Untuk membandingkan satu halaman: tambahkan ?tampilan=lama di alamatnya.
 window.TAMPILAN = {
-  halaman: true,   // Dashboard SKD, Dashboard SKB Hukum, Mini Try Out SKD, Try Out Lengkap SKD
+  halaman: true,   // Dashboard SKD, Dashboard SKB Hukum, Mini Try Out dan Try Out Lengkap keduanya
   hasil: true,     // Hasil dan Pembahasan
   analisis: true,  // Analisis per topik dan Materi terkait
   latihan: true,   // Latihan lanjutan

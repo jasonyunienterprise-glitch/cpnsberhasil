@@ -17,11 +17,11 @@
   async function hasil(o) {
     let st; try { st = await App.rpc("status_ulasan", { p_attempt: o.attempt }); } catch (e) { return; }   // v3_31 belum dijalankan
     if (!st || (!st.boleh && !st.sudah)) return;
-    const kotak = o.kotak, skb = o.program === "SKB" ? " ul-skb" : "", hadiah = !st.potongan, ingat = "cb_ulasan_" + o.attempt;
+    const kotak = o.kotak, skb = o.program === "SKB" ? " ul-skb" : "", hadiah = !st.potongan, nilai = st.hadiah || 20000, sampai = st.hadiah_sampai ? "review sampai " + new Date(new Date(st.hadiah_sampai) - 1).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }) : "", ingat = "cb_ulasan_" + o.attempt;
     const terkirim = (p) => (kotak.innerHTML = `<section class="ul-ajak${skb}"><div><h2>Terima kasih, review kakak terkirim</h2>${p && p.status === "aktif" ? "<p>Potongannya terpasang sendiri saat memesan Full Akses.</p>" : ""}</div>
       ${p && p.status === "aktif" ? tiket(p) + '<a class="btn btn-amber" href="paket.html">Lihat Full Akses</a>' : ""}</section>`);
     if (st.sudah) return terkirim(st.potongan);
-    kotak.innerHTML = `<section class="ul-ajak${skb}"><div><h2>Berapa bintang untuk ${o.tipe === "MINI" ? "Mini TO" : "Try Out"} ini?</h2><p>Kurang dari 1 menit.${hadiah ? " Dapat potongan Rp20.000 untuk Full Akses." : ""}</p>
+    kotak.innerHTML = `<section class="ul-ajak${skb}"><div><h2>Berapa bintang untuk ${o.tipe === "MINI" ? "Mini TO" : "Try Out"} ini?</h2><p>Kurang dari 1 menit.${hadiah ? ` Dapat potongan ${rp(nilai)} untuk Full Akses${sampai ? ", khusus " + sampai : ""}.` : ""}</p>
       <div class="ul-ketuk" role="group" aria-label="Pilih bintang">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-n="${i}" aria-label="Beri ${i} bintang">${BINTANG}</button>`).join("")}</div></div>
       <button type="button" class="btn btn-amber" id="ulBagi" aria-haspopup="dialog">Bagikan Pengalaman</button></section>`;
     document.getElementById("ulBagi").onclick = () => buka();
@@ -40,7 +40,7 @@
         <label class="ul-lbl" for="ulKom">Saran untuk kami <span class="muted">(boleh kosong)</span></label><textarea id="ulKom" rows="2" maxlength="500" placeholder="Apa yang perlu kami perbaiki?"></textarea>
         <fieldset class="ul-izin"><legend>Boleh ditampilkan di halaman depan?</legend><div class="ul-pil"><label><input type="radio" name="izin" value="ya"><span>Ya, boleh</span></label><label><input type="radio" name="izin" value="tidak"><span>Tidak</span></label></div>
         <p class="small muted">Tampil sebagai ${esc(st.nama_publik)}, ${program(o.program)}, ${tipe(o.tipe)}, setelah diperiksa admin.</p></fieldset>
-        ${hadiah ? `<div class="ul-tiket"><b>${rp(20000)}</b><span>Potongan Full Akses, sekali per akun, berlaku 7 hari. Didapat apa pun penilaiannya.</span></div>` : ""}
+        ${hadiah ? `<div class="ul-tiket"><b>${rp(nilai)}</b><span>Potongan Full Akses, sekali per akun, berlaku 7 hari${sampai ? ". Nominal ini untuk " + sampai : ""}. Didapat apa pun penilaiannya.</span></div>` : ""}
         <p class="ul-galat" role="alert"></p></div>
         <div class="ul-kaki"><button type="button" class="btn btn-ghost" data-ul-tutup>Nanti saja</button><button class="btn btn-primary" type="submit">Kirim Review</button></div></form>`;
       document.body.appendChild(bg);
