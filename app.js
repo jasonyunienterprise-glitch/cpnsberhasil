@@ -601,7 +601,7 @@ try {
   const PROGRAM = {
     skd: { kode: "SKD", nama: "SKD", panjang: "Seleksi Kompetensi Dasar", sub: "TWK, TIU, TKP" },
     skb: { kode: "SKB", nama: "SKB Hukum", panjang: "Seleksi Kompetensi Bidang Hukum", sub: "Hukum Perdata, Pidana, Tata Negara, dan lainnya" },
-    psi: { kode: "PSI", nama: "Psikotes", panjang: "Latihan Psikotes", sub: "Kraepelin, Pauli, gaya kerja, dan lainnya" },
+    psi: { kode: "PSI", nama: "Psikotes + TPA", panjang: "Latihan Psikotes dan TPA", sub: "Kraepelin, Pauli, verbal, numerik, dan lainnya" },
   };
   const keyProgram = (v) => { v = String(v || "").toLowerCase(); return PROGRAM[v] ? v : null; };
   // Psikotes hanya punya halaman tes dan halaman paket; di halaman lain dipakai program SKD atau SKB Hukum
@@ -722,7 +722,7 @@ try {
           '<a href="dashboard.html' + q + '#profil" role="menuitem">' + ico("user") + "Profil &amp; privasi</a>" +
           '<a href="paket.html' + q + '" role="menuitem">' + ico("ticket") + "Paket &amp; Pembelian</a>" +
           // layar tanpa sidebar: pintu masuk Psikotes ada di sini
-          (prog ? '<a href="psikotes.html?program=psi" role="menuitem" class="menu-psi"' + cur(diPsi) + ">" + ico("edit") + "Psikotes</a>" : "") +
+          (prog ? '<a href="psikotes.html?program=psi" role="menuitem" class="menu-psi"' + cur(diPsi) + ">" + ico("edit") + "Psikotes + TPA</a>" : "") +
           (opts.admin ? '<a href="admin.html" role="menuitem">' + ico("shield") + "Admin</a>" : "") +
           '<button id="btnKeluar" role="menuitem">' + ico("out") + "Keluar</button></div></div>"
         : path === "masuk.html" ? "" : '<a href="masuk.html" class="btn btn-amber btn-sm">Masuk</a>') +
@@ -753,7 +753,7 @@ try {
         // pemilih program dipindah ke bagian atas (topbar); sidebar berisi menu utama dan akun
         '<nav class="sb-nav sb-utama" aria-label="Menu utama">' + (prog === "psi" ? menuProgram(programUtama()) : items).map(sbItem).join("") + "</nav>" +
         // Psikotes: di bawah menu utama; rinciannya terbuka saat berada di Psikotes
-        (prog ? '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Psikotes"><a href="' + psi + '" class="sb-psi' + (prog === "psi" ? " buka" : "") + '"' + (diPsi && !lap && !riw ? ' aria-current="page"' : "") + ' data-tip="Psikotes">' + ico("edit") + '<span class="sb-teks">Psikotes</span></a>' +
+        (prog ? '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Psikotes"><a href="' + psi + '" class="sb-psi' + (prog === "psi" ? " buka" : "") + '"' + (diPsi && !lap && !riw ? ' aria-current="page"' : "") + ' data-tip="Psikotes + TPA">' + ico("edit") + '<span class="sb-teks">Psikotes + TPA</span></a>' +
           (prog === "psi" ? items.filter((i) => !i[4]).slice(1).map((i) => sbItem(i).replace("<a ", '<a class="sb-anak" ')).join("") : "") + "</nav>" : "") +
         '<hr class="sb-garis" aria-hidden="true"><nav class="sb-nav" aria-label="Akun">' +
         sbItem(["paket.html" + q, "ticket", "Paket &amp; Pembelian", path === "paket.html"]) +
@@ -956,37 +956,68 @@ try {
   const BLN_AKTIF = () => K.MASA_AKTIF_BULAN || 12;
   function kontenBawaan(kode, nama) {
     const b = BLN_AKTIF(), f = (l) => l.map((teks) => ({ teks, tampil: true }));
-    const umum = ["Pembahasan lengkap dan ranking sesama peserta paket", `Akses aktif selama ${b} bulan`];
     const D = {
       FULL_SKD: { nama: "Full Akses SKD", label: "Fokus SKD",
-        deskripsi: "Latihan SKD dengan soal-soal pilihan hasil kurasi, mengacu pada referensi FR (Field Report) dan kisi-kisi materi terbaru. Dirancang untuk mengasah kemampuan, mengukur kesiapan, dan meningkatkan strategi menghadapi seleksi CPNS.",
-        fasilitas: f(["Seluruh Try Out SKD Batch 1 hingga selesai", "Seluruh Mini Try Out SKD", "Bank materi SKD terkurasi", ...umum]) },
+        deskripsi: "Untuk kamu yang baru mulai atau ingin mencoba SKD lagi. Latih TWK, TIU, dan TKP dengan waktu berjalan, lalu lihat skor tiap kategorinya.",
+        fasilitas: f(["15+ Try Out Lengkap: 110 soal dalam 100 menit, termasuk batch baru", "20+ Mini Try Out untuk mengulang satu bagian dalam waktu singkat", "Skor TWK, TIU, dan TKP untuk menentukan materi yang perlu diulang", "Pembahasan soal dan bank materi SKD", "Peringkat sesama peserta paket"]) },
       FULL_SKB: { nama: "Full Akses SKB Hukum", label: "Fokus SKB",
-        deskripsi: "Latihan SKB Hukum dengan materi yang disusun berdasarkan kajian regulasi, kisi-kisi kompetensi, serta kompilasi pengalaman peserta seleksi SKB Calon Hakim tahun 2021 dan 2026. Membantu peserta memahami pola materi dan mempersiapkan diri menghadapi tahapan seleksi.",
-        fasilitas: f(["Seluruh Try Out SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKB Hukum", "Bank materi SKB Hukum", ...umum]) },
+        deskripsi: "Untuk pelamar formasi hukum. Pilih latihan dari pidana, perdata, hukum acara, tata negara, hingga peradilan agama sesuai kebutuhan jabatanmu.",
+        fasilitas: f(["10 Try Out Lengkap: 100 soal dalam 90 menit, termasuk batch baru", "60+ Mini Try Out per rumpun, dari KUHP Nasional sampai hukum acara", "Pembahasan soal, banyak yang menyertakan dasar hukumnya", "Bank materi SKB Hukum yang tersusun per rumpun", "Peringkat sesama peserta paket"]) },
       FULL_KOMBO: { nama: "Full Akses SKD + SKB Hukum", label: "Dua program",
-        deskripsi: "Persiapan seleksi CPNS yang lebih menyeluruh melalui latihan SKD dan SKB Hukum dalam satu akses. Dilengkapi soal terkurasi, referensi pengalaman seleksi, pembahasan, serta sistem pemeringkatan untuk membantu mengukur kesiapan.",
-        fasilitas: f(["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum", ...umum]) },
-      FULL_PSI: { nama: "Psikotes", label: "Semua formasi",
-        deskripsi: "Kenali bentuk tes psikotes dan latih kecepatan, ketelitian, serta penalaran Anda sebelum SKB. Bisa dipakai pelamar formasi apa pun.",
-        fasilitas: f(["31 latihan: Kraepelin, Pauli, pola gambar, gaya kerja, dan lainnya", "Analisis hasil di setiap tes", "Riwayat hasil untuk melihat perkembangan", `Akses aktif selama ${b} bulan`]) },
-      FULL_SKBPSI: { nama: "SKB Hukum + Psikotes", label: "Siap SKB",
-        deskripsi: "Untuk pelamar formasi hukum yang menyiapkan SKB sekaligus psikotes.",
-        fasilitas: f(["Semua isi Full Akses SKB Hukum", "Semua latihan psikotes", "Pembahasan Try Out dan analisis hasil psikotes", `Akses aktif selama ${b} bulan`]) },
+        deskripsi: "Mulai dari SKD, lalu perdalam materi hukum untuk SKB tanpa membeli paket lagi.",
+        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "Pembahasan, skor per kategori, dan peringkat peserta paket"]) },
+      FULL_PSI: { nama: "Psikotes + TPA", label: "Semua formasi",
+        deskripsi: "Satu paket untuk latihan psikotes dan Tes Potensi Akademik (TPA): kecepatan, ketelitian, verbal, numerik, penalaran, dan gaya kerja.",
+        fasilitas: f(["Latihan TPA: analogi, sinonim, antonim, deret, kuantitatif, dan penalaran", "Latihan psikotes: Kraepelin, Pauli, ketelitian, pola gambar, dan gaya kerja", "31 latihan yang bisa diulang selama masa aktif", "Hasil beserta analisis, dan riwayat untuk melihat perkembangan"]) },
+      FULL_SKBPSI: { nama: "SKB Hukum + Psikotes", label: "Termasuk TPA",
+        deskripsi: "Latih materi hukum sekaligus ketelitian dan penalaranmu. Sudah termasuk latihan Tes Potensi Akademik (TPA).",
+        fasilitas: f(["Semua isi Full Akses SKB Hukum: Try Out, Mini Try Out, dan bank materi", "31 latihan psikotes dan TPA, dari Kraepelin sampai penalaran", "Pembahasan soal hukum serta analisis hasil psikotes"]) },
       PER_TO: { nama: "Beli per Try Out", label: "Satu sesi",
         deskripsi: "Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.",
         fasilitas: f(["Satu Try Out Lengkap pilihanmu", "Pembahasan per soal", "Ranking peserta di paket yang sama", `Akses aktif selama ${b} bulan`]) },
     };
     // setelah penjualan Psikotes dibuka, Paket Komplit berisi tiga program
     if (kode === "FULL_KOMBO" && _harga && _harga.FULL_PSI) {
-      D.FULL_KOMBO = { nama: "Paket Komplit", label: "Paling hemat", deskripsi: "SKD, SKB Hukum, dan Psikotes dalam satu akses, dari seleksi pertama sampai SKB.",
-        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "Semua latihan psikotes dan analisis hasilnya", ...umum]) };
+      D.FULL_KOMBO = { nama: "Paket Komplit SKD + SKB Hukum", label: "Termasuk Psikotes + TPA", deskripsi: "Mulai dari SKD, lanjut memperdalam materi hukum, psikotes, dan Tes Potensi Akademik (TPA) tanpa membeli paket lagi.",
+        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "31 latihan psikotes dan Tes Potensi Akademik (TPA)", "Pembahasan, skor per kategori, dan peringkat peserta paket"]) };
       if (!/psikotes/i.test(nama || "")) nama = "";
     }
+    if (nama === { FULL_PSI: "Psikotes", FULL_SKBPSI: "SKB Hukum + Psikotes" }[kode]) nama = "";   // nama awal di Harga Paket, belum diganti admin
     const r = JSON.parse(JSON.stringify(D[kode] || { nama: kode, label: "", deskripsi: "", fasilitas: [] }));
     if (nama) r.nama = nama;   // nama lama dari Harga Paket
     return r;
   }
+  // Kalimat manfaat dan penjelasan rincian tiap paket Full Akses. "pilih" melanjutkan kalimat "Pilih paket ini jika".
+  const MANFAAT_PAKET = {
+    FULL_SKD: { judul: "Latih SKD, temukan bagian yang paling perlu diulang",
+      cocok: "Kamu yang baru pertama ikut CPNS, atau pernah gagal di SKD dan ingin tahu bagian mana yang harus diperbaiki.",
+      cara: ["Kerjakan satu Try Out Lengkap dengan waktu 100 menit.", "Lihat skor TWK, TIU, dan TKP, lalu baca pembahasannya.", "Ulangi bagian terlemah lewat materi dan Mini Try Out."],
+      alasan: "Latihanmu terarah karena hasil tiap kategori menunjukkan apa yang perlu dipelajari berikutnya.",
+      pilih: "kamu sedang fokus melewati SKD." },
+    FULL_SKB: { judul: "Latihan SKB Hukum yang bisa dipilih per rumpun",
+      cocok: "Pelamar formasi hukum yang ingin berlatih sesuai materi jabatannya, termasuk peradilan umum, agama, dan tata usaha negara.",
+      cara: ["Pilih rumpun yang paling dekat dengan formasimu.", "Kerjakan Mini Try Out untuk satu topik, lalu baca pembahasannya.", "Uji semua rumpun lewat Try Out Lengkap 100 soal."],
+      alasan: "Banyak pembahasan menyertakan dasar hukumnya, jadi kamu bisa membaca langsung aturannya.",
+      pilih: "kamu melamar formasi hukum dan ingin mendalami materi bidangnya." },
+    FULL_PSI: { judul: "Latih kecepatan, ketelitian, verbal, numerik, dan penalaran",
+      cocok: "Pelamar formasi apa pun yang tahapan seleksinya memuat psikotes atau Tes Potensi Akademik (TPA).",
+      cara: ["Coba satu tes untuk mengenal bentuk soal dan waktunya.", "Baca hasil dan analisisnya.", "Ulangi tes itu, lalu bandingkan di Riwayat."],
+      alasan: "Psikotes dan TPA ada dalam satu paket, jadi tidak perlu dibeli terpisah.",
+      catatan: "Hasilnya untuk latihan, bukan hasil psikotes resmi.",
+      pilih: "kamu ingin mengenal bentuk soal psikotes dan TPA sebelum hari tes." },
+    FULL_SKBPSI: { judul: "Perdalam materi hukum, asah ketelitian dan penalaran",
+      cocok: "Pelamar formasi hukum yang SKB-nya memuat psikotes dan TPA, misalnya Calon Hakim.",
+      cara: ["Latih satu rumpun hukum lewat Mini Try Out.", "Selingi dengan satu latihan TPA atau psikotes.", "Tutup dengan Try Out Lengkap SKB Hukum."],
+      alasan: "Materi hukum dan latihan TPA terbuka dengan satu pembelian.",
+      catatan: "Hasil psikotes untuk latihan, bukan hasil resmi.",
+      pilih: "SKB-mu tidak hanya menguji hukum, tetapi juga psikotes dan TPA." },
+    FULL_KOMBO: { judul: "Satu akses, dari latihan SKD sampai SKB",
+      cocok: "Pelamar formasi hukum yang ingin menyiapkan SKD dan SKB sejak awal.",
+      cara: ["Bangun kesiapan TWK, TIU, dan TKP lewat Try Out SKD.", "Lanjutkan ke rumpun hukum sesuai formasimu.", "Tambahkan latihan psikotes dan TPA menjelang SKB."],
+      alasan: "Kamu tidak perlu membeli paket baru saat berpindah dari SKD ke SKB.",
+      catatan: "Hasil psikotes untuk latihan, bukan hasil resmi.",
+      pilih: "kamu melamar formasi hukum dan masih harus melewati SKD." },
+  };
   // versi terbit dari server, digabung dengan bawaan; selalu berhasil (cadangan = bawaan)
   let _konten = null;
   async function kontenPaket() {
@@ -1031,6 +1062,7 @@ try {
       <div class="pk2-badan">
         <div class="pk2-atas">${harga}<p class="pk2-masa">${ico("cal")}${o.satuan ? `Per Try Out, aktif ${BLN_AKTIF()} bulan` : `${BLN_AKTIF()} bulan sejak pembayaran`}</p>${promoInfo}
         ${o.hemat > 0 ? `<p class="pk2-banding">Lebih hemat ${rupiah(o.hemat)} dibanding beli terpisah</p>` : ""}</div>
+        ${MANFAAT_PAKET[kode] ? `<p class="pk2-manfaat">${esc(MANFAAT_PAKET[kode].judul)}</p>` : ""}
         ${isi.deskripsi ? `<p class="pk2-desk">${esc(isi.deskripsi)}</p>` : ""}
         <ul class="pk2-fas" aria-label="Fasilitas ${esc(isi.nama || "")}">${fas.slice(0, 3).map(li).join("")}</ul>
         ${fas.length > 3 ? `<details class="pk2-lagi"><summary>Fasilitas lainnya (${fas.length - 3})</summary><ul class="pk2-fas">${fas.slice(3).map(li).join("")}</ul></details>` : ""}
@@ -1248,6 +1280,6 @@ try {
   window.addEventListener("resize", () => { clearTimeout(jedaLebar); jedaLebar = setTimeout(() => {
     const el = [...document.querySelectorAll(".mt-ok:not(.mt-d)")]; el.forEach((x) => x.classList.remove("mt-lebar")); if (el.length) cekLebar(el); }, 200); });
 
-  window.App = { taksonomi, kartuIklan, urlIklan, kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
+  window.App = { taksonomi, kartuIklan, urlIklan, MANFAAT_PAKET, kontenBawaan, kontenPaket, kartuProduk, GAYA_PRODUK, mt, punyaRumus, cekRumus, potongMath, editorRumus, sisipRumus, panduanRumus, pecahMath, adaMath, siapMath, muatKatex, renderMath, namaTO, namaTopik, bukaDialog, pemilihTopik, tombolTopik, X_SVG, urlGambarKartu, topikMini, segarkanPemilihProgram, laporSoal, tahanGambar, pramuatGambar, rapikanGambar, urlUlang, tombolTema, aturTema, rupiah, harga, sb, rpc, sesi, wajibLogin, profil, masukGoogle, keluar, toast, fmtTgl, fmtDurasi, esc, param, topbar, footer, teksSoal, adaCatatanGambar,
                  pesanError, kodeError, waLink, mdRingan, unduhXlsx, PROGRAM, programAktif, simpanProgram, pasangTema, programDariKode, keyProgram, buatXlsx, ico, jenisLabel, badgeJenis, urutSubtes, tujuanSetelahLogin, PROVINSI, DISCLAIMER_RANKING, K };
 })();

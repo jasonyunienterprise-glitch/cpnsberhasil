@@ -12,13 +12,13 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=71">
-<link rel="stylesheet" href="tampilan.css?v=71">
-<link rel="stylesheet" href="tombol.css?v=71">
-<script src="tampilan.js?v=71"></script>
+<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="tampilan.css?v=72">
+<link rel="stylesheet" href="tombol.css?v=72">
+<script src="tampilan.js?v=72"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=71"></script>
-<script src="app.js?v=71"></script>
+<script src="config.js?v=72"></script>
+<script src="app.js?v=72"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -721,7 +721,7 @@
     ["materi.html?program=" + prog, "book", "Materi", "Baca materi per topik"],
     ["dashboard.html?program=" + prog + "&v=tryout&tipe=MINI", "bolt", "Mini Try Out", "Latihan singkat per topik"],
     ["dashboard.html?program=" + prog + "&v=tryout&tipe=FULL", "clipboard", "Try Out Lengkap", "Simulasi dengan format ujian"],
-    ...(prog === "skb" ? [["psikotes.html?program=psi", "edit", "Psikotes", "Kraepelin, Pauli, dan tes lainnya"]] : []),
+    ...(prog === "skb" ? [["psikotes.html?program=psi", "edit", "Psikotes + TPA", "Kraepelin, Pauli, verbal, numerik"]] : []),
   ].map(([h, ic, j, k]) => `<a class="keg" href="${h}"><span class="keg-ico">${I(ic)}</span><span class="keg-teks"><b>${j}</b><small>${k}</small></span></a>`).join("");
 
   const TIPE_M = { artikel: "Artikel", pdf: "PDF", video: "Video" };

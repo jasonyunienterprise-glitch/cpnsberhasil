@@ -3,7 +3,7 @@ const Psikotes = (() => {
   const M = PsiMesin, esc = App.esc, $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
   let box, D, H = {}, J = null, LAP = [], UID = "", jeda = null, tombolKey = null, jaga = false;
 
-  const KET = { "Kecepatan dan ketelitian": "Kerja cepat dan stabil di bawah tekanan waktu", "Verbal": "Hubungan kata, kosakata, dan pengetahuan", "Angka dan logika": "Berhitung, membaca pola, menarik kesimpulan",
+  const KET = { "Kecepatan dan ketelitian": "Kerja cepat dan stabil di bawah tekanan waktu", "Verbal": "Latihan TPA: hubungan kata, kosakata, dan pengetahuan", "Angka dan logika": "Latihan TPA: berhitung, membaca pola, menarik kesimpulan",
     "Gambar dan ingatan": "Pola visual, ruang, dan daya ingat", "Kepribadian": "Kecenderungan cara bekerja, tanpa jawaban benar atau salah", "Menggambar": "Latihan dan cek mandiri, tanpa skor" };
   const ARTI = { "Ketelitian": ["Lebih melihat gambaran besar daripada rincian", "Cukup teliti saat dibutuhkan", "Rincian menjadi perhatian utama"],
     "Kepemimpinan": ["Lebih nyaman mengikuti arahan", "Mau memimpin bila diminta", "Kuat dorongannya untuk memimpin"],
@@ -25,7 +25,7 @@ const Psikotes = (() => {
 
   function pasang(html, judul) {
     clearInterval(jeda); if (tombolKey) document.removeEventListener("keydown", tombolKey); tombolKey = null; jaga = false;
-    box.innerHTML = html; scrollTo({ top: 0, behavior: "instant" }); document.title = (judul || "Latihan Psikotes") + " — CPNS Berhasil";
+    box.innerHTML = html; scrollTo({ top: 0, behavior: "instant" }); document.title = (judul || "Latihan Psikotes dan TPA") + " — CPNS Berhasil";
     const h = $("h1", box); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
   const pergi = (q, ganti) => { history[ganti ? "replaceState" : "pushState"](null, "", URL0 + q); return rute(); };
@@ -53,14 +53,14 @@ const Psikotes = (() => {
   const bar = (j, waktu = true) => `<div class="ps-bar"><h1>${j}</h1>${waktu ? `<span class="ps-waktu" role="timer" aria-label="Sisa waktu"></span>` : ""}</div>`;
   const kaki = (id) => `<div class="ps-aksi"><a class="btn btn-primary" href="${URL0}&tes=${id}" data-ke="&tes=${id}">Ulangi latihan</a>${J && J.tujuan.length && D.akses && D.riwayat.length ? '<button type="button" class="btn btn-ghost" data-laporan>Buat laporan</button>' : ""}<a class="btn btn-ghost" href="${URL0}" data-ke="">Kembali ke daftar</a></div>`;
   // selama penjualan paket Psikotes belum dibuka, psikotes masih ikut Full Akses SKB Hukum
-  const dijual = () => H.FULL_PSI, namaPaket = () => dijual() ? "paket Psikotes" : "Full Akses SKB Hukum";
+  const dijual = () => H.FULL_PSI, namaPaket = () => dijual() ? "paket Psikotes + TPA" : "Full Akses SKB Hukum";
   const tombolPaket = () => dijual() ? `<a class="btn btn-amber" href="paket.html?program=psi&produk=FULL_PSI">Lihat paket, mulai ${App.rupiah(H.FULL_PSI.harga)}</a>` : '<a class="btn btn-amber" href="paket.html?program=skb">Lihat Full Akses</a>';
 
   // ---------- daftar tes ----------
   const isiTes = (t) => [t.jumlah ? t.jumlah + (t.jenis === "pasangan" ? " pasangan" : t.jenis === "disc" ? " nomor" : " soal") : "", t.menit ? t.menit + " menit" : ""].filter(Boolean).join(", ");
   function menu() {
     const grup = [...new Set(D.tes.map((t) => t.grup))], akhir = (id) => D.riwayat.find((r) => r.tes_id === id), gratis = D.tes.filter((t) => t.gratis && t.aktif).map((t) => t.nama);
-    pasang(`<header class="ph"><h1>Latihan Psikotes</h1><p>Pilih satu tes, kerjakan dengan waktu, lalu baca hasil dan analisisnya.</p></header>
+    pasang(`<header class="ph"><h1>Latihan Psikotes dan TPA</h1><p>Sudah termasuk latihan Tes Potensi Akademik (TPA). Pilih satu tes, kerjakan dengan waktu, lalu baca hasil dan analisisnya.</p></header>
       ${D.akses || !D.tes.length ? "" : `<div class="card ps-kunci"><p><b>${gratis.length ? esc(gratis.join(" dan ")) + " bisa dicoba gratis." : `Semua tes terbuka dengan ${namaPaket()}.`}</b>${gratis.length ? " Tes lainnya" + (J && J.tujuan.length ? " dan laporan lengkap" : "") + ` terbuka dengan ${namaPaket()}.` : ""}</p>${tombolPaket()}</div>`}
       ${kartuTujuan()}
       ${grup.map((g) => `<section class="ps-grup"><div><h2>${esc(g)}</h2><p>${KET[g] || ""}</p></div><ul>${D.tes.filter((t) => t.grup === g).map((t) => { const r = akhir(t.id), i = isiTes(t);

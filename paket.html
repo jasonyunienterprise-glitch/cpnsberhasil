@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paket &amp; Pembelian — CPNS Berhasil</title>
-<meta name="description" content="Paket Try Out SKD dan SKB Hukum CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket.">
+<meta name="description" content="Paket SKD, SKB Hukum, serta Psikotes dan TPA CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="CPNS Berhasil"><meta property="og:locale" content="id_ID">
-<meta property="og:title" content="Paket &amp;amp; Pembelian — CPNS Berhasil"><meta property="og:description" content="Paket Try Out SKD dan SKB Hukum CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket."><meta property="og:url" content="https://cpnsberhasil.com/paket.html">
+<meta property="og:title" content="Paket &amp;amp; Pembelian — CPNS Berhasil"><meta property="og:description" content="Paket SKD, SKB Hukum, serta Psikotes dan TPA CPNS Berhasil: harga, masa aktif, dan fasilitas tiap paket."><meta property="og:url" content="https://cpnsberhasil.com/paket.html">
 <meta property="og:image" content="https://cpnsberhasil.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CPNS Berhasil: latihan Try Out SKD dan SKB Hukum dengan sistem CAT">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://cpnsberhasil.com/paket.html">
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=71">
-<link rel="stylesheet" href="tombol.css?v=71">
-<script src="tampilan.js?v=71"></script>
+<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="tombol.css?v=72">
+<script src="tampilan.js?v=72"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=71"></script>
-<script src="app.js?v=71"></script>
-<script src="ulasan.js?v=71"></script>
+<script src="config.js?v=72"></script>
+<script src="app.js?v=72"></script>
+<script src="ulasan.js?v=72"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -45,6 +45,12 @@
     <h2 style="margin:22px 0 12px">Full akses</h2>
     <div class="pk2-grid" id="paketGrid"><div class="loading small">Memuat…</div></div>
 
+    <section class="pp-semua hidden" id="bandingSemua" aria-labelledby="judulSemua">
+      <h2 id="judulSemua">Pilih sesuai tahap seleksimu</h2>
+      <ul class="pp-pilih" id="pilihJika"></ul>
+      <div class="pp-semua-wrap" tabindex="0" role="region" aria-labelledby="judulSemua"><table class="pp-semua-tabel" id="tabelSemua"></table></div>
+    </section>
+
     <section class="hidden" id="bdlWrap" aria-labelledby="judulBdl">
       <h2 id="judulBdl" style="margin:22px 0 12px">Bundling Try Out</h2>
       <div class="bdl-grid" id="bdlGrid"></div>
@@ -66,7 +72,7 @@
     <section class="card faq" style="margin-top:22px">
       <h2>Pertanyaan umum</h2>
       <details><summary>Cara bayarnya bagaimana?</summary><p>Saat ini pembelian dilayani lewat WhatsApp admin. Pilih paket, lalu tekan "Pesan lewat WhatsApp admin": nama paket, harga, dan email akunmu sudah terisi di pesan. Admin membuka akses ke akunmu setelah pembayaran diterima. Pembayaran otomatis lewat QRIS dan virtual account sedang disiapkan.</p></details>
-      <details><summary>Apa maksud "TO Batch 1 sampai selesai"?</summary><p>Semua try out program tersebut terbuka, termasuk batch baru yang rilis selama masa aktif paket Anda.</p></details>
+      <details><summary>Apa maksud "TO Batch 1 sampai selesai"?</summary><p>Semua try out program tersebut terbuka, termasuk batch baru yang rilis selama masa aktif paketmu.</p></details>
       <details><summary>Kapan masa aktif dihitung?</summary><p id="faqMasa"></p></details>
       <details><summary>Sudah beli satuan Try Out, lalu ingin upgrade ke Full Akses?</summary><p>Bisa. Hubungi admin lewat WhatsApp untuk dibantu.</p></details>
     </section>
@@ -131,7 +137,7 @@
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: false });
   App.footer($("foot"));
   const BLN = K.MASA_AKTIF_BULAN || 12;
-  $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran, cukup sampai tahap SKB.`;
+  $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran.`;
   $("faqMasa").textContent = `Sejak pembayaran berhasil, selama ${BLN} bulan. Tanggal berakhirnya tampil di "Paket saya".`;
   $("btnBanding").innerHTML = `${I("layers")}<span>Bandingkan paket</span>`;
   $("btnVoucher").innerHTML = `${I("ticket")}<span>Punya Voucher?</span>`;
@@ -147,8 +153,8 @@
   const fasAktif = (k) => (isi(k).fasilitas || []).filter((x) => x && x.tampil !== false && String(x.teks || "").trim()).map((x) => x.teks);
   const PROG_PRODUK = { FULL_SKD: ["skd"], FULL_SKB: ["skb"], FULL_KOMBO: ["skd", "skb", ...(H.FULL_PSI ? ["psi"] : [])], FULL_PSI: ["psi"], FULL_SKBPSI: ["skb", "psi"] };
   const SASARAN = { FULL_SKD: "Peserta yang fokus menyiapkan SKD", FULL_SKB: "Peserta yang menyiapkan SKB Hukum",
-    FULL_KOMBO: H.FULL_PSI ? "Peserta yang menyiapkan SKD, SKB Hukum, dan psikotes" : "Peserta yang menyiapkan SKD sekaligus SKB Hukum",
-    FULL_PSI: "Peserta formasi apa pun yang akan mengikuti psikotes", FULL_SKBPSI: "Peserta formasi hukum yang menyiapkan SKB dan psikotes", PER_TO: "Peserta yang ingin mencoba satu Try Out dulu" };
+    FULL_KOMBO: H.FULL_PSI ? "Peserta yang menyiapkan SKD, SKB Hukum, psikotes, dan TPA" : "Peserta yang menyiapkan SKD sekaligus SKB Hukum",
+    FULL_PSI: "Peserta formasi apa pun yang akan mengikuti psikotes atau TPA", FULL_SKBPSI: "Peserta formasi hukum yang menyiapkan SKB, psikotes, dan TPA", PER_TO: "Peserta yang ingin mencoba satu Try Out dulu" };
   // selisih paket gabungan hanya bila benar lebih murah dari membeli tiap programnya sendiri
   const SATU = { skd: "FULL_SKD", skb: "FULL_SKB", psi: "FULL_PSI" };
   const hemat = (k) => {
@@ -175,8 +181,8 @@
   function gambarSaya() {
     const programFull = new Set(full.map((x) => x.program_akses));
     const dipunyai = tryouts.filter((t) => t.punya_akses && t.mode_akses !== "gratis" && !programFull.has(t.program));
-    const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: x.program_akses === "PSI" ? "Semua tes psikotes dan analisis hasilnya" : "Semua Try Out, Mini Try Out, dan materi" + (x.psikotes ? ", termasuk Psikotes" : ""),
-                     tb: x.program_akses === "PSI" ? "Buka Psikotes" : "", href: x.program_akses === "PSI" ? "psikotes.html?program=psi" : `dashboard.html?program=${App.programDariKode(x.program_akses)}&v=tryout` })),
+    const baris = [...full.map((x) => ({ judul: x.judul, berakhir: x.berakhir, ket: x.program_akses === "PSI" ? "Semua latihan psikotes dan TPA" : "Semua Try Out, Mini Try Out, dan materi" + (x.psikotes ? ", termasuk Psikotes + TPA" : ""),
+                     tb: x.program_akses === "PSI" ? "Buka Psikotes + TPA" : "", href: x.program_akses === "PSI" ? "psikotes.html?program=psi" : `dashboard.html?program=${App.programDariKode(x.program_akses)}&v=tryout` })),
                    ...dipunyai.map((t) => ({ judul: t.judul, berakhir: t.akses_berakhir,
                      href: `dashboard.html?program=${progTo(t)}&v=tryout&tipe=${t.tipe === "MINI" ? "MINI" : "FULL"}&t=${t.id}` }))];
     $("paketSayaWrap").classList.toggle("hidden", !baris.length);
@@ -189,12 +195,39 @@
   // ----- kartu Full Akses -----
   function tombolKartu(k) {
     if (dimiliki(k)) return `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>
-      ${k === "FULL_PSI" ? '<a class="btn btn-ghost" href="psikotes.html?program=psi">Buka Psikotes</a>' : `<a class="btn btn-ghost" href="dashboard.html?program=${PROG_PRODUK[k][0]}&v=tryout">Buka Try Out</a>`}`;
+      ${k === "FULL_PSI" ? '<a class="btn btn-ghost" href="psikotes.html?program=psi">Buka Psikotes + TPA</a>' : `<a class="btn btn-ghost" href="dashboard.html?program=${PROG_PRODUK[k][0]}&v=tryout">Buka Try Out</a>`}`;
     return `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-rinci="${k}" aria-haspopup="dialog">Lihat rincian<span class="sr-only"> ${esc(nama(k))}</span></button>`;
   }
   function gambarKartu() {
     $("paketGrid").innerHTML = FULL.length ? FULL.map((k) => App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), tombol: tombolKartu(k) })).join("")
       : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
+  }
+
+  // ----- Perbandingan semua paket: isi dibaca dari program yang benar-benar dibuka tiap paket -----
+  const punyaProg = (k, p) => (PROG_PRODUK[k] || []).includes(p), adaTo = (k) => punyaProg(k, "skd") || punyaProg(k, "skb");
+  const BARIS_AKSES = [["Try Out dan materi SKD", (k) => punyaProg(k, "skd")], ["Try Out dan materi SKB Hukum", (k) => punyaProg(k, "skb")], ["Latihan psikotes", (k) => punyaProg(k, "psi")],
+    ["Latihan TPA", (k) => punyaProg(k, "psi")], ["Pembahasan dan peringkat Try Out", adaTo], ["Analisis hasil psikotes", (k) => punyaProg(k, "psi")]];
+  const tandaAkses = (v) => v ? `<span class="pp-ya">${I("check")}<span class="sr-only">Termasuk</span></span>` : '<span class="pp-tidak"><span aria-hidden="true">–</span><span class="sr-only">Tidak termasuk</span></span>';
+  function gambarSemuaPaket() {
+    $("bandingSemua").classList.toggle("hidden", FULL.length < 2); if (FULL.length < 2) return;
+    $("pilihJika").innerHTML = FULL.map((k) => `<li><b>${esc(nama(k))}</b><span>Pilih paket ini jika ${esc(App.MANFAAT_PAKET[k].pilih)}</span></li>`).join("");
+    $("tabelSemua").innerHTML = `<caption class="sr-only">Isi, harga, dan masa akses semua paket Full Akses</caption><thead><tr><td></td>${FULL.map((k) => `<th scope="col">${esc(nama(k))}</th>`).join("")}</tr></thead><tbody>
+      ${BARIS_AKSES.map(([t, f]) => `<tr><th scope="row">${t}</th>${FULL.map((k) => `<td>${tandaAkses(f(k))}</td>`).join("")}</tr>`).join("")}
+      <tr><th scope="row">Harga</th>${FULL.map((k) => `<td><b>${rp(H[k].harga)}</b></td>`).join("")}</tr>
+      <tr><th scope="row">Masa akses</th>${FULL.map(() => `<td>${BLN} bulan</td>`).join("")}</tr></tbody>`;
+  }
+  gambarSemuaPaket();
+  // Rincian: siapa yang cocok, jumlah latihan saat ini (dari katalog), cara memakai, alasan memilih
+  function jelaskan(k) {
+    const m = App.MANFAAT_PAKET[k]; if (!m) return "";
+    const hit = (p, tipe) => tryouts.filter((t) => progTo(t) === p && !t.perlu_voucher && t.jumlah_soal > 0 && (t.tipe === "MINI") === (tipe === "MINI")).length;
+    const isiKini = (PROG_PRODUK[k] || []).map((p) => p === "psi" ? "31 latihan psikotes dan TPA" : hit(p, "FULL") ? `${hit(p, "FULL")} Try Out Lengkap dan ${hit(p, "MINI")} Mini Try Out ${App.PROGRAM[p].nama}` : "").filter(Boolean);
+    return `<div class="pp-jelas"><h3>Cocok untuk</h3><p>${esc(m.cocok)}</p>
+      ${isiKini.length ? `<h3>Yang terbuka sekarang</h3><ul>${isiKini.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+      ${punyaProg(k, "psi") ? "<p><b>Sudah termasuk latihan Tes Potensi Akademik (TPA).</b></p>" : ""}
+      <h3>Cara memakainya</h3><ol>${m.cara.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      <h3>Kenapa paket ini</h3><p>${esc(m.alasan)}${hemat(k) ? ` Lebih hemat ${rp(hemat(k))} dibanding membeli tiap paketnya.` : ""}</p>
+      ${m.catatan && punyaProg(k, "psi") ? `<p class="small muted">${esc(m.catatan)}</p>` : ""}</div>`;
   }
 
   // ----- Potongan dari review (v3_31) -----
@@ -319,10 +352,10 @@
   // Sejajarkan baris harga/masa aktif dan deskripsi antar-kartu bila kartu berdampingan
   function sejajarkan() {
     const g = $("paketGrid"), q = (s) => [...g.querySelectorAll(s)];
-    const harga = q(".pk2-harga"), atas = q(".pk2-atas"), desk = q(".pk2-desk");
-    [...harga, ...atas, ...desk].forEach((x) => (x.style.minHeight = ""));
+    const harga = q(".pk2-harga"), atas = q(".pk2-atas"), manfaat = q(".pk2-manfaat"), desk = q(".pk2-desk");
+    [...harga, ...atas, ...manfaat, ...desk].forEach((x) => (x.style.minHeight = ""));
     const kartu = q(".pk2"), baris = [...new Set(kartu.map((x) => x.offsetTop))].map((t) => kartu.filter((x) => x.offsetTop === t)).filter((b) => b.length > 1);
-    for (const daftar of [harga, atas, desk]) for (const b of baris) {
+    for (const daftar of [harga, atas, manfaat, desk]) for (const b of baris) {
       const isi = daftar.filter((x) => b.includes(x.closest(".pk2"))), t = Math.max(0, ...isi.map((x) => x.getBoundingClientRect().height));
       isi.forEach((x) => (x.style.minHeight = t + "px"));
     }
@@ -357,12 +390,12 @@
     const adaPsi = (PROG_PRODUK[k] || []).includes("psi"), to = (PROG_PRODUK[k] || []).filter((g) => g !== "psi").map((g) => App.PROGRAM[g].nama);
     const catatan = (PROG_PRODUK[k] || []).length > 1 && bag.length && !sudah
       ? `<p class="pp-syarat"><b>Kamu sudah punya akses ${bag.map((g) => App.PROGRAM[g].nama).join(" dan ")}.</b> Untuk menambah program lain dengan harga penyesuaian, hubungi admin lewat WhatsApp.</p>`
-      : k === "FULL_SKB" && H.FULL_PSI && !sudah ? `<p class="pp-syarat">Paket ini belum termasuk Psikotes.${H.FULL_SKBPSI ? ` Untuk keduanya, pilih ${esc(nama("FULL_SKBPSI"))}.` : ""}</p>` : "";
+      : k === "FULL_SKB" && H.FULL_PSI && !sudah ? `<p class="pp-syarat">Paket ini belum termasuk latihan psikotes dan TPA.${H.FULL_SKBPSI ? ` Untuk keduanya, pilih ${esc(nama("FULL_SKBPSI"))}.` : ""}</p>` : "";
     const tombol = sudah ? `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>`
       : k === "PER_TO" ? `<button class="btn btn-primary" type="button" data-pilih-to>Pilih Try Out</button>`
       : `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-beli="${k}">Beli ${esc(nama(k))}</button>`;
-    $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + catatan +
-      `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `${to.length ? `Berlaku untuk seluruh Try Out ${to.join(" dan ")}, termasuk batch baru selama masa aktif.` : ""}${adaPsi ? " Semua tes psikotes bisa diulang selama masa aktif." : ""}`.trim()}
+    $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + jelaskan(k) + catatan +
+      `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `${to.length ? `Berlaku untuk seluruh Try Out ${to.join(" dan ")}, termasuk batch baru selama masa aktif.` : ""}${adaPsi ? " Semua latihan psikotes dan TPA bisa diulang selama masa aktif." : ""}`.trim()}
         Masa aktif ${BLN} bulan sejak pembayaran berhasil. ${email ? `Akses dibuka ke akun ${esc(email)}.` : "Akses dibuka ke akun yang kamu pakai saat membeli."}</p>`;
     $("mRinciJudul").textContent = "Rincian " + nama(k);
     const d = $("mRinciIsi").querySelector("details"); if (d) d.open = true;
@@ -381,6 +414,7 @@
       <tr><th scope="row">Harga</th>${sel(hargaTeks)}</tr>
       <tr><th scope="row">Masa akses</th>${sel((k) => k === "PER_TO" ? `Per Try Out, aktif ${BLN} bulan` : `${BLN} bulan sejak pembayaran`)}</tr>
       <tr><th scope="row">Cocok untuk</th>${sel((k) => esc(SASARAN[k] || ""))}</tr>
+      ${ks.includes("PER_TO") ? "" : BARIS_AKSES.map(([t, f]) => `<tr><th scope="row">${t}</th>${sel((k) => tandaAkses(f(k)))}</tr>`).join("")}
       <tr><th scope="row">Fasilitas</th>${sel((k) => `<ul>${fasAktif(k).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`)}</tr>
       <tr><th scope="row"><span class="sr-only">Rincian</span></th>${sel((k) => dimiliki(k) ? `<span class="pp-aktif">${I("check")}Akses aktif</span>` : `<button class="btn btn-ghost btn-sm" type="button" data-rinci="${k}" data-dari-banding>Lihat rincian</button>`)}</tr></tbody>`;
   }

@@ -2740,3 +2740,24 @@ html.gelap .pb-sub button.on,html.gelap .pb-saring summary{color:var(--ink)}
 body.sb-mini .sb-nav a.sb-anak{padding-left:0}
 .menu a.menu-psi[aria-current=page]{background:var(--sky)}
 @media(min-width:1024px){body.has-sidebar .menu a.menu-psi{display:none!important}}
+
+/* ---------- Copy paket: kalimat manfaat, perbandingan semua paket, penjelasan rincian ---------- */
+.pk2-manfaat{margin:0;font-weight:700;font-size:16.5px;line-height:1.35;color:var(--ink);text-wrap:balance}
+.pp-semua{margin-top:32px}
+.pp-semua h2{margin:0 0 12px}
+.pp-pilih{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--line)}
+.pp-pilih li{display:grid;gap:2px 24px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pp-pilih span{color:var(--muted)}
+@media(min-width:760px){.pp-pilih li{grid-template-columns:260px 1fr}}
+.pp-semua-wrap,.pp-banding-wrap{position:relative}   /* teks khusus pembaca layar tidak melebarkan halaman */
+.pp-semua-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.pp-semua-tabel{width:100%;min-width:760px;border-collapse:collapse;font-size:14.5px}
+.pp-semua-tabel th,.pp-semua-tabel td{padding:12px 10px;text-align:center;vertical-align:middle;border-top:1px solid var(--line);background:none;color:var(--ink);text-transform:none;letter-spacing:0}
+.pp-semua-tabel thead th,.pp-semua-tabel thead td{border-top:0;vertical-align:bottom;font-weight:700;line-height:1.3}
+.pp-semua-tabel tr>:first-child{position:sticky;left:0;z-index:1;width:170px;min-width:130px;text-align:left;background:var(--card);font-weight:600}
+.pp-ya svg{width:20px;height:20px;color:var(--ok,#0a7a4b);vertical-align:middle}
+.pp-tidak{color:var(--muted)}
+.pp-jelas{display:grid;gap:4px;margin:0;padding:0 22px 4px}
+.pp-jelas h3{margin:12px 0 0;font-size:16px}
+.pp-jelas p,.pp-jelas ul,.pp-jelas ol{margin:0;line-height:1.55}
+.pp-jelas ul,.pp-jelas ol{padding-left:20px}
