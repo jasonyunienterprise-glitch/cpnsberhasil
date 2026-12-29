@@ -6,10 +6,10 @@ do $$
 declare r record; v jsonb;
 begin
   for r in select * from (values
-    ('FULL_SKD', 'Untuk kamu yang baru mulai atau ingin mencoba SKD lagi. Latih TWK, TIU, dan TKP dengan waktu berjalan, lalu lihat skor tiap kategorinya.',
-      array['15+ Try Out Lengkap: 110 soal dalam 100 menit, termasuk batch baru', '20+ Mini Try Out untuk mengulang satu bagian dalam waktu singkat', 'Skor TWK, TIU, dan TKP untuk menentukan materi yang perlu diulang', 'Pembahasan soal dan bank materi SKD', 'Peringkat sesama peserta paket']),
-    ('FULL_SKB', 'Untuk pelamar formasi hukum. Pilih latihan dari pidana, perdata, hukum acara, tata negara, hingga peradilan agama sesuai kebutuhan jabatanmu.',
-      array['10 Try Out Lengkap: 100 soal dalam 90 menit, termasuk batch baru', '60+ Mini Try Out per rumpun, dari KUHP Nasional sampai hukum acara', 'Pembahasan soal, banyak yang menyertakan dasar hukumnya', 'Bank materi SKB Hukum yang tersusun per rumpun', 'Peringkat sesama peserta paket'])
+    ('FULL_SKD', 'Simulasi 110 soal dalam 100 menit, lengkap dengan skor TWK, TIU, dan TKP. Untuk kamu yang baru mulai maupun yang ingin mencoba lagi.',
+      array['Simulasi penuh: 15+ Try Out Lengkap, termasuk batch baru', 'Latihan singkat: 20+ Mini Try Out untuk memperbaiki satu bagian', 'Skor per kategori: tahu materi mana yang perlu diulang lebih dulu', 'Pembahasan soal dan bank materi untuk memahami yang masih keliru', 'Peringkat: lihat posisimu di antara peserta paket']),
+    ('FULL_SKB', 'Dari pidana dan perdata sampai peradilan agama. Pilih rumpun yang kamu butuhkan, kerjakan latihannya, lalu pelajari pembahasannya.',
+      array['Simulasi penuh: 10 Try Out Lengkap, 100 soal dalam 90 menit, termasuk batch baru', 'Latihan per rumpun: 60+ Mini Try Out, dari KUHP Nasional sampai hukum acara', 'Pembahasan soal, banyak yang disertai dasar hukumnya', 'Bank materi per rumpun, mudah dicari saat kamu mengulang', 'Peringkat: lihat posisimu di antara peserta paket'])
   ) x(kode, deskripsi, fas) loop
     select public._cek_konten(k.terbit || jsonb_build_object('deskripsi', r.deskripsi, 'fasilitas', to_jsonb(r.fas)), true) into v
       from public.konten_paket k where k.kode = r.kode and k.terbit is not null for update;

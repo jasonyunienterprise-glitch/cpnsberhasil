@@ -46,7 +46,7 @@
     <div class="pk2-grid" id="paketGrid"><div class="loading small">Memuat…</div></div>
 
     <section class="pp-semua hidden" id="bandingSemua" aria-labelledby="judulSemua">
-      <h2 id="judulSemua">Pilih sesuai tahap seleksimu</h2>
+      <h2 id="judulSemua">Paket mana yang cocok untukmu?</h2>
       <ul class="pp-pilih" id="pilihJika"></ul>
       <div class="pp-semua-wrap" tabindex="0" role="region" aria-labelledby="judulSemua"><table class="pp-semua-tabel" id="tabelSemua"></table></div>
     </section>
@@ -137,7 +137,7 @@
   App.topbar($("top"), { sesi: s, admin: p && p.is_admin, program: prog, switcher: false });
   App.footer($("foot"));
   const BLN = K.MASA_AKTIF_BULAN || 12;
-  $("subJudul").textContent = `Semua paket aktif ${BLN} bulan sejak pembayaran.`;
+  $("subJudul").textContent = `Pilih latihan sesuai tahap seleksimu. Semua paket aktif ${BLN} bulan sejak pembayaran.`;
   $("faqMasa").textContent = `Sejak pembayaran berhasil, selama ${BLN} bulan. Tanggal berakhirnya tampil di "Paket saya".`;
   $("btnBanding").innerHTML = `${I("layers")}<span>Bandingkan paket</span>`;
   $("btnVoucher").innerHTML = `${I("ticket")}<span>Punya Voucher?</span>`;
