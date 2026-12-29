@@ -13,14 +13,14 @@
 <link rel="preload" href="vendor/plus-jakarta-sans/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=70">
-<link rel="stylesheet" href="tombol.css?v=70">
-<link rel="stylesheet" href="beranda.css?v=70">
-<script src="tampilan.js?v=70"></script>
+<link rel="stylesheet" href="style.css?v=71">
+<link rel="stylesheet" href="tombol.css?v=71">
+<link rel="stylesheet" href="beranda.css?v=71">
+<script src="tampilan.js?v=71"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
-<script src="config.js?v=70"></script>
-<script src="app.js?v=70"></script>
-<script src="ulasan.js?v=70"></script>
+<script src="config.js?v=71"></script>
+<script src="app.js?v=71"></script>
+<script src="ulasan.js?v=71"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -110,7 +110,7 @@
 <section class="bag" id="paket" aria-labelledby="pkJ">
   <div class="lebar">
     <h2 id="pkJ">Paket Full Akses</h2>
-    <p class="antar">Bayar sekali, lalu semua Try Out di program itu terbuka.</p>
+    <p class="antar">Bayar sekali, lalu semua latihan di program itu terbuka.</p>
     <ul class="bd-paket" id="bdPaket"><li><p>Memuat harga…</p></li></ul>
     <a class="taut" href="paket.html" style="margin-top:14px">Bandingkan semua paket dan beli per Try Out</a>
     <div class="iklan-beranda hidden" id="iklanBeranda" role="region" aria-label="Promo"></div>
@@ -176,7 +176,7 @@
   }
   // Paket Full Akses: nama, deskripsi, dan harga dari Admin → Harga Paket. Paket yang belum dijual tidak ada di daftar harga.
   Promise.all([App.harga(), App.kontenPaket()]).then(([H, isi]) => {
-    const box = document.getElementById("bdPaket"), l = ["FULL_SKD", "FULL_SKB", "FULL_KOMBO"].filter((k) => H[k]), pr = { FULL_SKD: "skd", FULL_SKB: "skb", FULL_KOMBO: "skd" };
+    const box = document.getElementById("bdPaket"), l = ["FULL_SKD", "FULL_SKB", "FULL_PSI", "FULL_SKBPSI", "FULL_KOMBO"].filter((k) => H[k]), pr = { FULL_SKD: "skd", FULL_SKB: "skb", FULL_PSI: "psi", FULL_SKBPSI: "skb", FULL_KOMBO: "skd" };
     if (!l.length) throw 0;
     box.innerHTML = l.map((k) => { const h = H[k], p = h.promo_aktif && h.harga < h.harga_dasar; return `<li><div><h3>${App.esc(isi[k].nama)}</h3><p>${App.esc(isi[k].deskripsi || "")}</p></div>
       <div class="bd-harga">${p ? `<s><span class="sr-only">Harga normal </span>${App.rupiah(h.harga_dasar)}</s>` : ""}${App.rupiah(h.harga)}<small>${App.K.MASA_AKTIF_BULAN || 12} bulan akses</small></div>

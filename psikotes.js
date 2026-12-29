@@ -75,7 +75,7 @@ const Psikotes = (() => {
     const bisa = J && J.tujuan.length && D.akses && D.riwayat.length;
     pasang(`<header class="ph"><h1>Laporan</h1><p>Gabungan hasil tes Anda, dibandingkan dengan tujuan yang Anda pilih.</p></header>
       ${LAP.length ? `${kartuTujuan()}<section class="ps-grup"><div><h2>Laporan Anda</h2><p>Isinya tetap seperti saat dibuat</p></div><ul>${LAP.map((l) => `<li class="ps-baris"><div><b>${esc(l.nama)}</b><span>${App.fmtTgl(l.dibuat)}${l.formasi ? ". " + esc(l.formasi) : ""}</span></div><a class="btn btn-ghost btn-sm" href="${URL0}&laporan=${l.id}" data-ke="&laporan=${l.id}" aria-label="Lihat laporan ${esc(l.nama)}, ${App.fmtTgl(l.dibuat)}">Lihat</a></li>`).join("")}</ul></section>`
-        : !D.akses ? kosong("Belum ada laporan", `Laporan pribadi terbuka dengan ${namaPaket()}.`, tombolPaket())
+        : !D.akses ? kosong("Belum ada laporan", J && J.tujuan.length ? `Laporan pribadi terbuka dengan ${namaPaket()}.` : "Laporan sedang disiapkan.", J && J.tujuan.length ? tombolPaket() : keTes)
         : bisa ? kartuTujuan() : kosong("Belum ada laporan", J && J.tujuan.length ? "Kerjakan minimal satu tes, lalu buat laporan dari hasilnya." : "Laporan sedang disiapkan. Hasil tes Anda tetap tersimpan di Riwayat.", keTes)}`, "Laporan Psikotes");
   }
   function halRiwayat() {

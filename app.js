@@ -969,10 +969,10 @@ try {
         fasilitas: f(["Seluruh Try Out SKD + SKB Hukum Batch 1 hingga selesai", "Seluruh Mini Try Out SKD + SKB Hukum", "Seluruh materi SKD + SKB Hukum", ...umum]) },
       FULL_PSI: { nama: "Psikotes", label: "Semua formasi",
         deskripsi: "Kenali bentuk tes psikotes dan latih kecepatan, ketelitian, serta penalaran Anda sebelum SKB. Bisa dipakai pelamar formasi apa pun.",
-        fasilitas: f(["31 latihan: Kraepelin, Pauli, pola gambar, gaya kerja, dan lainnya", "Analisis hasil di setiap tes", "Laporan pribadi sesuai tujuan formasi", `Akses aktif selama ${b} bulan`]) },
+        fasilitas: f(["31 latihan: Kraepelin, Pauli, pola gambar, gaya kerja, dan lainnya", "Analisis hasil di setiap tes", "Riwayat hasil untuk melihat perkembangan", `Akses aktif selama ${b} bulan`]) },
       FULL_SKBPSI: { nama: "SKB Hukum + Psikotes", label: "Siap SKB",
         deskripsi: "Untuk pelamar formasi hukum yang menyiapkan SKB sekaligus psikotes.",
-        fasilitas: f(["Semua isi Full Akses SKB Hukum", "Semua latihan psikotes", "Laporan psikotes pribadi", `Akses aktif selama ${b} bulan`]) },
+        fasilitas: f(["Semua isi Full Akses SKB Hukum", "Semua latihan psikotes", "Pembahasan Try Out dan analisis hasil psikotes", `Akses aktif selama ${b} bulan`]) },
       PER_TO: { nama: "Beli per Try Out", label: "Satu sesi",
         deskripsi: "Cocok untuk mencoba dulu. Akses satu TO beserta pembahasan dan ranking.",
         fasilitas: f(["Satu Try Out Lengkap pilihanmu", "Pembahasan per soal", "Ranking peserta di paket yang sama", `Akses aktif selama ${b} bulan`]) },
@@ -980,7 +980,7 @@ try {
     // setelah penjualan Psikotes dibuka, Paket Komplit berisi tiga program
     if (kode === "FULL_KOMBO" && _harga && _harga.FULL_PSI) {
       D.FULL_KOMBO = { nama: "Paket Komplit", label: "Paling hemat", deskripsi: "SKD, SKB Hukum, dan Psikotes dalam satu akses, dari seleksi pertama sampai SKB.",
-        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "Semua latihan psikotes dan laporan pribadi", ...umum]) };
+        fasilitas: f(["Semua isi Full Akses SKD", "Semua isi Full Akses SKB Hukum", "Semua latihan psikotes dan analisis hasilnya", ...umum]) };
       if (!/psikotes/i.test(nama || "")) nama = "";
     }
     const r = JSON.parse(JSON.stringify(D[kode] || { nama: kode, label: "", deskripsi: "", fasilitas: [] }));
