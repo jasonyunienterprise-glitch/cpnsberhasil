@@ -7,6 +7,8 @@ window.TAMPILAN = {
   analisis: true,  // Analisis per topik dan Materi terkait
   latihan: true,   // Latihan lanjutan
   tombol: true,    // Bentuk tombol baru di semua halaman peserta (tombol.css)
+  akses: true,     // Urutan akses, jalur voucher, dan kartu katalog (akses-katalog.js)
+  materi: true,    // Kartu materi terbuka dan terkunci
 };
 (function () {
   const T = window.TAMPILAN;

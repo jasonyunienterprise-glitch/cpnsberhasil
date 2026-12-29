@@ -1,0 +1,100 @@
+/* Katalog Try Out dan daftar Materi: status akses, tombol, dan jalur voucher.
+   Dimuat di dashboard.html, materi.html, dan simulasi.html. TIDAK dimuat di ruang ujian. */
+:root{--ak-aksi:#103B80;--ak-aksi-2:#0C2F68;--ak-pasif:#475569;--ak-pasif-bg:#F1F5F9;--ak-ok:#116044;--ak-ok-bg:#E7F5ED;--ak-jalan:#744500;--ak-jalan-bg:#FFF3D1;
+  --ak-v:#744500;--ak-v-garis:#A36C16;--ak-v-bg:#FFFAEC;--ak-v-isi:#FFD477;--ak-v-isi-2:#FFC94F;--ak-v-teks:#382600;--ak-kunci-bg:#F3F5F7;--ak-kunci-garis:#8492A6;--ak-r:14px}
+body.tema-skb{--ak-aksi:#074B39;--ak-aksi-2:#053A2C}
+html.gelap{--ak-pasif:#C3CCDA;--ak-pasif-bg:#253044;--ak-ok:#7FDDB0;--ak-ok-bg:#12301F;--ak-jalan:#F5C451;--ak-jalan-bg:#33280D;
+  --ak-v:#F5C451;--ak-v-garis:#A9812F;--ak-v-bg:#241D0B;--ak-kunci-bg:#0F1726;--ak-kunci-garis:#66758F}
+html.gelap body{--ak-aksi:#2F60CB;--ak-aksi-2:#3A6CD8}
+html.gelap body.tema-skb{--ak-aksi:#1B705A;--ak-aksi-2:#217F67}
+
+/* status: penanda pasif, bukan tombol */
+.ak-status{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:2px 9px;border-radius:7px;font-size:14px;font-weight:600;line-height:1.35;background:var(--ak-pasif-bg);color:var(--ak-pasif);cursor:default}
+.ak-status svg{width:15px;height:15px;flex:none;fill:none}
+.ak-status.ak-ok{background:var(--ak-ok-bg);color:var(--ak-ok)}
+.ak-status.ak-jalan{background:var(--ak-jalan-bg);color:var(--ak-jalan)}
+
+/* tombol. Bentuk sama di semua kelompok, warnanya menandai peran */
+html .btn.ak-btn{min-height:46px;padding:9px 18px;border-radius:var(--ak-r);border:1.5px solid transparent;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;box-shadow:none;transition:background-color .22s,border-color .22s,transform .22s var(--ease,ease)}
+html .btn.btn.btn.ak-btn,html .btn.btn.btn.ak-btn:focus-visible{border-radius:var(--ak-r);min-height:46px}
+html .btn.ak-btn svg{width:18px;height:18px;flex:none;fill:none}
+html .btn.ak-utama{background:var(--ak-aksi);color:#fff}
+html .btn.ak-utama:hover:not(:disabled){background:var(--ak-aksi-2);color:#fff}
+html .btn.ak-kedua{background:transparent;color:var(--ak-aksi);border-color:color-mix(in srgb,var(--ak-aksi) 62%,transparent)}
+html .btn.ak-kedua:hover:not(:disabled){background:color-mix(in srgb,var(--ak-aksi) 9%,transparent);border-color:var(--ak-aksi);color:var(--ak-aksi)}
+html .btn.ak-voucher{background:var(--ak-v-bg);color:var(--ak-v);border-color:var(--ak-v-garis)}
+html .btn.ak-voucher:hover:not(:disabled){background:color-mix(in srgb,var(--ak-v-garis) 16%,var(--ak-v-bg));color:var(--ak-v)}
+html .btn.ak-voucher-utama{background:var(--ak-v-isi);color:var(--ak-v-teks);border-color:var(--ak-v-garis)}
+html .btn.ak-voucher-utama:hover:not(:disabled){background:var(--ak-v-isi-2);color:var(--ak-v-teks)}
+html .btn.ak-btn:active:not(:disabled){transform:scale(.98)}
+html .btn.ak-btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:var(--ak-r)}
+html .btn.ak-btn[aria-busy=true]{opacity:.72;pointer-events:none}
+html.gelap .btn.ak-kedua{color:var(--ink);border-color:var(--ak-kunci-garis)}
+html.gelap .btn.ak-kedua:hover:not(:disabled){color:var(--ink)}
+.ak-harga{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* kartu paket: informasi, status, tindakan */
+.ak-daftar{background:var(--card);border:1px solid var(--line);border-radius:16px}
+html .ak-daftar .ak-kartu{display:grid;grid-template-columns:minmax(0,1fr) 172px minmax(196px,max-content);gap:8px 24px;align-items:center;margin:0;padding:18px 24px;border:0;border-radius:0;background:none;box-shadow:none}
+html .ak-daftar .ak-kartu+.ak-kartu{border-top:1px solid var(--line)}
+html .ak-daftar .ak-kartu:is(.to-sorot){border-radius:16px}
+.ak-info{min-width:0}
+html .ak-kartu h3{margin:0;font-size:18px;font-weight:600;line-height:1.35;letter-spacing:-.01em;overflow-wrap:break-word;text-wrap:pretty}
+.ak-sub{margin:2px 0 0;font-size:16px;line-height:1.45;color:var(--ink);overflow-wrap:break-word}
+.ak-produk{color:var(--muted);margin-left:12px;font-size:14px;white-space:nowrap}
+.ak-meta{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ak-meta li{display:inline-flex;align-items:center;gap:6px}.ak-meta svg{width:16px;height:16px;flex:none;fill:none}
+.ak-ket{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:62ch}
+.ak-aksi{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:flex-end;max-width:400px}
+.ak-info .kpi{display:flex;flex-wrap:wrap;gap:4px 20px;margin:6px 0 0}
+.ak-info .kpi>div{display:flex;flex-direction:row-reverse;gap:6px;align-items:baseline;background:none;border:0;padding:0;color:var(--ink)}
+html body .ak-info .kpi div b{font-size:16px;color:var(--ink)}html body .ak-info .kpi div span{font-size:14px;color:var(--muted)}
+.ak-info .badge{margin-top:6px}.ak-info .skor-kecil{margin:6px 0 0}
+@media(max-width:1180px){
+  html .ak-daftar .ak-kartu{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+  .ak-aksi{grid-column:1/-1;justify-content:flex-start;max-width:none}
+}
+@media(max-width:600px){
+  html .ak-daftar .ak-kartu{grid-template-columns:minmax(0,1fr);gap:10px;padding:18px 16px}
+  .ak-st{order:-1}.ak-aksi .btn{flex:1 1 150px}
+}
+
+/* jalur voucher: tepat di bawah judul, sebelum daftar */
+.ak-jalur{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin:0 0 16px;padding:14px 16px;border:1.5px solid var(--ak-v-garis);border-radius:16px;background:var(--ak-v-bg);color:var(--ink)}
+.ak-jalur>svg{width:24px;height:24px;color:var(--ak-v);fill:none}
+.ak-jalur h2{margin:0;font-size:14px;font-weight:600;line-height:1.4;color:var(--ak-v)}
+.ak-jalur p{margin:0;font-size:14px;line-height:1.45}
+.ak-jalur .ak-jn{font-size:16px;font-weight:600}
+.ak-jalur a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ak-jalur .ak-ja{display:flex;flex-wrap:wrap;gap:10px}
+.ak-jalur .ak-btn{white-space:nowrap}
+@media(max-width:600px){.ak-jalur{grid-template-columns:auto minmax(0,1fr);padding:12px 14px;margin-bottom:12px}.ak-jalur .ak-ja{grid-column:1/-1;margin-top:6px}.ak-jalur .ak-ja .btn{flex:1 1 140px}}
+
+/* materi */
+.ak-pilih{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.ak-pilih button{min-height:44px;padding:0 16px;border-radius:var(--ak-r);border:1.5px solid var(--ak-kunci-garis);background:var(--card);color:var(--ink);font:600 15px var(--font);cursor:pointer;transition:background-color .22s,color .22s}
+.ak-pilih button span{font-weight:500;font-variant-numeric:tabular-nums;margin-left:4px}
+.ak-pilih button:hover{border-color:var(--ak-aksi)}
+.ak-pilih button[aria-pressed=true]{background:var(--ak-aksi);border-color:var(--ak-aksi);color:#fff}
+.ak-pilih button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.ak-pemisah{margin:0 0 14px}.ak-pemisah h2{margin:0;font-size:22px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.ak-pemisah .n{font-size:15px;font-weight:500;color:var(--muted)}
+.ak-pemisah p{margin:2px 0 0;font-size:15px;color:var(--muted)}
+.ak-terkunci{margin-top:36px;padding-top:28px;border-top:1px solid var(--line)}
+.ak-terkunci .mat-cat-head h2,.ak-buka .mat-cat-head h2{font-size:18px}
+html .mat-kartu.ak-mat{gap:8px;min-height:0;padding:18px;border-radius:16px;opacity:1;cursor:default;align-items:stretch}
+html a.mat-kartu.ak-mat{cursor:pointer;border-color:color-mix(in srgb,var(--ak-aksi) 34%,var(--line))}
+html a.mat-kartu.ak-mat:hover{border-color:var(--ak-aksi);box-shadow:none}
+html a.mat-kartu.ak-mat:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+html .mat-kartu.ak-mat.locked{background:var(--ak-kunci-bg);border-color:var(--ak-kunci-garis);color:var(--ink)}
+.ak-mat-atas{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ak-mat .mk-judul{font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:break-word;text-wrap:pretty}
+.ak-mat .mk-topik{margin:0;font-size:14px;line-height:1.4;overflow-wrap:break-word}
+.ak-mat .mk-ring{font-size:15px;display:block;-webkit-line-clamp:unset;overflow:visible}
+.ak-mat .ak-meta{margin:0}
+.ak-mat.locked .mk-topik,.ak-mat.locked .mk-ring,.ak-mat.locked .ak-meta{color:var(--ak-pasif)}
+.ak-mat.locked .ak-status{background:#E3E8EF}html.gelap .ak-mat.locked .ak-status{background:#253044}
+.ak-tautan{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 14px}.ak-tautan .textlink{min-height:32px}
+@media(max-width:480px){.ak-pilih{gap:6px}.ak-pilih button{padding:0 11px;font-size:14px}}
+.ak-mat-bawah{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.ak-mat-bawah .ak-ket{margin:0;color:var(--ak-pasif)}
+@media(prefers-reduced-motion:reduce){html .btn.ak-btn,.ak-pilih button{transition:none}html .btn.ak-btn:active:not(:disabled){transform:none}}

@@ -155,3 +155,12 @@ $P -d uji_cpns -f ../v3_39_audit_soal.sql > /dev/null
 $P -d uji_cpns -f ../v3_39_audit_soal.sql > /dev/null   # harus aman dijalankan ulang
 [ "$S4" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$HASIL")/$($P -d uji_cpns -tA -c "$SOAL")" ] && echo '1030. SEMUA tabel, soal, dan hasil lama tidak berubah oleh v3.39' || { echo 'GAGAL 1030'; exit 1; }
 $P -d uji_cpns -f 37_uji_v3_39.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'
+# v3.43 tidak boleh mengubah tabel lama (soal, paket, akses, sesi, ulasan)
+LAMA="select md5(string_agg(x, '|')) from (select md5(coalesce(string_agg(t::text, '|' order by t.id), '')) x from public.tryouts t union all select md5(coalesce(string_agg(q::text, '|' order by q.id), '')) from public.questions q union all select md5(coalesce(string_agg(e::text, '|' order by e.id), '')) from public.entitlements e union all select md5(coalesce(string_agg(a::text, '|' order by a.id), '')) from public.attempts a union all select md5(coalesce(string_agg(u::text, '|' order by u.id), '')) from public.ulasan u) z"
+S5=$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$LAMA")
+$P -d uji_cpns -f ../v3_43_akses_mutu.sql > /dev/null
+$P -d uji_cpns -f ../v3_43_batal.sql > /dev/null
+$P -d uji_cpns -f ../v3_43_akses_mutu.sql > /dev/null
+$P -d uji_cpns -f ../v3_43_akses_mutu.sql > /dev/null   # harus aman dijalankan ulang
+[ "$S5" = "$($P -d uji_cpns -tA -c "$SIDIK")/$($P -d uji_cpns -tA -c "$LAMA")" ] && echo '1040. SEMUA paket, soal, akses, sesi, dan ulasan lama tidak berubah oleh v3.43' || { echo 'GAGAL 1040'; exit 1; }
+$P -d uji_cpns -f 38_uji_v3_43.sql | grep -E '^[0-9]+\.|SEMUA|ERROR|GAGAL'

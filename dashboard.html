@@ -15,10 +15,12 @@
 <link rel="stylesheet" href="style.css?v=74">
 <link rel="stylesheet" href="tampilan.css?v=74">
 <link rel="stylesheet" href="tombol.css?v=74">
+<link rel="stylesheet" href="akses-katalog.css?v=74">
 <script src="tampilan.js?v=74"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
 <script src="config.js?v=74"></script>
 <script src="app.js?v=74"></script>
+<script src="akses-katalog.js?v=74"></script>
 </head>
 <body>
 <header class="topbar" id="top"></header>
@@ -27,6 +29,7 @@
     <header class="ph" id="phView"><div class="ph-teks"><h1 id="judulView">Dashboard</h1><p id="subView"></p></div>
       <button type="button" class="btn lt-voucher hidden" id="btnVoucher" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/></svg>Punya Voucher?</button></header>
 
+    <section class="ak-jalur hidden" id="jalurVoucher" aria-labelledby="jvJudul"></section>
     <div class="card hidden" id="cardProfil">
       <h2>Profil &amp; privasi</h2>
       <div class="alert alert-warn hidden" id="profilWajib" style="margin-bottom:14px">Lengkapi profil terlebih dulu. Semua kolom bertanda * wajib diisi sebelum bisa mengerjakan try out.</div>
@@ -218,10 +221,10 @@
   };
 
   // ----- Punya Voucher?: modal ringkas. Dari header = alur voucher umum; dari kartu = dengan konteks paket. -----
-  let mvPaket = null, mvTutup = null;
+  let mvPaket = null, mvTutup = null, mvFokus = null;
   $("mvTutup").innerHTML = App.X_SVG;
   function bukaVoucher(t, pembuka) {
-    mvPaket = t || null;
+    mvPaket = t || null; mvFokus = null;
     $("mvKonteks").innerHTML = t ? `Untuk paket <b>${App.esc(App.namaTO(t.judul, prog))}</b>. Kode voucher dibagikan di grup komunitas.`
       : "Masukkan kode voucher dari grup komunitas atau kampanye CPNS Berhasil. Akses paket terbuka setelah kode diterima.";
     $("mvForm").classList.remove("hidden"); $("mvSukses").classList.add("hidden"); $("mvSukses").innerHTML = "";
@@ -229,7 +232,7 @@
     mvTutup = App.bukaDialog($("mVoucher"), { pembuka, awal: () => $("mvKode"),
       kembali: () => {
         // kartu paket bisa sudah digambar ulang (voucher diterima → tombolnya berganti): fokus ke tombol kartu itu
-        const k = t && document.querySelector(`[data-to="${CSS.escape(t.id)}"]`);
+        const tj = mvFokus || t, k = tj && document.querySelector(`[data-to="${CSS.escape(tj.id)}"]`);
         return (k && (k.querySelector("[data-voucher]") || k.querySelector(".btn:not([disabled])"))) || (VIEW === "tryout" ? $("btnVoucher") : null);
       } });
   }
@@ -246,27 +249,33 @@
     e.preventDefault();
     const inp = $("mvKode"), kode = inp.value.trim(), btn = $("mvKirim");
     // kode yang sudah diketik tetap di kolom supaya mudah dikoreksi
+    const SARAN = { VOUCHER_TIDAK_VALID: "Kode tidak ditemukan. Periksa huruf dan angkanya, lalu coba lagi.", VOUCHER_HABIS: "Kuota kode ini sudah habis. Cek grup komunitas untuk kode lain.", VOUCHER_KEDALUWARSA: "Masa berlaku kode ini sudah berakhir. Cek grup komunitas untuk kode terbaru.",
+      VOUCHER_BELUM_BERLAKU: "Kode ini belum berlaku. Coba lagi sesuai jadwal kampanye.", JARINGAN: "Koneksi terputus sebelum ada jawaban dari server. Kodemu masih tersimpan di kolom. Periksa internet, lalu tekan Gunakan Voucher lagi. Kode yang sudah masuk tidak akan terpakai dua kali." };
     const gagal = (teks) => { $("mvPesan").innerHTML = `<div class="alert alert-bad small">${App.esc(teks)}</div>`; inp.setAttribute("aria-invalid", "true"); inp.focus(); };
+    if (btn.disabled) return;
     if (!kode) return gagal("Masukkan kode voucher terlebih dulu.");
     btn.disabled = true; btn.textContent = "Memproses…"; btn.setAttribute("aria-busy", "true"); $("mvPesan").innerHTML = "";
     let r;
     try { r = await App.rpc("tukar_voucher", { p_kode: kode }); }
     catch (err) { r = { gagal: null, err }; }
     btn.disabled = false; btn.textContent = "Gunakan Voucher"; btn.removeAttribute("aria-busy");
-    if (r.err) return gagal(App.pesanError(r.err));
-    if (r.gagal) return gagal(App.pesanError(new Error(r.gagal)));
+    if (r.err) return gagal(AK && (/failed to fetch|networkerror|load failed/i.test(String(r.err.message || r.err)) || !navigator.onLine) ? SARAN.JARINGAN : App.pesanError(r.err));
+    if (r.gagal) return gagal(AK && SARAN[r.gagal] || App.pesanError(new Error(r.gagal)));
     inp.value = ""; inp.removeAttribute("aria-invalid");
     await muat();   // status akses paket diperbarui dari server
     const to = semuaProgram.find((t) => t.id === r.tryout_id);
     const progTo = to ? App.programDariKode(to.program || (to.jenis === "SKB" ? "SKB" : "SKD")) : prog, lain = progTo !== prog ? progTo : "";
     const nama = App.esc(App.namaTO((to && to.judul) || r.judul, progTo));
+    const belumBuka = AK && to && keadaan(to) === "soon" ? `<p class="small">Ujian dibuka <b>${tglJamWIB(to.mulai)}</b>. Tombol Mulai muncul di kartu paket saat jadwal dibuka.</p>` : "";
+    const saringan = AK && to && !lain && !$("daftar").querySelector(`[data-to="${CSS.escape(to.id)}"]`);
+    if (to && !lain) mvFokus = to;
     const beda = mvPaket && r.tryout_id !== mvPaket.id ? `<p class="small">Kode ini berlaku untuk paket <b>${nama}</b>, bukan ${App.esc(App.namaTO(mvPaket.judul, prog))}.</p>` : "";
     const aksi = lain ? `<a class="btn btn-amber" href="dashboard.html?program=${lain}&v=tryout&t=${r.tryout_id}">Buka di ${App.esc(App.PROGRAM[lain].nama)}</a>`
       : to && urutan(to) === 1 ? `<button type="button" class="btn btn-amber" data-mv="mulai">Mulai sekarang</button>`
-      : `<button type="button" class="btn btn-amber" data-mv="lihat">Lihat paket</button>`;
+      : `<button type="button" class="btn btn-amber" data-mv="lihat">${saringan ? "Tampilkan paket saya" : "Lihat paket"}</button>`;
     $("mvForm").classList.add("hidden");
     $("mvSukses").innerHTML = `<div class="mv-ok">${I("check")}<div><b>${r.sudah ? "Kamu sudah punya akses" : "Voucher berhasil digunakan"}</b>
-      <p class="small">${r.sudah ? "Akses ke" : "Akses dibuka untuk"} <b>${nama}</b>${lain ? ` di program ${App.esc(App.PROGRAM[lain].nama)}` : ""}.</p>${beda}</div></div>
+      <p class="small">${r.sudah ? "Akses ke" : "Akses dibuka untuk"} <b>${nama}</b>${lain ? ` di program ${App.esc(App.PROGRAM[lain].nama)}` : ""}.</p>${belumBuka}${beda}</div></div>
       <div class="mv-aksi">${aksi}<button type="button" class="btn btn-ghost" data-mv="tutup">Tutup</button></div>`;
     $("mvSukses").classList.remove("hidden");
     $("mvSukses").querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => {
@@ -304,7 +313,37 @@
     return `<a class="btn btn-amber btn-sm" href="paket.html?program=${prog}&to=${t.id}">Beli ${App.rupiah(hargaTo.harga)}${coret}</a>`;
   }
   // Satu bentuk kartu untuk semua program dan tampilan
-  const kartu = (t) => kartuDS(t);
+  const kartu = (t) => AK ? AksesKatalog.kartu(t, gol(t), { prog, namaProg: PG.nama, hargaTo, voucher: vcr, topik: TX && TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : namaTopikL(topik(t)),
+    ulang: ulang.has(t.id) ? ulang.get(t.id) : undefined, nilai: t.attempt_selesai && tipeTO(t) !== "MINI" ? skorMini(t) : "" }) : kartuDS(t);
+  // ----- Urutan akses (akses-katalog.js). vcr = paket yang vouchernya masih bisa ditukar menurut server; null = belum diketahui -----
+  const AK = !!(window.TAMPILAN && TAMPILAN.akses && window.AksesKatalog);
+  let vcr = null, ulang = new Map(), golSimpan = new Map();
+  const gol = (t) => { let g = golSimpan.get(t); if (!g) golSimpan.set(t, g = AksesKatalog.golong(t, { voucher: vcr })); return g; };
+  async function muatTambahan() {
+    if (!AK || VIEW !== "tryout") return;
+    try { const d = await App.rpc("katalog_tambahan"); vcr = new Map((d.voucher || []).map((x) => [x.tryout_id, x])); ulang = new Map((d.ulang || []).map((x) => [x.tryout_id, x.asal || ""])); }
+    catch (e) { vcr = null; ulang = new Map(); }   // tanpa data ini katalog tetap jalan dengan label netral
+  }
+  // "TO Gratis dengan voucher": pintasan di bawah judul, merujuk paket yang sama di daftar. Kode tidak pernah ditampilkan.
+  function jalurVoucher() {
+    const el = $("jalurVoucher"), l = AK && VIEW === "tryout" ? semua.filter((t) => t.mode_akses === "voucher" && vcr && vcr.has(t.id) && gol(t).grup === "voucher") : [];
+    el.classList.toggle("hidden", !l.length); if (!l.length) { el.innerHTML = ""; return; }
+    const nmTab = (k) => k === "MINI" ? "Mini Try Out" : "Try Out Lengkap", per = ["FULL", "MINI"].map((k) => [k, l.filter((t) => (tipeTO(t) === "MINI" ? "MINI" : "FULL") === k)]).filter(([, x]) => x.length);
+    if (l.length === 1) {
+      const t = l[0], nm = App.namaTO(t.judul, prog), sampai = vcr.get(t.id).sampai, lain = tipeTO(t) === "MINI" ? TAB !== "MINI" : TAB === "MINI";
+      const ket = [sampai ? "Tukar sebelum " + AksesKatalog.jam(sampai) : "", gol(t).keadaan === "soon" ? "Ujian dibuka " + AksesKatalog.jam(t.mulai) : ""].filter(Boolean).join(". ");
+      el.innerHTML = `${I("ticket")}<div><h2 id="jvJudul">TO Gratis dengan voucher</h2><p class="ak-jn"><a href="dashboard.html?program=${prog}&v=tryout&t=${t.id}" data-jv="lihat">${App.esc(nm)}</a></p>${ket || lain ? `<p>${lain ? nmTab(tipeTO(t)) + ". " : ""}${ket ? ket + "." : ""}</p>` : ""}</div>
+        <div class="ak-ja"><button type="button" class="btn ak-btn ak-voucher-utama" data-jv="tukar" aria-haspopup="dialog" aria-label="Gunakan voucher, ${App.esc(nm)}">Gunakan voucher</button></div>`;
+      el.querySelector('[data-jv="tukar"]').onclick = (e) => bukaVoucher(t, e.currentTarget);
+      el.querySelector('[data-jv="lihat"]').onclick = (e) => { e.preventDefault(); tunjukkanPaket(t); };
+    } else {
+      const akhir = l.map((t) => vcr.get(t.id).sampai).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0];
+      el.innerHTML = `${I("ticket")}<div><h2 id="jvJudul">TO Gratis dengan voucher</h2><p class="ak-jn">${l.length} paket bisa dibuka dengan voucher</p>${akhir ? `<p>Batas tukar terdekat ${AksesKatalog.jam(akhir)}.</p>` : ""}</div>
+        <div class="ak-ja">${per.map(([k, x]) => `<button type="button" class="btn ak-btn ak-voucher-utama" data-jt="${k}">Lihat ${per.length > 1 ? x.length + " " + nmTab(k) : x.length + " paket"}</button>`).join("")}</div>`;
+      el.querySelectorAll("[data-jt]").forEach((b) => (b.onclick = () => { TAB = b.dataset.jt; chip = ""; cari = ""; $("cariPaket").value = ""; akses = ""; stat = "tukar"; urutPilih = ""; setURL(); render();
+        const h = $("daftar").querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "center" }); } }));
+    }
+  }
 
   // ----- Kartu Try Out -----
   const tglPendek = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
@@ -385,7 +424,7 @@
   // Semua simulasi lengkap terkunci: sebutkan sebabnya dan tunjukkan Mini Try Out yang bisa dikerjakan sekarang
   function infoKunci(full, mini) {
     const sisa = full.filter((t) => !["selesai", "tutup"].includes(keadaan(t))), siapM = mini.filter((t) => ["siap", "lanjut"].includes(keadaan(t))).length;
-    if (!TB || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; $("infoKunci").classList.add("hidden"); return; }
+    if (!TB || !$("jalurVoucher").classList.contains("hidden") || TAB !== "FULL" || !sisa.length || !sisa.every((t) => ["kunci", "berakhir", "dicabut"].includes(keadaan(t)))) { $("infoKunci").innerHTML = ""; $("infoKunci").classList.add("hidden"); return; }
     const habis = sisa.every((t) => keadaan(t) !== "kunci"), v = sisa.some((t) => keadaan(t) === "kunci" && aksesTO(t).k === "voucher");
     $("infoKunci").classList.remove("hidden");
     $("infoKunci").innerHTML = `<div class="kt-info"><div><b>Semua simulasi lengkap masih terkunci</b><p>${habis ? "Masa aksesmu sudah berakhir." : `Paket ini terbuka dengan pembelian${v ? " atau kode voucher" : ""}.`}${siapM ? ` Sambil menunggu, ada ${siapM} Mini Try Out yang bisa kamu kerjakan.` : ""}</p></div>
@@ -395,7 +434,9 @@
     box.querySelectorAll("[data-mulai]").forEach((b) => (b.onclick = () => bukaInstruksi(semua.find((t) => t.id === b.dataset.mulai))));
     box.querySelectorAll("[data-voucher]").forEach((b) => (b.onclick = () => bukaVoucher(semua.find((t) => t.id === b.dataset.voucher), b)));
     box.querySelectorAll("[data-jadwal]").forEach((b) => (b.onclick = () => bukaJadwal(semua.find((t) => t.id === b.dataset.jadwal), b)));
-    box.querySelectorAll("[data-semua]").forEach((b) => (b.onclick = () => { lihatSemua.add(b.dataset.semua); render(); const g = $("daftar").querySelector(`[data-sub="${CSS.escape(b.dataset.semua)}"] .ds-to:nth-child(4) .btn`); if (g) g.focus(); }));
+    box.querySelectorAll("[data-semua]").forEach((b) => (b.onclick = () => { lihatSemua.add(b.dataset.semua); render(); const g = $("daftar").querySelector(`[data-sub="${CSS.escape(b.dataset.semua)}"] .ds-to:nth-child(4) .btn`) || $("daftar").querySelector(`[data-sub="${CSS.escape(b.dataset.semua)}"] .ak-kartu:nth-child(4) .btn`); if (g) g.focus(); }));
+    // tautan aksi: beri tanda memuat dan abaikan klik kedua
+    box.querySelectorAll("a.ak-btn").forEach((a) => a.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; if (a.getAttribute("aria-busy")) return e.preventDefault(); a.setAttribute("aria-busy", "true"); setTimeout(() => a.removeAttribute("aria-busy"), 4000); }));
   }
   // jadwal paket yang belum dibuka (WIB)
   function bukaJadwal(t, pembuka) {
@@ -446,8 +487,9 @@
   }
   // ----- Filter: topik (Mini), jenis akses, keadaan. Semua filter membatasi hasil sebelum pengelompokan. -----
   const AKSES = [["gratis", "Gratis"], ["voucher", "Gratis dengan voucher"], ["bayar", "Berbayar"]];
-  const KEADAAN = [["lanjut", "Sedang dikerjakan"], ["siap", "Siap dikerjakan"], ["soon", "Segera dibuka"], ["kunci", "Terkunci"], ["berakhir", "Akses berakhir"], ["selesai", "Selesai"], ["tutup", "Ujian ditutup"]];
+  const KEADAAN = [["lanjut", "Sedang dikerjakan"], ["siap", "Siap dikerjakan"], ["soon", "Segera dibuka"], ["kunci", "Terkunci"], ["tukar", "Bisa dibuka dengan voucher"], ["berakhir", "Akses berakhir"], ["selesai", "Selesai"], ["tutup", "Ujian ditutup"]];
   const kunciSt = (t) => keadaan(t) === "dicabut" ? "berakhir" : keadaan(t);
+  const cocokSt = (t, s) => s === "tukar" ? AK && gol(t).grup === "voucher" : kunciSt(t) === s;
   // tautan lama: status=todo/run/done/lock dan akses=<label> tetap dibaca
   const STAT_LAMA = { todo: "siap", run: "lanjut", done: "selesai", lock: "kunci" };
   let akses = "", stat = "";
@@ -473,18 +515,20 @@
     const MINI = TAB === "MINI", q = cari.trim().toLowerCase();
     const cocokCari = (t) => !q || [t.judul, App.namaTO(t.judul, prog), TX ? namaTopikL(topik(t)) + " " + (TX.paket[t.id] ? TX.nama(TX.paket[t.id]) : "") : MINI ? topik(t) + " " + App.namaTopik(topik(t), katMateri) : PG.nama + " lengkap"].join(" ").toLowerCase().includes(q);
     return list.filter((t) => cocokCari(t) && (!(MINI || TX) || kecuali === "topik" || cocokTopik(t))
-      && (kecuali === "akses" || !akses || aksesTO(t).k === akses) && (kecuali === "stat" || !stat || kunciSt(t) === stat));
+      && (kecuali === "akses" || !akses || aksesTO(t).k === akses) && (kecuali === "stat" || !stat || cocokSt(t, stat)));
   }
   const grupHtml = (id, judul, ic, n, isi, ekstra = "") => `<section class="to-grup" aria-labelledby="${id}"><div class="to-grup-head"><h2 id="${id}"><span class="kt-gic" aria-hidden="true">${I(ic)}</span>${App.esc(judul)} <span class="n">${n} paket</span></h2>${ekstra}</div>${isi}</section>`;
   const progresG = (semuaG) => { const sel = semuaG.filter((t) => t.attempt_selesai).length, pct = semuaG.length ? Math.round(100 * sel / semuaG.length) : 0;
     return `<div class="lt-prog" role="img" aria-label="${sel} dari ${semuaG.length} paket selesai"><span>${sel}/${semuaG.length} selesai</span><span class="lt-bar"><i style="width:${pct}%"></i></span></div>`; };
-  const grid = (l, kls = "") => `<div class="kartu-grid${kls}">${l.map(kartu).join("")}</div>`;
+  const grid = (l, kls = "") => `<div class="${AK ? "ak-daftar" : "kartu-grid" + kls}">${l.map(kartu).join("")}</div>`;
   function render() {
     if (VIEW !== "tryout") return;
     const full = semua.filter((t) => tipeTO(t) !== "MINI"), mini = semua.filter((t) => tipeTO(t) === "MINI");
     if (!TAB) TAB = full.length || !mini.length ? "FULL" : "MINI";
-    aturJudul();
-    $("tabLatihan").innerHTML = [["FULL", "Try Out Lengkap", full.length], ["MINI", "Mini Try Out", mini.length]].map(([k, l, n]) =>
+    aturJudul(); golSimpan = new Map(); jalurVoucher();
+    // paket yang belum berisi soal tidak dihitung sebagai paket yang tersedia
+    const jml = (l) => AK ? l.filter((t) => gol(t).keadaan !== "kosong").length : l.length;
+    $("tabLatihan").innerHTML = [["FULL", "Try Out Lengkap", jml(full)], ["MINI", "Mini Try Out", jml(mini)]].map(([k, l, n]) =>
       `<a href="dashboard.html?program=${prog}&v=tryout&tipe=${k}" data-tab="${k}"${k === TAB ? ' aria-current="page"' : ""}>${l} <span class="n">${n}</span></a>`).join("");
     $("tabLatihan").querySelectorAll("a").forEach((a) => (a.onclick = (e) => {
       e.preventDefault(); if (TAB === a.dataset.tab) return;
@@ -537,6 +581,23 @@
       html = MINI ? daftarTopik(cocok).map((k, i) => { const g = urutNama(cocok.filter((t) => topik(t) === k));
           return grupHtml("gt" + i, namaTopikL(k), "layers", g.length, grid(g), progresG(list.filter((t) => topik(t) === k))); }).join("")
         : grupHtml("gpaket", "Semua paket", "list", cocok.length, grid(cocok.slice().sort(cmpBatch), " kg-2"), progresG(list));
+    } else if (AK) {
+      // Prioritas akses: Lanjutkan ujian → Siap dikerjakan → voucher → Buka akses → lainnya → Selesai. Satu paket hanya di satu kelompok.
+      const cmp = { lanjut: (a, b) => new Date(a.attempt_batas || 0) - new Date(b.attempt_batas || 0) || cmpAdmin(a, b), siap: cmpSiap,
+        voucher: (a, b) => (vcr && vcr.get(a.id) && vcr.get(a.id).sampai ? new Date(vcr.get(a.id).sampai) : Infinity) - (vcr && vcr.get(b.id) && vcr.get(b.id).sampai ? new Date(vcr.get(b.id).sampai) : Infinity) || cmpAdmin(a, b),
+        beli: MINI ? cmpNama : cmpBatch, lain: (a, b) => (gol(a).keadaan !== "soon") - (gol(b).keadaan !== "soon") || (gol(a).keadaan === "soon" ? new Date(a.mulai) - new Date(b.mulai) : 0) || cmpAdmin(a, b),
+        selesai: (a, b) => new Date(b.attempt_selesai) - new Date(a.attempt_selesai) || cmpAdmin(a, b) };
+      html = AksesKatalog.GRUP.map(([k, , ic]) => {
+        const l = cocok.filter((t) => gol(t).grup === k).sort((a, b) => cmp[k](a, b) || 0); if (!l.length) return "";
+        let isi = grid(l);
+        if (MINI && ["siap", "beli"].includes(k) && l.length > 3) {
+          const tps = k === "siap" ? [...new Set(l.map(topik))].sort((a, b) => Math.min(...l.filter((t) => topik(t) === a).map(batasEfektif)) - Math.min(...l.filter((t) => topik(t) === b).map(batasEfektif)) || daftarTopik(l).indexOf(a) - daftarTopik(l).indexOf(b)) : daftarTopik(l);
+          isi = tps.map((tp) => { const g = l.filter((t) => topik(t) === tp), buka = k !== "siap" || lihatSemua.has(tp) || g.length <= 3;
+            return `<div class="kt-sub" data-sub="${App.esc(tp)}"><h3>${App.esc(namaTopikL(tp))} <span class="n">${g.length} paket</span></h3>${grid(buka ? g : g.slice(0, 3))}
+              ${buka ? "" : `<button type="button" class="btn btn-ghost btn-sm kt-semua" data-semua="${App.esc(tp)}">Lihat semua ${App.esc(namaTopikL(tp))} (${g.length})</button>`}</div>`; }).join("");
+        }
+        return grupHtml("g-" + k, AksesKatalog.judulGrup(k, l), ic, l.length, isi);
+      }).join("");
     } else {
       // Prioritas akses: Lanjutkan → Siap → (Mini: per topik | Lengkap: grup status) — grup kosong tidak tampil
       const per = (no) => urutGrup(no, cocok.filter((t) => urutan(t) === no), MINI);
@@ -582,12 +643,12 @@
     const list = semua.filter((t) => (TAB === "MINI") === (tipeTO(t) === "MINI"));
     let a = akses, s0 = stat;
     const isi = () => {
-      const dA = saring(list, "akses").filter((t) => !s0 || kunciSt(t) === s0), dS = saring(list, "stat").filter((t) => !a || aksesTO(t).k === a);
-      const opsiA = AKSES.filter(([k]) => list.some((t) => aksesTO(t).k === k)), opsiS = KEADAAN.filter(([k]) => list.some((t) => kunciSt(t) === k) || k === s0);
+      const dA = saring(list, "akses").filter((t) => !s0 || cocokSt(t, s0)), dS = saring(list, "stat").filter((t) => !a || aksesTO(t).k === a);
+      const opsiA = AKSES.filter(([k]) => list.some((t) => aksesTO(t).k === k)), opsiS = KEADAAN.filter(([k]) => list.some((t) => cocokSt(t, k)) || k === s0);
       const radio = (nm, k, l, n, on) => `<label class="kt-opsi"><input type="radio" name="${nm}" value="${k}"${on ? " checked" : ""}><span>${l}</span><span class="n">${n}</span></label>`;
       $("mfIsi").innerHTML = `<fieldset class="kt-fs"><legend>Jenis akses</legend>${radio("fa", "", "Semua akses", dA.length, !a)}${opsiA.map(([k, l]) => radio("fa", k, l, dA.filter((t) => aksesTO(t).k === k).length, a === k)).join("")}</fieldset>
-        <fieldset class="kt-fs"><legend>Keadaan</legend>${radio("fs", "", "Semua keadaan", dS.length, !s0)}${opsiS.map(([k, l]) => radio("fs", k, l, dS.filter((t) => kunciSt(t) === k).length, s0 === k)).join("")}</fieldset>`;
-      const n = saring(list, "akses").filter((t) => (!a || aksesTO(t).k === a) && (!s0 || kunciSt(t) === s0)).length;
+        <fieldset class="kt-fs"><legend>Keadaan</legend>${radio("fs", "", "Semua keadaan", dS.length, !s0)}${opsiS.map(([k, l]) => radio("fs", k, l, dS.filter((t) => cocokSt(t, k)).length, s0 === k)).join("")}</fieldset>`;
+      const n = saring(list, "akses").filter((t) => (!a || aksesTO(t).k === a) && (!s0 || cocokSt(t, s0))).length;
       $("mfTerap").textContent = `Tampilkan ${n} paket`;
       $("mfIsi").querySelectorAll("input").forEach((r) => (r.onchange = () => { if (r.name === "fa") a = r.value; else s0 = r.value; const nm = r.name, v = r.value; isi(); const f = $("mfIsi").querySelector(`input[name="${nm}"][value="${v}"]`); if (f) f.focus(); }));
     };
@@ -604,7 +665,8 @@
 
   async function muat() {
     try { hargaTo = (await App.harga()).PER_TO || null; } catch (e) {}
-    try { semuaProgram = await App.rpc("daftar_tryout"); semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); idxServer = new Map(semua.map((t, i) => [t.id, i])); }
+    const tambahan = muatTambahan();
+    try { semuaProgram = await App.rpc("daftar_tryout"); await tambahan; semua = semuaProgram.filter((t) => App.programDariKode(t.program || (t.jenis === "SKB" ? "SKB" : "SKD")) === prog); idxServer = new Map(semua.map((t, i) => [t.id, i])); }
     catch (err) {
       const pesan = `<div class="alert alert-bad">${App.esc(App.pesanError(err))} <button type="button" class="btn btn-ghost btn-sm" id="btnUlang">Coba lagi</button></div>`;
       if (VIEW === "tryout") $("daftar").innerHTML = pesan; else if (VIEW === "beranda") { $("rek").innerHTML = pesan; $("panelHasil").innerHTML = `<h2>Hasil terakhir</h2>${pesan.replace('id="btnUlang"', "")}`; } else $("riwayat").innerHTML = pesan;

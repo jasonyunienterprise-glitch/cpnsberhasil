@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css?v=74">
 <link rel="stylesheet" href="tombol.css?v=74">
+<link rel="stylesheet" href="akses-katalog.css?v=74">
 <script src="tampilan.js?v=74"></script>
 <script src="vendor/supabase-js-2.45.4/supabase.min.js"></script>
 <script src="config.js?v=74"></script>
@@ -101,6 +102,9 @@
       .forEach((t) => topikLatihan.add(TX ? TX.rumpun(TX.paket[t.id]) : App.topikMini(t, kategori)));
   } catch (e) {}
   let tabAktif = "", semuaTerbuka = false;
+  // Tampilan baru: "Dapat dipelajari" di atas, "Materi terkunci" di bawah. ?akses=buka|kunci menyaring.
+  const BARU = !!(window.TAMPILAN && TAMPILAN.materi);
+  let akses = ["buka", "kunci"].includes(App.param("akses")) ? App.param("akses") : "";
   if (adaIsi) {
     if (!PILIH) document.querySelectorAll("#matFilter button").forEach((b) => (b.onclick = () => pilihTab(b.dataset.k, true)));
     let tunda;
@@ -129,12 +133,49 @@
     const pisah = terbuka.length > 0 && adaKunci;
     if (pisah) terbuka.sort((a, b) => !!a.m.selesai - !!b.m.selesai);
     const sisa = pisah ? kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !bisa(m, c)) })).filter((c) => c.materi.length) : kats;
-    $("matIsi").innerHTML = kats.length ? (pisah ? bagianTerbuka(terbuka, key) : "") + sisa.map((c) => kartuKategori(c, key)).join("")
+    if (BARU) { if (kats.length) isiBaru(kats, bisa, key); }
+    if (!BARU || !kats.length) $("matIsi").innerHTML = kats.length ? (pisah ? bagianTerbuka(terbuka, key) : "") + sisa.map((c) => kartuKategori(c, key)).join("")
       : q ? `<div class="card empty"><div class="ico">${I("search")}</div><b>Tidak ada materi yang cocok</b>Coba kata kunci lain atau pilih ${PILIH ? "Semua topik" : "topik Semua"}.</div>`
       : `<div class="card empty"><div class="ico">${I("book")}</div><b>Materi ${esc(tab.label)} sedang disiapkan</b>Coba lihat materi lain di ${PILIH ? "Semua topik" : "tab Semua"}.</div>`;
-    const lagi = $("matSemua"); if (lagi) lagi.onclick = () => { semuaTerbuka = true; pilihTab(key, false); const a = $("matIsi").querySelectorAll(".mat-terbuka .mat-kartu")[BATAS_BUKA]; if (a) a.focus(); };
+    const lagi = $("matSemua"); if (lagi) lagi.onclick = () => { semuaTerbuka = true; pilihTab(key, false); const a = $("matIsi").querySelectorAll(".mat-terbuka .mat-kartu, .ak-buka .ak-btn")[BATAS_BUKA]; if (a) a.focus(); };
     if (simpan) { const u = new URL(location.href); if (key) u.searchParams.set("k", key); else u.searchParams.delete("k"); history.replaceState(null, "", u); App.segarkanPemilihProgram(); }
   }
+
+  function isiBaru(kats, bisa, key) {
+    const buka = kats.flatMap((c) => c.materi.filter((m) => bisa(m, c)).map((m) => ({ m, c }))).sort((a, b) => !!a.m.selesai - !!b.m.selesai);
+    const kunci = kats.map((c) => ({ ...c, materi: c.materi.filter((m) => !bisa(m, c)) })).filter((c) => c.materi.length), nKunci = kunci.reduce((a, c) => a + c.materi.length, 0);
+    const pilih = [["", "Semua", buka.length + nKunci], ["buka", "Dapat diakses", buka.length], ["kunci", "Terkunci", nKunci]];
+    const tampil = semuaTerbuka || akses === "buka" || !nKunci || buka.length <= BATAS_BUKA ? buka : buka.slice(0, BATAS_BUKA);
+    const perKat = (l) => kats.map((c) => ({ c, l: l.filter((x) => x.c.id === c.id) })).filter((g) => g.l.length);
+    // semua materi terbuka: susun per topik seperti biasa, supaya progres dan tautan latihan tetap ada
+    const isiBuka = !nKunci && kats.length > 1 ? perKat(buka).map((g) => `<section class="mat-cat">${kepala(g.c)}<div class="mat-grid">${g.l.map((x) => kartuBaru(x.m, x.c, key, true)).join("")}</div></section>`).join("")
+      : `<div class="mat-grid">${tampil.map((x) => kartuBaru(x.m, x.c, key, true)).join("")}</div>${tampil.length < buka.length ? `<button type="button" class="btn ak-btn ak-kedua" style="margin-top:16px" id="matSemua">Lihat semua materi terbuka (${buka.length})</button>` : ""}`;
+    const d = buka.filter((x) => x.m.selesai).length, perTopik = nKunci >= kunci.length * 3;   // topik yang isinya sedikit digabung supaya tidak menyisakan baris kosong
+    $("matIsi").innerHTML = `<div class="ak-pilih" role="group" aria-label="Saring menurut akses">${pilih.map(([k, l, n]) => `<button type="button" data-ak="${k}" aria-pressed="${akses === k}">${l}<span>${n}</span></button>`).join("")}</div>`
+      + (akses !== "kunci" ? `<section class="ak-buka" aria-labelledby="mBuka"><div class="ak-pemisah"><h2 id="mBuka">Dapat dipelajari <span class="n">${buka.length} materi</span></h2>${d ? `<p>${d} sudah dipelajari.</p>` : ""}</div>${buka.length ? isiBuka : `<p class="muted">Belum ada materi terbuka ${key || kataCari() ? "untuk pilihan ini. Coba topik lain atau hapus pencarian." : "di akun ini. Materi bertanda Gratis akan muncul di sini."}</p>`}</section>` : "")
+      + (akses !== "buka" && (nKunci || akses === "kunci") ? `<section class="${akses ? "" : "ak-terkunci"}" aria-labelledby="mKunci"><div class="ak-pemisah"><h2 id="mKunci">Materi terkunci <span class="n">${nKunci} materi</span></h2>${nKunci ? `<p>Terbuka setelah akses paket yang mencakup materi ini aktif.</p>` : ""}</div>${nKunci ? perTopik ? kunci.map((c) => `<section class="mat-cat">${kepala(c)}<div class="mat-grid">${c.materi.map((m) => kartuBaru(m, c, key, false)).join("")}</div></section>`).join("") : `${kunci.some(tautanMini) ? `<p class="ak-tautan">${kunci.map(tautanMini).join("")}</p>` : ""}<div class="mat-grid">${kunci.map((c) => c.materi.map((m) => kartuBaru(m, c, key, false)).join("")).join("")}</div>` : `<p class="muted">Tidak ada materi terkunci untuk pilihan ini.</p>`}</section>` : "");
+    $("matIsi").querySelectorAll("[data-ak]").forEach((b) => (b.onclick = () => { akses = b.dataset.ak; const u = new URL(location.href); if (akses) u.searchParams.set("akses", akses); else u.searchParams.delete("akses"); history.replaceState(null, "", u);
+      pilihTab(tabAktif, false); const f = $("matIsi").querySelector(`[data-ak="${akses}"]`); if (f) f.focus({ preventScroll: true }); }));
+  }
+  const kataCari = () => (($("cariMateri") && $("cariMateri").value) || "").trim();
+  function tautanMini(c) {
+    const tp = prog === "skd" ? singkatan(c) : TX ? (c.rumpun ? c.id : "") : c.nama;
+    return tp && topikLatihan.has(tp) ? `<a class="textlink" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(tp)}">${I("bolt")}Latihan Mini Try Out ${esc(TX ? c.nama : tp)}</a>` : "";
+  }
+  const kepala = (c) => `<div class="mat-cat-head"><div><h2>${esc(c.nama)}</h2>${tautanMini(c)}</div></div>`;
+  function kartuBaru(m, c, key, buka) {
+    const lanjut = buka && terakhir() === m.id && !m.selesai, aksi = m.selesai ? "Baca lagi" : lanjut ? "Lanjutkan membaca" : "Buka materi", hak = TX ? m.berhak : c.terbuka, jm = jenisMateri(m);
+    const st = !buka ? ["lock", "Terkunci", "netral"] : m.selesai ? ["check", "Sudah dipelajari", "ok"] : ["check", hak ? "Akses aktif" : "Gratis", "ok"];
+    const topik = TX && m.topik ? TX.nama(m.topik) : c.nama, ke = `materi.html?program=${prog}${key ? "&k=" + encodeURIComponent(key) : ""}&m=${m.id}`;
+    const isi = `<div class="ak-mat-atas"><span class="ak-status ak-${st[2]}">${I(st[0])}${st[1]}</span></div>
+      <h3 class="mk-judul" style="margin:0">${esc(m.judul)}</h3><span class="mk-topik">${esc(topik)}</span>
+      ${m.ringkasan ? `<span class="mk-ring">${esc(m.ringkasan)}</span>` : ""}
+      <ul class="ak-meta" aria-label="Rincian materi"><li>${I(IKON[m.tipe])}${LABEL[m.tipe]}</li>${m.durasi_menit ? `<li>${I("clock")}${m.durasi_menit} menit</li>` : ""}${jm !== "isi" ? `<li>${jm === "cheat" ? "Cheatsheet" : "Pengantar"}</li>` : ""}</ul>`;
+    return buka ? `<article class="mat-kartu ak-mat${m.selesai ? " done" : ""}" data-m="${m.id}">${isi}<div class="ak-mat-bawah"><a class="btn ak-btn ${m.selesai ? "ak-kedua" : "ak-utama"}" href="${ke}" aria-label="${aksi}, ${esc(m.judul)}">${aksi}</a></div></article>`
+      : `<article class="mat-kartu ak-mat locked" data-m="${m.id}">${isi}<div class="ak-mat-bawah"><p class="ak-ket">Termasuk dalam paket ${esc(PG.nama)} yang mencakup topik ini.</p><a class="btn ak-btn ak-utama" href="paket.html?program=${prog}" aria-label="Buka akses, ${esc(m.judul)}">Buka akses</a></div></article>`;
+  }
+  // materi yang terakhir dibuka di perangkat ini; hanya id, untuk label "Lanjutkan membaca"
+  function terakhir() { try { return localStorage.getItem("cb_materi_" + prog); } catch (e) { return null; } }
 
   function bagianTerbuka(l, key) {
     const tampil = semuaTerbuka || l.length <= BATAS_BUKA ? l : l.slice(0, BATAS_BUKA), d = l.filter((x) => x.m.selesai).length;
@@ -193,6 +234,7 @@
     }
     document.title = m.judul + " — Materi " + PG.nama;
     liveMulai(m.id);
+    if (!m.selesai) try { localStorage.setItem("cb_materi_" + prog, m.id); } catch (e) {}
     const kat = TX ? kelompok.find((c) => c.materi.some((x) => x.id === m.id)) : kategori.find((c) => c.id === m.category_id);
     const urut = kat ? kat.materi.filter((x) => (TX ? x.berhak : kat.terbuka) || x.gratis) : [];
     const i = urut.findIndex((x) => x.id === m.id), sebelum = urut[i - 1], sesudah = urut[i + 1];
