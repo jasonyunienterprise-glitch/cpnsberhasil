@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="id" class="tb tmb">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pratinjau tampilan peserta</title>
+<!-- Dipakai "Lihat sebagai peserta" di Admin. Hanya menggambar data contoh yang dikirim halaman Admin; tidak membaca atau menulis data apa pun. -->
+<link rel="stylesheet" href="style.css?v=74"><link rel="stylesheet" href="tampilan.css?v=74"><link rel="stylesheet" href="tombol.css?v=74"><link rel="stylesheet" href="akses-katalog.css?v=74">
+<script src="vendor/supabase-js-2.45.4/supabase.min.js"></script><script src="config.js?v=74"></script><script src="app.js?v=74"></script><script src="akses-katalog.js?v=74"></script>
+<style>body{padding:16px;min-height:0}#si{max-width:1080px;margin:0 auto}</style>
+</head>
+<body><main id="si"><p class="muted">Buka pratinjau ini dari menu Admin, Paket Try Out.</p></main>
+<script>
+addEventListener("message", (e) => {
+  if (e.origin !== location.origin || !e.data || !e.data.simulasi) return;
+  const { t, sekarang, voucher, hargaTo, topik } = e.data, prog = t.program === "SKB" ? "skb" : "skd", v = new Map(voucher), g = AksesKatalog.golong(t, { sekarang, voucher: v });
+  document.body.className = "tema-" + prog;
+  const G = AksesKatalog.GRUP.find((x) => x[0] === g.grup), el = document.getElementById("si");
+  el.innerHTML = `<section class="to-grup"><div class="to-grup-head"><h2><span class="kt-gic" aria-hidden="true">${App.ico(G[2])}</span>${AksesKatalog.judulGrup(g.grup, [t])} <span class="n">1 paket</span></h2></div><div class="ak-daftar">${AksesKatalog.kartu(t, g, { prog, namaProg: prog === "skb" ? "SKB Hukum" : "SKD", hargaTo, voucher: v, topik: topik || "Topik paket" })}</div></section>`;
+  e.source.postMessage({ tinggi: el.getBoundingClientRect().height + 40 }, e.origin);
+});
+addEventListener("click", (e) => { if (e.target.closest("a,button")) { e.preventDefault(); e.stopPropagation(); } }, true);
+</script></body></html>

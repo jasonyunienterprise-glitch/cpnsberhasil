@@ -153,6 +153,30 @@
     return { t: a.t, s: a.v >= 5 && a.v - (b ? b.v : 0) >= 3 ? "otomatis" : "perlu_dicek" };
   }
 
+  // Penjelasan untuk admin: bukti, alternatif, keyakinan, dan alasan ditinjau. Isi soal, jawaban benar, dan pembahasan yang menentukan;
+  // pilihan pengecoh tidak pernah dibaca. Topik di berkas yang bertentangan dengan isi soal tidak lagi lolos otomatis.
+  const VERSI = "2026-12-29.1";
+  function jelaskan(q) {
+    // soal "kecuali/bukan": jawaban benarnya justru hal di luar topik, jadi tidak ikut dinilai
+    const lawan = /\bkecuali\b|\bbukan (termasuk|merupakan)\b|\btidak termasuk\b/i.test(q.soal || ""), x = lawan ? { ...q, jawab: "" } : q;
+    const h = tebak(x), utama = rapi([x.soal, x.jawab].join(" ")), dukung = rapi(q.pembahasan).slice(0, 1500), teks = nilaiTeks(x);
+    if (h.sebab === "bukan") return { ...h, bukti: [], alternatif: [], keyakinan: "", alasan: "", versi: VERSI };
+    let t = h.t, s = h.s, alasan = "";
+    const r0 = rumpunDari(t), milik = teks.find((y) => y.r === r0), kuat = teks[0];
+    if (t && kuat && kuat.r !== r0 && kuat.v >= 8 && !milik) { alasan = "Topik di berkas berbeda dengan isi soal"; t = kuat.t; s = "perlu_dicek"; }
+    else if (t && kuat && kuat.r !== r0 && kuat.v >= 5 && kuat.v - (milik ? milik.v : 0) >= 5) { alasan = "Isi soal lebih dekat ke bidang lain"; s = "perlu_dicek"; }
+    else if (!t) alasan = "Tidak ada istilah yang dikenali";
+    else if (s === "perlu_dicek") alasan = teks.length > 1 && teks[0].v - teks[1].v < 3 ? "Istilah dari dua bidang sama kuat" : "Bukti di isi soal masih sedikit";
+    const gbr = !!q.gambar || /\b(gambar|tabel|grafik|diagram)\b/i.test(q.soal || "");
+    if (gbr && !milik) { alasan = "Bergantung pada gambar"; s = t ? "perlu_dicek" : s; }
+    const bukti = [], r = rumpunDari(t);
+    for (const [id, w, re] of TEKS) { if (rumpunDari(id) !== r) continue; const a = re.exec(utama), b = a ? null : re.exec(dukung); if (a || b) bukti.push({ kata: (a || b)[0].slice(0, 60), dari: a ? "soal" : "pembahasan", w }); }
+    bukti.sort((a, b) => (a.dari !== "soal") - (b.dari !== "soal") || b.w - a.w);
+    if (!bukti.length && t && (q.topik || q.subtes)) bukti.push({ kata: String(q.topik || q.subtes).slice(0, 60), dari: q.topik ? "kolom topik" : "kolom kategori", w: 1 });
+    const v = (teks.find((y) => y.r === r) || { v: 0 }).v;
+    return { ...h, t, s, bukti: bukti.slice(0, 3), alternatif: teks.filter((y) => y.r !== r).slice(0, 2).map((y) => y.t), keyakinan: !t ? "" : s === "perlu_dicek" ? "Rendah" : v >= 5 ? "Tinggi" : "Sedang", alasan, versi: VERSI };
+  }
+
   // l: hasil tebak tiap soal → usulan kelompok paket. 70% sebagai batas "satu bidang".
   // Judul didahulukan bila bidangnya memang yang terbanyak di paket itu (mis. "PIH 1" yang menyinggung banyak bidang).
   function paket(l, judul) {
@@ -188,6 +212,6 @@
       sl === 0 ? "Tidak ada pengurangan nilai, jadi jawab semua soal." : "",
       full ? "Setelah selesai, mulai dari pembahasan soal yang salah." : "Setelah selesai, baca pembahasan soal yang belum tepat."].filter(Boolean).join("\n");
   }
-  const api = { tebak, paket, deskripsi, instruksi, rumpunDari };
+  const api = { tebak: jelaskan, tebakDasar: tebak, VERSI, paket, deskripsi, instruksi, rumpunDari };
   if (typeof window !== "undefined") window.KelompokOtomatis = api; else module.exports = api;
 })();
