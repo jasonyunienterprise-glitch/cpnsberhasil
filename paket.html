@@ -192,6 +192,13 @@
         <a class="btn btn-primary btn-sm" href="${t.href}">${t.tb || "Buka Try Out"}</a></div>`).join("");
   }
 
+  // Total soal: dijumlah dari katalog yang aktif (tanpa Try Out bervoucher), dikurangi 3% karena ada soal yang muncul di dua paket, lalu dibulatkan ke bawah per 50. Psikotes: soal aktif di bank tes.
+  const SOAL_PSI = 1145;
+  const soalPaket = (k) => {
+    const n = (PROG_PRODUK[k] || []).map((p) => p === "psi" ? SOAL_PSI : tryouts.filter((t) => progTo(t) === p && !t.perlu_voucher).reduce((a, t) => a + (+t.jumlah_soal || 0), 0) * .97);
+    return !n.length || n.some((x) => x < 50) ? "" : (Math.floor(n.reduce((a, x) => a + x, 0) / 50) * 50).toLocaleString("id-ID") + "+";
+  };
+
   // ----- kartu Full Akses -----
   function tombolKartu(k) {
     if (dimiliki(k)) return `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>
@@ -199,7 +206,7 @@
     return `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-rinci="${k}" aria-haspopup="dialog">Lihat rincian<span class="sr-only"> ${esc(nama(k))}</span></button>`;
   }
   function gambarKartu() {
-    $("paketGrid").innerHTML = FULL.length ? FULL.map((k) => App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), tombol: tombolKartu(k) })).join("")
+    $("paketGrid").innerHTML = FULL.length ? FULL.map((k) => App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), soal: soalPaket(k), tombol: tombolKartu(k) })).join("")
       : `<div class="card empty" style="grid-column:1/-1"><b>Paket sedang disiapkan</b>Hubungi admin lewat WhatsApp untuk info pembelian.</div>`;
   }
 
@@ -213,10 +220,10 @@
     $("pilihJika").innerHTML = FULL.map((k) => `<li><b>${esc(nama(k))}</b><span>Pilih paket ini jika ${esc(App.MANFAAT_PAKET[k].pilih)}</span></li>`).join("");
     $("tabelSemua").innerHTML = `<caption class="sr-only">Isi, harga, dan masa akses semua paket Full Akses</caption><thead><tr><td></td>${FULL.map((k) => `<th scope="col">${esc(nama(k))}</th>`).join("")}</tr></thead><tbody>
       ${BARIS_AKSES.map(([t, f]) => `<tr><th scope="row">${t}</th>${FULL.map((k) => `<td>${tandaAkses(f(k))}</td>`).join("")}</tr>`).join("")}
+      ${FULL.every(soalPaket) ? `<tr><th scope="row">Total soal latihan</th>${FULL.map((k) => `<td><b>${soalPaket(k)}</b></td>`).join("")}</tr>` : ""}
       <tr><th scope="row">Harga</th>${FULL.map((k) => `<td><b>${rp(H[k].harga)}</b></td>`).join("")}</tr>
       <tr><th scope="row">Masa akses</th>${FULL.map(() => `<td>${BLN} bulan</td>`).join("")}</tr></tbody>`;
   }
-  gambarSemuaPaket();
   // Rincian: siapa yang cocok, jumlah latihan saat ini (dari katalog), cara memakai, alasan memilih
   function jelaskan(k) {
     const m = App.MANFAAT_PAKET[k]; if (!m) return "";
@@ -362,7 +369,7 @@
   }
   let _rs; addEventListener("resize", () => { clearTimeout(_rs); _rs = setTimeout(sejajarkan, 120); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sejajarkan);
-  function gambarSemua() { gambarSaya(); gambarBundling(); gambarKartu(); gambarSatuan(); gambarSorot(); sejajarkan(); }
+  function gambarSemua() { gambarSaya(); gambarBundling(); gambarKartu(); gambarSemuaPaket(); gambarSatuan(); gambarSorot(); sejajarkan(); }
   await muatAkses();
   gambarSemua();
   // ?produk=KODE (dari kartu iklan): sorot paket yang diiklankan
@@ -394,7 +401,7 @@
     const tombol = sudah ? `<span class="pp-aktif" style="justify-self:start">${I("check")}Akses aktif</span>`
       : k === "PER_TO" ? `<button class="btn btn-primary" type="button" data-pilih-to>Pilih Try Out</button>`
       : `<button class="btn ${k === "FULL_KOMBO" ? "btn-amber" : "btn-primary"}" type="button" data-beli="${k}">Beli ${esc(nama(k))}</button>`;
-    $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), satuan: k === "PER_TO", tombol }) + jelaskan(k) + catatan +
+    $("mRinciIsi").innerHTML = App.kartuProduk(k, isi(k), H[k], { hemat: hemat(k), soal: soalPaket(k), satuan: k === "PER_TO", tombol }) + jelaskan(k) + catatan +
       `<p class="pp-syarat">${k === "PER_TO" ? "Berlaku untuk satu Try Out Lengkap yang kamu pilih." : `${to.length ? `Berlaku untuk seluruh Try Out ${to.join(" dan ")}, termasuk batch baru selama masa aktif.` : ""}${adaPsi ? " Semua latihan psikotes dan TPA bisa diulang selama masa aktif." : ""}`.trim()}
         Masa aktif ${BLN} bulan sejak pembayaran berhasil. ${email ? `Akses dibuka ke akun ${esc(email)}.` : "Akses dibuka ke akun yang kamu pakai saat membeli."}</p>`;
     $("mRinciJudul").textContent = "Rincian " + nama(k);

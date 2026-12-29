@@ -1061,6 +1061,7 @@ try {
       <header class="pk2-kepala"><span class="pk2-ic">${ico(ik)}</span>${isi.label ? `<span class="pk2-label">${esc(isi.label)}</span>` : ""}<h3>${esc(isi.nama || "")}</h3></header>
       <div class="pk2-badan">
         <div class="pk2-atas">${harga}<p class="pk2-masa">${ico("cal")}${o.satuan ? `Per Try Out, aktif ${BLN_AKTIF()} bulan` : `${BLN_AKTIF()} bulan sejak pembayaran`}</p>${promoInfo}
+        ${o.soal ? `<p class="pk2-soal">${ico("edit")}<span><b>${esc(o.soal)} soal</b> latihan</span></p>` : ""}
         ${o.hemat > 0 ? `<p class="pk2-banding">Lebih hemat ${rupiah(o.hemat)} dibanding beli terpisah</p>` : ""}</div>
         ${MANFAAT_PAKET[kode] ? `<p class="pk2-manfaat">${esc(MANFAAT_PAKET[kode].judul)}</p>` : ""}
         ${isi.deskripsi ? `<p class="pk2-desk">${esc(isi.deskripsi)}</p>` : ""}

@@ -2761,3 +2761,6 @@ body.sb-mini .sb-nav a.sb-anak{padding-left:0}
 .pp-jelas h3{margin:12px 0 0;font-size:16px}
 .pp-jelas p,.pp-jelas ul,.pp-jelas ol{margin:0;line-height:1.55}
 .pp-jelas ul,.pp-jelas ol{padding-left:20px}
+.pk2-soal{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--muted)}
+.pk2-soal svg{width:16px;height:16px;flex:none}
+.pk2-soal b{color:var(--ink);font-weight:700}
