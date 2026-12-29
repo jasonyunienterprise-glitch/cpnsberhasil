@@ -2362,6 +2362,7 @@
     const { data, error } = await sb.from("questions").select("id,nomor,soal").eq("tryout_id", id).order("nomor"); if (error) throw error;
     const baris = data.map((q, i) => (kel[i] && kel[i].t && kel[i].soal === q.soal ? { id: q.id, t: kel[i].t, s: kel[i].s || "perlu_dicek" } : null)).filter(Boolean);
     if (baris.length) await rpSimpan("soal", baris);
+    if (baris.length && AM.AKTIF) App.rpc("admin_catat_klasifikasi", { p_tryout: id, p_versi: window.KelompokOtomatis.VERSI || "", p_ringkas: { aksi: "import", soal: baris.length, otomatis: baris.filter((x) => x.s === "otomatis").length, perlu_dicek: baris.filter((x) => x.s === "perlu_dicek").length } }).catch(() => {});
     return baris.length;
   }
   async function periksa() {

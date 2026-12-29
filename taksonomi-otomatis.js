@@ -163,7 +163,7 @@
     if (h.sebab === "bukan") return { ...h, bukti: [], alternatif: [], keyakinan: "", alasan: "", versi: VERSI };
     let t = h.t, s = h.s, alasan = "";
     const r0 = rumpunDari(t), milik = teks.find((y) => y.r === r0), kuat = teks[0];
-    if (t && kuat && kuat.r !== r0 && kuat.v >= 8 && !milik) { alasan = "Topik di berkas berbeda dengan isi soal"; t = kuat.t; s = "perlu_dicek"; }
+    if (t && kuat && kuat.r !== r0 && kuat.v >= 5 && !milik) { alasan = "Topik di berkas berbeda dengan isi soal"; t = kuat.t; s = "perlu_dicek"; }
     else if (t && kuat && kuat.r !== r0 && kuat.v >= 5 && kuat.v - (milik ? milik.v : 0) >= 5) { alasan = "Isi soal lebih dekat ke bidang lain"; s = "perlu_dicek"; }
     else if (!t) alasan = "Tidak ada istilah yang dikenali";
     else if (s === "perlu_dicek") alasan = teks.length > 1 && teks[0].v - teks[1].v < 3 ? "Istilah dari dua bidang sama kuat" : "Bukti di isi soal masih sedikit";

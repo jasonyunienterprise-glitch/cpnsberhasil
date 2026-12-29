@@ -232,6 +232,7 @@
     mvTutup = App.bukaDialog($("mVoucher"), { pembuka, awal: () => $("mvKode"),
       kembali: () => {
         // kartu paket bisa sudah digambar ulang (voucher diterima → tombolnya berganti): fokus ke tombol kartu itu
+        if (!mvFokus && pembuka && pembuka.isConnected && pembuka.offsetParent) return pembuka;   // batal: kembali ke tombol yang membukanya
         const tj = mvFokus || t, k = tj && document.querySelector(`[data-to="${CSS.escape(tj.id)}"]`);
         return (k && (k.querySelector("[data-voucher]") || k.querySelector(".btn:not([disabled])"))) || (VIEW === "tryout" ? $("btnVoucher") : null);
       } });
