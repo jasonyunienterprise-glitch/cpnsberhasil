@@ -148,7 +148,16 @@
   const FULL = ["FULL_SKD", "FULL_SKB", "FULL_PSI", "FULL_SKBPSI", "FULL_KOMBO"].filter((k) => H[k]);
   const PER_TO = H.PER_TO || null;
   const PRODUK = [...FULL, ...(PER_TO ? ["PER_TO"] : [])];
-  const isi = (k) => KONTEN[k] || App.kontenBawaan(k, H[k] && H[k].nama);
+  let tryouts = [];
+  const progTo = (t) => App.programDariKode(t.program);
+  // Jumlah Try Out dalam teks paket ("10 Try Out Lengkap", "60+ Mini Try Out") diganti angka katalog saat ini. Katalog gagal dimuat: teks tetap.
+  const jumlahTo = (p, mini) => tryouts.filter((t) => progTo(t) === p && !t.perlu_voucher && t.jumlah_soal > 0 && (t.tipe === "MINI") === mini).length;
+  const angkaKini = (k, teks) => {
+    const pr = PROG_PRODUK[k] || []; if (pr.length !== 1 || pr[0] === "psi") return teks;
+    return String(teks || "").replace(/\d+\+? (Try Out Lengkap|Mini Try Out)/g, (a, j) => { const n = jumlahTo(pr[0], j === "Mini Try Out"); return n ? `${n} ${j}` : a; });
+  };
+  const isi = (k) => { const o = KONTEN[k] || App.kontenBawaan(k, H[k] && H[k].nama);
+    return { ...o, deskripsi: angkaKini(k, o.deskripsi), fasilitas: (o.fasilitas || []).map((f) => ({ ...f, teks: angkaKini(k, f.teks) })) }; };
   const nama = (k) => isi(k).nama || (H[k] && H[k].nama) || k;
   const fasAktif = (k) => (isi(k).fasilitas || []).filter((x) => x && x.tampil !== false && String(x.teks || "").trim()).map((x) => x.teks);
   const PROG_PRODUK = { FULL_SKD: ["skd"], FULL_SKB: ["skb"], FULL_KOMBO: ["skd", "skb", ...(H.FULL_PSI ? ["psi"] : [])], FULL_PSI: ["psi"], FULL_SKBPSI: ["skb", "psi"] };
@@ -164,8 +173,7 @@
   };
 
   // ----- data akses peserta -----
-  let tryouts = [], full = [], gagalMuat = false;
-  const progTo = (t) => App.programDariKode(t.program);
+  let full = [], gagalMuat = false;
   async function muatAkses() {
     gagalMuat = false;
     try { tryouts = (await App.rpc(s ? "daftar_tryout" : "tryout_publik")) || []; } catch (e) { tryouts = []; gagalMuat = true; }
@@ -227,7 +235,7 @@
   // Rincian: siapa yang cocok, jumlah latihan saat ini (dari katalog), cara memakai, alasan memilih
   function jelaskan(k) {
     const m = App.MANFAAT_PAKET[k]; if (!m) return "";
-    const hit = (p, tipe) => tryouts.filter((t) => progTo(t) === p && !t.perlu_voucher && t.jumlah_soal > 0 && (t.tipe === "MINI") === (tipe === "MINI")).length;
+    const hit = (p, tipe) => jumlahTo(p, tipe === "MINI");
     const isiKini = (PROG_PRODUK[k] || []).map((p) => p === "psi" ? "31 latihan psikotes dan TPA" : hit(p, "FULL") ? `${hit(p, "FULL")} Try Out Lengkap dan ${hit(p, "MINI")} Mini Try Out ${App.PROGRAM[p].nama}` : "").filter(Boolean);
     return `<div class="pp-jelas"><h3>Cocok untuk</h3><p>${esc(m.cocok)}</p>
       ${isiKini.length ? `<h3>Yang terbuka sekarang</h3><ul>${isiKini.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
