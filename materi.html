@@ -157,12 +157,13 @@
     $("matIsi").querySelectorAll("[data-ak]").forEach((b) => (b.onclick = () => { akses = b.dataset.ak; const u = new URL(location.href); if (akses) u.searchParams.set("akses", akses); else u.searchParams.delete("akses"); history.replaceState(null, "", u);
       pilihTab(tabAktif, false); const f = $("matIsi").querySelector(`[data-ak="${akses}"]`); if (f) f.focus({ preventScroll: true }); }));
   }
-  const kataCari = () => (($("cariMateri") && $("cariMateri").value) || "").trim();
+  // pakai "function", bukan const: pilihTab() sudah memanggilnya sebelum baris ini dijalankan
+  function kataCari() { return (($("cariMateri") && $("cariMateri").value) || "").trim(); }
   function tautanMini(c) {
     const tp = prog === "skd" ? singkatan(c) : TX ? (c.rumpun ? c.id : "") : c.nama;
     return tp && topikLatihan.has(tp) ? `<a class="textlink" href="dashboard.html?program=${prog}&v=tryout&tipe=MINI&topik=${encodeURIComponent(tp)}">${I("bolt")}Latihan Mini Try Out ${esc(TX ? c.nama : tp)}</a>` : "";
   }
-  const kepala = (c) => `<div class="mat-cat-head"><div><h2>${esc(c.nama)}</h2>${tautanMini(c)}</div></div>`;
+  function kepala(c) { return `<div class="mat-cat-head"><div><h2>${esc(c.nama)}</h2>${tautanMini(c)}</div></div>`; }
   function kartuBaru(m, c, key, buka) {
     const lanjut = buka && terakhir() === m.id && !m.selesai, aksi = m.selesai ? "Baca lagi" : lanjut ? "Lanjutkan membaca" : "Buka materi", hak = TX ? m.berhak : c.terbuka, jm = jenisMateri(m);
     const st = !buka ? ["lock", "Terkunci", "netral"] : m.selesai ? ["check", "Sudah dipelajari", "ok"] : ["check", hak ? "Akses aktif" : "Gratis", "ok"];
